@@ -110,7 +110,14 @@ Not recoverable from the binary alone:
       PROPPATCH/LOCK, TrustHostList, hot reload, logs, LKCF persistence;
       83 E2E + official Vue `#/webdav` smoke. Remaining: store/rclone mounts,
       unified security-group users, official browser file-manager edit endpoints.
-- [ ] **G13 `storagemanagement`** — roots/items/order/aliyunpan auth + file ops.
+- [~] **G13 `storagemanagement` + `local-path-browser`** — core done: local
+      path browser roots/list (dirs-first, showFiles, metadata, readable)/mkdir/
+      rename/delete with confirmation; storage items CRUD (local/WebDAV/
+      Aliyunpan normalization, Info/MountMsg, enable toggle, raw []string order
+      adjustment, litelist with type labels/read-write detail), logs shape,
+      Aliyunpan OAuth URL/pending check, LKCF persistence; 59 E2E. Remaining:
+      real VFS mounts/store capacity and full Aliyunpan OAuth exchange.
+      Official Vue `#/storagemanagement` + `#/webdav` smoke now clean (no 404).
 - [ ] **G14 `ipdb`** — mmdb files/items/query, update source/policy/tasks,
       download stream/cancel, logs.
 - [ ] **G15 `ipfilter`** — list/rules/bans/ban history/collections/diagnose/
@@ -154,10 +161,12 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G12-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G12-core/G13-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
-  **51/0**, `e2e_ssl.mjs` **65/0**; Go unit tests pass; LKCF v2 verified compatible
+  **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
+  `e2e_storage.mjs` **59/0**; Go unit tests pass; LKCF v2 verified compatible
   with the official binary; official Vue UI logs in and renders `#/status`,
-  `#/wol`, `#/iconlib`, `#/ssl`. Next: next module by size/priority (one at a time).
+  `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`, `#/storagemanagement` with clean
+  API calls. Next: next module by size/priority (one at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
