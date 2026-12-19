@@ -75,10 +75,17 @@ Not recoverable from the binary alone:
       `/LoginPageConfig`, `/api/logs`, `/api/logscenter/stats`, placeholder
       module lists. `restored-go/test/e2e_core.mjs`: **42 passed / 0 failed**;
       official Vue UI logs in against it (`/#/about` renders).
-- [ ] **G1b LKCF v2 compatibility + status WebSocket** — read/write official
-      `lucky_*.lkcf` files (instead of JSON `lucky_base.json`) so restored-go can
-      open an official data directory, and implement `/api/status/ws` realtime
-      stream (gzip WS) matching official frames. Backup/restore config UI.
+- [x] **G1b LKCF v2 compatibility + status WebSocket** — `restored-go/lkcf.go`
+      implements the official LKCF v2 container (magic/CRC16/CRC32 header,
+      AES-256-GCM with per-file random key+nonce, optional zstd, 256-byte header
+      backup trailer); `lucky_base.lkcf` is now the primary config file with
+      bcrypt admin hashes and full official base schema. Verified official
+      binary opens restored-go config directory and logs in with the restored
+      admin password. `/api/temp-access-tickets` one-time tickets and
+      `/api/status/ws` gzip WebSocket protobuf stream implemented. `restored-go
+      test/e2e_core.mjs`: **49 passed / 0 failed**; `go test ./...` passes
+      (LKCF round-trip, official sample decode, compressed LKCF).
+      Backup/restore HTTP APIs remain for G15/G25.
 - [ ] **G2 `ssl` + `acme`** — certificate store/SNI/upload/sync + ACME engine.
 - [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
       TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
@@ -131,9 +138,10 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b tooling and G1a core skeleton build and pass
-  `restored-go/test/e2e_core.mjs` (**42 passed / 0 failed**); official Vue UI
-  logs in successfully. Remaining G1b: LKCF v2 config compatibility + status
-  WS. Next: G1b, then G2 `ssl` + `acme` (one module at a time).
+- Restored Go source: G0.2b/G1a/G1b complete. `restored-go/test/e2e_core.mjs`
+  **49 passed / 0 failed**, LKCF v2 verified compatible with the official
+  binary (it reads restored-go `lucky_base.lkcf` and logs in), `/api/status/ws`
+  frame protocol verified against official frontend decoder, official Vue UI
+  logs in. Next: G2 `ssl` + `acme` (one module at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.

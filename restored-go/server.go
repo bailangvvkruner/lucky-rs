@@ -27,12 +27,13 @@ type Server struct {
 	auth     *AuthManager
 	webDir   string
 	logs     *LogBuffer
+	tickets  *ticketStore
 	httpPort int
 	httpsPort int
 }
 
 func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -116,6 +117,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/api/status/ws" {
+		s.handleStatusWS(w, r)
+		return
+	}
 	if path == "/api" || strings.HasPrefix(path, "/api/") {
 		s.handleAPI(w, r, path)
 		return
@@ -132,7 +137,7 @@ func (s *Server) isPublicAPIPath(path string) bool {
 		return true
 	}
 	if strings.HasPrefix(path, "/api/account-recovery/") || strings.HasPrefix(path, "/api/nativepasskey/bridge/check") ||
-		strings.HasPrefix(path, "/api/login/passkey/") || path == "/api/temp-access-tickets" {
+		strings.HasPrefix(path, "/api/login/passkey/") {
 		return true
 	}
 	return false
@@ -217,6 +222,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 	case path == "/api/logout" && (r.Method == http.MethodPost || r.Method == http.MethodGet):
 		s.auth.revokeToken(token)
 		writeJSON(w, 200, map[string]any{"msg": "已退出登录", "ret": 0})
+		return
+	case path == "/api/temp-access-tickets" && r.Method == http.MethodPost:
+		s.handleTempAccessTicket(w, r)
 		return
 	case path == "/api/info" && r.Method == http.MethodGet:
 		writeJSON(w, 200, infoResponse())

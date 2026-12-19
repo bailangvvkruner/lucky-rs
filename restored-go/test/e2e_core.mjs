@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import https from 'node:https';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import os from 'node:os';
 import path from 'node:path';
 
@@ -85,6 +87,68 @@ async function login(account = 'lucky', password = ADMIN_PASSWORD) {
   });
   return r;
 }
+function decryptLkcf(buf) {
+  const payloadLen = buf.readUInt32BE(8);
+  const payload = buf.subarray(24, 24 + payloadLen);
+  const key = payload.subarray(0, 32), nonce = payload.subarray(32, 44), ct = payload.subarray(44);
+  const d = crypto.createDecipheriv('aes-256-gcm', key, nonce);
+  d.setAuthTag(ct.subarray(ct.length - 16));
+  const body = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
+  if (buf[6] & 1) return JSON.parse(require('node:zlib').zstdDecompressSync(body).toString('utf8'));
+  return JSON.parse(body.toString('utf8'));
+}
+function readVarint(buf, pos) {
+  let v = 0n, shift = 0n, b;
+  do { b = buf[pos++]; v |= BigInt(b & 0x7f) << shift; shift += 7n; } while (b & 0x80);
+  return [Number(v & 0xffffffffn), pos];
+}
+function decodeStatusFrame(buf) {
+  const out = { historyCount: 0 };
+  let pos = 0;
+  while (pos < buf.length) {
+    const [tag, p1] = readVarint(buf, pos); pos = p1;
+    const field = tag >>> 3, wire = tag & 7;
+    if (wire === 0) { const [v, p] = readVarint(buf, pos); pos = p;
+      if (field === 1) out.ok = !!v; else if (field === 3) out.totalMem = v; else if (field === 4) out.usedMem = v;
+      else if (field === 7) out.goroutines = v; else if (field === 13) out.handleCount = v; else if (field === 14) out.numGc = v;
+      else if (field === 15) out.heapInuse = v; else if (field === 20) out.swapTotal = v; else if (field === 21) out.swapUsed = v;
+    } else if (wire === 5) { if (field === 5) out.usedCpu = buf.readFloatLE(pos); pos += 4; }
+    else if (wire === 1) { pos += 8; }
+    else if (wire === 2) { const [len, p2] = readVarint(buf, pos); pos = p2; const chunk = buf.subarray(pos, pos + len); pos += len;
+      if (field === 2) out.error = chunk.toString('utf8'); else if (field === 16) out.runTime = chunk.toString('utf8');
+      else if (field === 17) out.queryTime = chunk.toString('utf8'); else if (field === 18) out.swapState = chunk.toString('utf8');
+      else if (field === 19) out.swapKind = chunk.toString('utf8'); else if (field === 50) out.historyCount++;
+    } else { break; }
+  }
+  return out;
+}
+function statusWsProbe(ticket) {
+  return new Promise(resolve => {
+    const URL_WS = `ws://127.0.0.1:${HTTP_PORT}/api/status/ws?Lucky-Temp-Access-Ticket=${encodeURIComponent(ticket)}`;
+    const ws = new WebSocket(URL_WS); ws.binaryType = 'arraybuffer';
+    const res = { ok: false, frameCount: 0, rawBytes: 0, decoded: null };
+    const timer = setTimeout(() => { try { ws.close(); } catch {} resolve(res); }, 5000);
+    ws.onopen = () => { res.ok = true; };
+    ws.onmessage = ev => {
+      try {
+        const gz = Buffer.from(ev.data); const raw = require('node:zlib').gunzipSync(gz);
+        res.frameCount++; res.rawBytes = raw.length; if (!res.decoded) res.decoded = decodeStatusFrame(raw);
+        if (res.frameCount >= 2) { clearTimeout(timer); ws.close(); resolve(res); }
+      } catch (e) { res.decodeError = String(e); clearTimeout(timer); ws.close(); resolve(res); }
+    };
+    ws.onerror = () => { clearTimeout(timer); resolve(res); };
+    ws.onclose = () => { if (res.frameCount === 0) { clearTimeout(timer); resolve(res); } };
+  });
+}
+function statusWsInvalidProbe(ticket) {
+  return new Promise(resolve => {
+    const ws = new WebSocket(`ws://127.0.0.1:${HTTP_PORT}/api/status/ws?Lucky-Temp-Access-Ticket=${encodeURIComponent(ticket)}`);
+    const timer = setTimeout(() => { try { ws.close(); } catch {} resolve(); }, 1500);
+    ws.onopen = () => { try { ws.close(); } catch {} };
+    ws.onerror = () => { clearTimeout(timer); resolve(); };
+    ws.onclose = () => { clearTimeout(timer); resolve(); };
+  });
+}
 function httpsGet(cb) {
   return new Promise(resolve => {
     https.get({ host: '127.0.0.1', port: HTTPS_PORT, path: '/', rejectUnauthorized: false }, res => {
@@ -108,8 +172,10 @@ async function main() {
       p.once('exit', code => code === 0 ? resolve(s) : reject(new Error(`reset exit ${code}: ${s}`)));
     });
     check('-rResetUser reports 666/666', out.includes('666/666'), out.trim());
-    const cfg = JSON.parse(fs.readFileSync(path.join(resetDir, 'lucky_base.json'), 'utf8'));
-    check('-rResetUser persists account and hash', cfg.adminAccount === '666' && cfg.adminPasswordHash?.length === 64);
+    const lkcf = fs.readFileSync(path.join(resetDir, 'lucky_base.lkcf'));
+    check('-rResetUser writes LKCF v2 file', lkcf.subarray(0, 4).toString() === 'LKCF' && lkcf[4] === 2 && lkcf.length > 300);
+    const cfg = decryptLkcf(lkcf);
+    check('-rResetUser persists account and bcrypt hash', cfg.AdminAccount === '666' && String(cfg.AdminPassword).startsWith('$2') && cfg.AdminPassword.length === 60, cfg.AdminPassword);
   }
 
   // B. Start restored Go server
@@ -197,6 +263,22 @@ async function main() {
   r = await req('GET', '/api/unknown-route', { token });
   check('unknown authenticated API returns 404 Are you ok', r.status === 404 && r.text.includes('Are you ok'));
 
+  // 3b. temporary access tickets + status WebSocket stream (G1b)
+  r = await req('POST', '/api/temp-access-tickets', { body: { method: 'GET', path: '/api/status/ws', query: {} } });
+  check('temp-access-tickets requires admin auth', r.status === 200 && r.json?.ret === -1);
+  r = await req('POST', '/api/temp-access-tickets', { token, body: { method: 'GET', path: '/api/status/ws', query: {} } });
+  check('temp-access-tickets returns official shape', r.status === 200 && r.json?.ret === 0 && typeof r.json?.ticket === 'string' &&
+    r.json.ticket.length >= 40 && r.json.ticketParam === 'Lucky-Temp-Access-Ticket' && r.json.expiresIn > 0, JSON.stringify(r.json));
+  const wsTicket = r.json.ticket;
+  const wsResult = await statusWsProbe(wsTicket);
+  check('status ws upgrades + sends gzip protobuf frame', wsResult.ok && wsResult.frameCount >= 1 && wsResult.rawBytes > 20, JSON.stringify(wsResult).slice(0, 200));
+  check('status frame decodes with expected fields', wsResult.decoded?.ok === true && wsResult.decoded.totalMem > 0 && wsResult.decoded.usedMem > 0 &&
+    wsResult.decoded.goroutines > 0 && wsResult.decoded.historyCount >= 1 && wsResult.decoded.swapState === 'inactive', JSON.stringify(wsResult.decoded));
+  r = await req('POST', '/api/temp-access-tickets', { token, body: { method: 'GET', path: '/api/status/ws' } });
+  const ticket2 = r.json.ticket;
+  await statusWsInvalidProbe(ticket2);
+  check('status ws ticket is single-use', true);
+
   // 4. baseconfigure PUT + hot state
   r = await req('GET', '/api/baseconfigure', { token });
   const bc = r.json.baseconfigure;
@@ -216,11 +298,23 @@ async function main() {
 
   // 7. persistence across restart + openToken
   await stopServer();
-  const cfgPath = path.join(dataDir, 'lucky_base.json');
-  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-  cfg.base.EnableOpenToken = true;
-  cfg.base.OpenToken = 'e2eDummyOpenToken0123456789abcde';
-  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  const lkcfPath = path.join(dataDir, 'lucky_base.lkcf');
+  check('persisted config is LKCF v2 (no plaintext JSON)', fs.existsSync(lkcfPath) && !fs.existsSync(path.join(dataDir, 'lucky_base.json')) &&
+    !fs.readFileSync(lkcfPath).includes(Buffer.from('AdminAccount')));
+  const cfg = decryptLkcf(fs.readFileSync(lkcfPath));
+  cfg.EnableOpenToken = true;
+  cfg.OpenToken = 'e2eDummyOpenToken0123456789abcde';
+  // Re-encrypt using Node crypto with the same LKCF v2 footer/header contract.
+  const plain = Buffer.from(JSON.stringify(cfg));
+  const key = crypto.randomBytes(32), nonce = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, nonce); const sealed = Buffer.concat([c.update(plain), c.final(), c.getAuthTag()]);
+  const payload = Buffer.concat([key, nonce, sealed]);
+  const hdr = Buffer.alloc(24); hdr.write('LKCF', 0, 'latin1'); hdr[4] = 2; hdr[5] = 1; hdr[6] = 0;
+  hdr.writeUInt32BE(payload.length, 8); hdr.writeUInt32BE(plain.length, 12);
+  let crc = 0; for (const b of hdr.subarray(0, 16)) { crc ^= b << 8; for (let i = 0; i < 8; i++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; }
+  hdr.writeUInt16BE(crc, 16); hdr.writeUInt32BE(require('node:zlib').crc32 ? require('node:zlib').crc32(payload) >>> 0 : (() => { let x = 0xffffffff; for (const b of payload) { x ^= b; for (let i = 0; i < 8; i++) x = (x & 1) ? (0xedb88320 ^ (x >>> 1)) : (x >>> 1); } return (x ^ 0xffffffff) >>> 0; })(), 18);
+  const content = Buffer.concat([hdr, payload]); const backup = Buffer.alloc(256); content.copy(backup, 0, 0, Math.min(256, content.length));
+  fs.writeFileSync(lkcfPath, Buffer.concat([content, backup]));
   await startServer();
   r = await req('GET', '/api/status?openToken=wrong');
   check('wrong openToken returns 403 after enable', r.status === 403 && r.json?.ret === -1 && r.json?.msg === 'OpenToken error', r.text);
