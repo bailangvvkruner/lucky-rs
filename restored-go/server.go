@@ -28,12 +28,14 @@ type Server struct {
 	webDir   string
 	logs     *LogBuffer
 	tickets  *ticketStore
+	wol      *wolManager
+	icons    *iconManager
 	httpPort int
 	httpsPort int
 }
 
 func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -225,6 +227,12 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case path == "/api/temp-access-tickets" && r.Method == http.MethodPost:
 		s.handleTempAccessTicket(w, r)
+		return
+	case strings.HasPrefix(path, "/api/wol/"):
+		s.wol.handle(w, r, path)
+		return
+	case strings.HasPrefix(path, "/api/iconlib/"):
+		s.icons.handle(w, r, path)
 		return
 	case path == "/api/info" && r.Method == http.MethodGet:
 		writeJSON(w, 200, infoResponse())

@@ -1,0 +1,1 @@
+{"Sources":[{"Alias":"default_http","Type":"http","Path":"https://icons.666666.host/","RcloneKey":"","RcloneRoot":"","StoreKey":"","StoreRoot":"","Enable":true,"Description":"Default HTTP Icon Source"}],"securityConfig":{"twoFAEnable":false,"twoFAKey":"","twoFASecret":"","serverAuthInfo":""}}

@@ -115,9 +115,15 @@ Not recoverable from the binary alone:
 - [ ] **G20 `luckyid`** — config/binding/login bans.
 - [ ] **G21 `webterminal`** — PTY connect/attach WS, sessions, SFTP, layout,
       shortcuts, logs.
-- [ ] **G22 `wol`** — devices/groups/layout/service/interface, SSH tests,
-      wakeup/shutdown, webhook test, logs.
-- [ ] **G23 `iconlib`** — browse/icon/sources/config/logs.
+- [~] **G22 `wol`** — core done: device CRUD, real 102-byte UDP magic
+      packet wakeup, groups/layout/revision, service configure, SSH connection
+      CRUD/test/shutdown, webhook test, logs, LKCF persistence; 46 E2E + official
+      Vue `#/wol` smoke. Remaining: probe scheduler, DianDeng/Bemfa IOT, relay
+      client/server runtime, quick-control HTTP/WS endpoints.
+- [~] **G23 `iconlib`** — core done: sources CRUD/enable/delete, local + HTTP
+      (HTML/JSON listing) browse with keyword/pagination, icon byte proxy,
+      logs, LKCF persistence; 51 E2E + official Vue `#/iconlib` smoke.
+      Remaining: rclone/store source backends and WebDAV PROPFIND listing.
 - [ ] **G24 `luckypanel` / lightpanel / panel hooks** — config/navigation intent,
       lightpanel configtemplate, frontend appearance/login appearance.
 - [ ] **G25 Final Go integration** — route audit vs official JS/binary; all
@@ -138,10 +144,10 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b complete. `restored-go/test/e2e_core.mjs`
-  **49 passed / 0 failed**, LKCF v2 verified compatible with the official
-  binary (it reads restored-go `lucky_base.lkcf` and logs in), `/api/status/ws`
-  frame protocol verified against official frontend decoder, official Vue UI
-  logs in. Next: G2 `ssl` + `acme` (one module at a time).
+- Restored Go source: G0.2b/G1a/G1b/G22-core/G23-core complete.
+  `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
+  **51/0**; Go unit tests pass; LKCF v2 verified compatible with the official
+  binary; official Vue UI logs in and renders `#/status`, `#/wol`, `#/iconlib`.
+  Next: G2 `ssl` + `acme` (one module at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.

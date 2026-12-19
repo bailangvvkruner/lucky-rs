@@ -1,0 +1,63 @@
+{
+  "WOLDeviceList": null,
+  "WOLServiceConfigure": {
+    "Server": {
+      "Enable": false,
+      "Token": "666666",
+      "QuickControl": false,
+      "QuickControlSafeURL": "",
+      "QuickControlBasicAuth": false,
+      "QuickControlBasicAuthUser": "",
+      "QuickControlBasicAuthPasswd": "",
+      "WebhookEnable": false,
+      "WebhookUpLine": false,
+      "WebhookDownLine": false,
+      "WebhookURL": "",
+      "WebhookMethod": "",
+      "WebhookHeaders": null,
+      "WebhookRequestBody": "",
+      "WebhookDisableCallbackSuccessContentCheck": false,
+      "WebhookSuccessContent": null,
+      "WebhookNetworkType": "",
+      "WebhookLocalAddr": "",
+      "WebhookProxy": "",
+      "WebhookProxyAddr": "",
+      "WebhookProxyUser": "",
+      "WebhookProxyPassword": "",
+      "WebhookInsecureSkipVerify": false,
+      "WebHookTimeout": 0,
+      "RetryCount": 0,
+      "RetryInterval": 0
+    },
+    "Client": {
+      "Enable": false,
+      "ServerURL": "",
+      "InsecureSkipVerify": false,
+      "Token": "",
+      "Relay": false,
+      "Key": "",
+      "DeviceName": "",
+      "Mac": "",
+      "BroadcastIP": "",
+      "Port": 9,
+      "Repeat": 5,
+      "PowerOffCMD": "",
+      "UpdateTime": 0
+    }
+  },
+  "securityConfig": {
+    "twoFAEnable": false,
+    "twoFAKey": "",
+    "twoFASecret": "",
+    "serverAuthInfo": ""
+  },
+  "SSHConnections": null,
+  "DeviceGroups": [
+    {
+      "Key": "default",
+      "Name": "",
+      "Collapsed": false
+    }
+  ],
+  "GroupRevision": 0
+}
