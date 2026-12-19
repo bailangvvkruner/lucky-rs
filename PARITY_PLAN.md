@@ -4,6 +4,12 @@ Goal: make `lucky-rs` a real, working implementation of **all** modules shipped
 by the official Lucky 3.10.0 build (not just API-shaped stubs), with each module
 implemented one at a time and accepted by its own E2E suite.
 
+> **Clarification (2026-12-20):** the downloaded official binary is only an
+> oracle/reference. It is **not** the restored Go deliverable. The Go source
+> restoration task board (built by us from recovered symbols/behaviour) is in
+> `GO_RESTORE_PLAN.md`; Rust tasks below are accepted per module after/alongside
+> the restored Go module is verified.
+
 Oracle: official `lucky_3.10.0_Linux_x86_64.tar.gz` (commit
 `915b2dbc5ee1d2604ae81ca4083fa93f6f751df1`, Go 1.27.4, built 2026-12-07),
 unpacked and running locally on HTTP `:16651` / HTTPS `:16652`.
@@ -51,9 +57,11 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
 ## Task board (execute in order; one task = one implementation + one E2E acceptance)
 
 ### T0. Oracle, inventory and parity harness
-- [x] **T0.1 Official oracle verified** — binary unpacked, 25 modules start,
-      frontend/static/HTTPS/login/module endpoints check out (`15 passed, 0
-      failed`, see `scripts/check-official-oracle.mjs`).
+- [x] **T0.1 Official oracle verified (reference only)** — downloaded binary
+      unpacked, 25 modules start, frontend/static/HTTPS/login/module endpoints
+      check out (`15 passed, 0 failed`, see
+      `scripts/check-official-oracle.mjs`). This is not the restored Go build;
+      see `GO_RESTORE_PLAN.md` for the Go source-reconstruction gate.
 - [ ] **T0.2 Route inventory diff committed** — reproducible extraction of
       official JS/binary routes vs `src/api/mod.rs`; report missing routes by
       module.

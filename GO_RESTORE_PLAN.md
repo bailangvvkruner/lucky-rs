@@ -1,0 +1,121 @@
+# Restored Go source implementation plan (official 3.10.0)
+
+## Important distinction
+
+`/workspace/lucky-official/lucky` (and `lucky.fixed`) is the **prebuilt official
+binary downloaded from the official release** and unpacked locally. It is used
+only as a behavioural oracle / reverse-engineering reference. It is **not** the
+restored Go implementation and must never be counted as such.
+
+The deliverables are:
+
+1. **`restored-go/`** — Go source code reconstructed from the official binary
+   and built by us with the Go toolchain; runtime does not depend on the
+   downloaded official binary.
+2. **`lucky-rs/`** — Rust implementation matching every restored/verified
+   module (tracked in `PARITY_PLAN.md`).
+
+## What can and cannot be recovered from a Go binary
+
+Recoverable from `lucky.fixed` (Go 1.27.4, 70 MB ELF):
+
+- 1,375+ `github.com/gdy666/lucky/...` source file paths in pclntab strings
+  (plus ~457 `luckyweb` paths; `scripts/extract-go-inventory.mjs` outputs the
+  full inventory).
+- ~17,600 `github.com/gdy666/lucky/...` function/method/type symbols, package
+  layout, line tables/pclntab, strings, embedded frontend/assets, constants and
+  some struct JSON tags.
+- Call graph/control flow via disassembly and file/line/function boundaries.
+- API schemas and behaviour from running the oracle against local requests.
+
+Not recoverable from the binary alone:
+
+- Original `.go` source text, comments, exact formatting/local variable names.
+- Therefore "restore official Go source" means **reconstruct a behaviourally
+  compatible Go source tree** with matching package/module layout, APIs,
+  persistence and runtime semantics — not byte-identical upstream source.
+  If exact upstream source is required, it must be supplied separately.
+
+## Definition of done for Go tasks
+
+1. Source lives under `restored-go/` and compiles with the Go 1.27.x toolchain
+   (`go build ./...`) with no runtime dependency on `/workspace/lucky-official/lucky`.
+2. Package/module layout follows recovered symbol paths (`modules/<name>/...`).
+3. Config file (`lucky_*.lkcf` / `lucky.json` compatible) persists and survives
+   restarts; module's real runtime behaviour works (no stub handlers).
+4. Dedicated Go e2e test (`restored-go/test/e2e_<module>.mjs` or Go test)
+   exercises the built binary; output must be 0 failed.
+5. Its API/UI behaviour matches the official oracle on the module's routes
+   (parity diff for keys/ret/error semantics), and the official Vue console at
+   `/lucky/official/` can operate it.
+6. Existing core regression tests keep passing.
+
+## Go task board (execute one at a time, before/alongside Rust parity)
+
+- [x] **G0.1 Oracle downloaded/unpacked and running** — only reference; 25
+      modules start; 15/15 oracle checks via `scripts/check-official-oracle.mjs`.
+- [ ] **G0.2 Inventory tooling** — `scripts/extract-go-inventory.mjs` produces
+      source-path/symbol/package counts; commit inventory summary; pclntab
+      line-table + disassembly helper for per-function reconstruction.
+- [ ] **G0.3 Go toolchain reproducibility** — install/verify Go 1.27.x (local
+      currently 1.24.7) or pin toolchain; create `restored-go/go.mod` matching
+      required dependencies from `go version -m`; verify a hello-world build.
+- [ ] **G1 Core skeleton** — `main`, flags, config (`lkcf` compatible), logging,
+      HTTP/HTTPS admin listeners, frontend embedding/serving, `/api/login`
+      challenge/JWT/openToken/logout, `/api/info`, `/api/modules/list`,
+      `/api/baseconfigure`, `/api/status/*`, frontendcontroll, backup/restore.
+- [ ] **G2 `ssl` + `acme`** — certificate store/SNI/upload/sync + ACME engine.
+- [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
+      TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
+- [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
+- [ ] **G5 `portforward`** — TCP/UDP forwarding, rules, enable/order, logs.
+- [ ] **G6 `stun`** — STUN client/server, mappings, results/logs/hot reload.
+- [ ] **G7 `cron`** — groups/tasks/commands/webhooks, expression, scheduler.
+- [ ] **G8 `logscenter`** — locations/streams/memory+disk store/query/WS/export.
+- [ ] **G9 `eventcenter`** — events, automation rules/objects/actions, outbox,
+      executions, gateway/delivery push, storage cleanup.
+- [ ] **G10 `messagechannels`** — channels CRUD, queue/storage, templates,
+      real senders/webhook/email/etc, tests and retries.
+- [ ] **G11 `ftpserver`** — real FTP server/users/roots/PASV/TLS/logs.
+- [ ] **G12 `webdav`** — real WebDAV methods/auth/roots/TLS/logs.
+- [ ] **G13 `storagemanagement`** — roots/items/order/aliyunpan auth + file ops.
+- [ ] **G14 `ipdb`** — mmdb files/items/query, update source/policy/tasks,
+      download stream/cancel, logs.
+- [ ] **G15 `ipfilter`** — list/rules/bans/ban history/collections/diagnose/
+      porttrap/portal/autorecord.
+- [ ] **G16 `ingressprotection`** — config/blocks/connections/UDP sessions/
+      exemptions/decisions/history/capabilities/manifests.
+- [ ] **G17 `securitygroups`** — CRUD + policy enforcement/applications.
+- [ ] **G18 `nativepasskey`** — WebAuthn config/users/entries/links/transfer/
+      bridge + real registration/login.
+- [ ] **G19 `thirdPartyAuthManager`** — OAuth/OIDC providers, user mapping,
+      2FA/temp tickets, oauth client endpoints.
+- [ ] **G20 `luckyid`** — config/binding/login bans.
+- [ ] **G21 `webterminal`** — PTY connect/attach WS, sessions, SFTP, layout,
+      shortcuts, logs.
+- [ ] **G22 `wol`** — devices/groups/layout/service/interface, SSH tests,
+      wakeup/shutdown, webhook test, logs.
+- [ ] **G23 `iconlib`** — browse/icon/sources/config/logs.
+- [ ] **G24 `luckypanel` / lightpanel / panel hooks** — config/navigation intent,
+      lightpanel configtemplate, frontend appearance/login appearance.
+- [ ] **G25 Final Go integration** — route audit vs official JS/binary; all
+      modules built in `restored-go/`; full e2e suite 0 failed; compare binary
+      version/behaviour against oracle; document any intentionally unsupported
+      surface.
+
+## Execution order with Rust parity
+
+1. Finish G0.2/G0.3, then G1 core and verify the built Go binary starts and
+   passes login/API/UI checks (this is the "restored Go version normal" gate).
+2. For each remaining Go module G2..G24: reconstruct Go source, compile, run
+   module e2e + oracle parity; only then mark it verified.
+3. For each verified module, implement/complete the corresponding Rust task
+   T1..T17 from `PARITY_PLAN.md` and run its Rust e2e acceptance.
+4. Final full Rust regression + release packaging.
+
+## Current status
+
+- Oracle checked: **running**, but this is only the reference binary.
+- Restored Go source: **not built yet** (only inventory extracted so far).
+- Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
+  modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
