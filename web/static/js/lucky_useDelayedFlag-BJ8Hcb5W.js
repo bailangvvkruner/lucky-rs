@@ -1,1 +1,0 @@
-import{k as i,g as r,z as u,L as f}from"./lucky_vendor-quasar-CyW34Zww.js";function c(t,l=250){const a=r(!1);let e;const o=()=>{e!==void 0&&clearTimeout(e),e=void 0};return i(()=>!!f(t),s=>{if(o(),!s){a.value=!1;return}e=setTimeout(()=>{e=void 0,a.value=!0},l)},{immediate:!0}),u(o),a}export{c as u};

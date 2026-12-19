@@ -300,6 +300,16 @@ async function main() {
   check('static asset served', r.status === 200 && r.text.length > 0);
   r = await req('GET', '/lucky/some/spa/route');
   check('SPA fallback', r.status === 200 && r.text.includes('<html'));
+  // Official Lucky v3.10.0 Vue console extracted from the official binary is
+  // available at /lucky/official/ alongside the default Rust/Yew WASM console.
+  r = await req('GET', '/lucky/official/');
+  check('official Vue console served', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-DE1hSYYI.js') && r.text.includes('__lucky_rs_official_base'), r.text.slice(0, 160));
+  r = await req('GET', '/lucky/official/status');
+  check('official Vue console SPA fallback', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-DE1hSYYI.js'));
+  r = await req('GET', '/lucky/static/css/lucky_loginInfoChange-uPNMI3ps.css');
+  check('official Vue console lazy CSS served', r.status === 200 && r.text.length > 10000 && r.text.includes('{'), 'len=' + r.text.length);
+  r = await req('GET', '/lucky/static/js/lucky_Login-yEYJjEzg.js');
+  check('official Vue console lazy JS served', r.status === 200 && r.text.length > 1000, 'len=' + r.text.length);
   r = await req('GET', '/lucky/api/status');
   check('unauth API returns ret -1', r.status === 200 && r.json?.ret === -1 && r.json?.msg === 'login invalid', r.text);
   r = await req('GET', '/lucky/api/status?openToken=wrong');

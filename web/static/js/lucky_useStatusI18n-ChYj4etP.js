@@ -1,0 +1,1 @@
+import{u}from"./lucky_vendor-vue-i18n-XpEeu53E.js";const c="localesv2.status",r=t=>`${c}.${t}`,S=()=>{const{t,te:o}=u({useScope:"global"});return{t,te:o,ts:(e,n)=>{const s=r(e);return o(s),t(s,n)}}};export{S as u};

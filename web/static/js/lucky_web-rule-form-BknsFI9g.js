@@ -1,1 +1,0 @@
-import{c as n}from"./lucky_main-BgJxAnwy.js";import{u as o}from"./lucky_panel-BzKzISmC.js";function u(){const{tw:r,tc:i}=o();return{requestClose:async e=>{e.isBusy||e.isDirty&&!await n({title:r("QuickDiscardTitle"),message:r("QuickDiscardHint"),okLabel:i("common.Confirm"),cancelLabel:i("common.Cancel"),tone:"warning"})||e.onClose()}}}export{u};

@@ -570,6 +570,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/", get(|| async { axum::response::Redirect::to("/lucky/") }))
         .route("/lucky", get(|| async { axum::response::Redirect::to("/lucky/") }))
         .route("/lucky/", get(index_html))
+        // Official Lucky v3.10.0 Vue console (extracted from the official binary) as an
+        // opt-in compatibility UI; /lucky/ keeps serving the Rust/Yew WASM console.
+        .route("/lucky/official", get(official_html))
+        .route("/lucky/official/", get(official_html))
+        .route("/lucky/official/{*rest}", get(official_html))
         .route("/lucky/static/{*path}", get(static_asset))
         .route("/lucky/logo.svg", get(static_root_asset))
         .route("/lucky/manifest.webmanifest", get(static_manifest))
@@ -593,12 +598,18 @@ async fn index_html(State(state): State<Arc<AppState>>) -> Response {
     serve_cached_file(&state, state.web_dir.join("index.html"), true).await
 }
 
+async fn official_html(State(state): State<Arc<AppState>>) -> Response {
+    serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+}
+
 async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Response {
     let path = req.uri().path().to_string();
     if path.starts_with("/lucky/api/") || path.starts_with("/api/") || path == "/lucky/api" || path == "/api" {
         return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
     }
-    if req.method() == Method::GET && path.starts_with("/lucky/") {
+    if req.method() == Method::GET && path.starts_with("/lucky/official") {
+        serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+    } else if req.method() == Method::GET && path.starts_with("/lucky/") {
         serve_cached_file(&state, state.web_dir.join("index.html"), true).await
     } else {
         (StatusCode::NOT_FOUND, "Are you ok？").into_response()
