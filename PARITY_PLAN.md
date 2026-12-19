@@ -1,0 +1,266 @@
+# Lucky 3.10.0 Rust parity task plan
+
+Goal: make `lucky-rs` a real, working implementation of **all** modules shipped
+by the official Lucky 3.10.0 build (not just API-shaped stubs), with each module
+implemented one at a time and accepted by its own E2E suite.
+
+Oracle: official `lucky_3.10.0_Linux_x86_64.tar.gz` (commit
+`915b2dbc5ee1d2604ae81ca4083fa93f6f751df1`, Go 1.27.4, built 2026-12-07),
+unpacked and running locally on HTTP `:16651` / HTTPS `:16652`.
+Reference frontend: 372 assets recovered from that binary and served by
+`lucky-rs` at `/lucky/official/` (`web/official.html`).
+
+## Definition of done for every task
+
+A task is only checked off when all of the following are true:
+
+1. **Real implementation** — the daemon/engine/feature actually runs (no
+   `generic_ok` / no-op handlers on the module's primary operations).
+2. **Official API compatibility** — route paths, JSON keys, `ret`/error
+   semantics and persisted shape match the official oracle. Capture the
+   official response first; never guess field names.
+3. **Persistence & hot reload** — save survives restart and changes apply
+   without restarting the process where the official binary does so.
+4. **Dedicated E2E** — a `tests/e2e-<task>.mjs` (or a numbered block in
+   `tests/e2e.mjs`) covers normal paths, validation failures, restart
+   persistence and live behaviour. It must run against the release binary and
+   print `0 failed`.
+5. **UI smoke** — the corresponding page/module at `/lucky/official/` loads
+   against the Rust backend in headless Chromium with no 4xx/5xx API errors or
+   JS exceptions. Rust WASM pages are added/extended when applicable.
+6. **Regression** — existing suites still pass (`e2e.mjs`,
+   `e2e-http3.mjs`, `ui-e2e.mjs`).
+
+## Oracle & acceptance commands
+
+```bash
+# Start/restart the official Go oracle (local test credentials 666 / 666)
+cd /workspace/lucky-official && \
+  setsid nohup ./lucky -port 16651 -cd /workspace/lucky-official/data \
+  </dev/null >official.log 2>&1 & echo $! > pid
+
+# Verify the oracle is healthy (currently 15 checks)
+cd /workspace/lucky-rs && node scripts/check-official-oracle.mjs
+
+# Rust release test commands
+LUCKY_BIN=dist/lucky-rs-linux-x86_64-musl.raw E2E_PORT=18661 LUCKY_IO_URING=0 node tests/e2e.mjs
+LUCKY_BIN=dist/lucky-rs-linux-x86_64-musl.raw H3_CLIENT=dist/h3_client node tests/e2e-http3.mjs
+UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
+```
+
+## Task board (execute in order; one task = one implementation + one E2E acceptance)
+
+### T0. Oracle, inventory and parity harness
+- [x] **T0.1 Official oracle verified** — binary unpacked, 25 modules start,
+      frontend/static/HTTPS/login/module endpoints check out (`15 passed, 0
+      failed`, see `scripts/check-official-oracle.mjs`).
+- [ ] **T0.2 Route inventory diff committed** — reproducible extraction of
+      official JS/binary routes vs `src/api/mod.rs`; report missing routes by
+      module.
+- [ ] **T0.3 Parity snapshot runner** — capture official module GET snapshots
+      (with auth), run the same requests against Rust, diff JSON keys/values,
+      save per-module fixtures under `tests/parity/`.
+- [ ] **T0.4 Oracle frontend smoke harness** — CDP script that logs into
+      `/lucky/official/` and visits every module page, asserting no JS errors
+      and no API 4xx/5xx.
+- Acceptance: `node scripts/check-official-oracle.mjs` + parity runner baseline
+  report committed; current Rust deviations listed per module.
+
+### T1. Core system, auth, config and status
+- [ ] Login challenge/session contract exactly matches official (400 without
+      `Lucky-Login-Session`, `need2FA`, `msg`, `safeURL`, token length/shape,
+      logout revocation).
+- [ ] `/api/modules/list` detailedModules/extraModules/hiddenModules shapes,
+      `/api/baseconfigure` (including 2FA fields, netinterfaces, resource
+      capacity), `/api/info`, `/api/status/*` (overview, host processes, host
+      connections, storage capacity, history, module-overview).
+- [ ] `/frontendcontroll`, `/LoginPageConfig`, login appearance, background
+      assets, frontend preferences, backup/restore config.
+- [ ] WebSocket `/api/status/ws` format/gzip parity.
+- Acceptance: `tests/e2e-core.mjs` (or `tests/e2e.mjs` core blocks) + parity
+diff for these endpoints; official UI `/lucky/official/` login + status page
+clean.
+
+### T2. SSL certificates and ACME
+- [ ] SSL store CRUD, upload/paste, expiry, SNI selection, hot reload,
+      certificate download, lastlogs, manual sync, syncclients, ordering,
+      IP source preview/capabilities, platform deploy capabilities.
+- [ ] Real ACME client (HTTP-01 at minimum; TLS-ALPN-01/DNS-01 where supported)
+      with account storage, issue/renew/cancel, challenge wiring to web
+      service listener, platform deploy adapters.
+- [ ] Official `/api/ssl/*` shapes and `/api/acme/*` runtime behaviour.
+- Acceptance: `tests/e2e-ssl-acme.mjs` — local test ACME server or Pebble
+container, issue/renew/cancel, cert served by TLS listener, restart persist,
+hot reload; official UI SSL page smoke.
+
+### T3. Web service (reverse proxy / file server / redirect / text / SNI / WebAuth)
+- [ ] Close remaining runtime gaps: `ProxyProtocolV2` inbound/outbound, real
+      `SNIRouting` passthrough, `gRPC`/h2c end-to-end, ECH fields, response-side
+      rate limits, `AutoProxyLocation` parity on io_uring path, caching.
+- [ ] Rules/subrules/groups/order, files mounting, auth pages, error responses,
+      CGI list, user-agent filter, webauth sessions, frontend state, logs,
+      statistics (summary/daily/ip logs/log search/WAF logs/storage/export/
+      import), custom-configuration check, backend pool runtime, dynamic target
+      port proxy, discovery, message-callback-channels, lightpanel/luckypanel
+      hooks.
+- [ ] Official API shape parity for all 55 `/api/webservice/*` routes.
+- Acceptance: dedicated `tests/e2e-webservice.mjs` (move/extend existing block
+  20d) covering each proxy mode, hot reload, HTTP/1.1 + HTTP/2 + HTTP/3, WS/SSE,
+  upstream errors, backend pool health/sticky/retry, rate limits, SNI, gRPC;
+  official UI Web Service page smoke at `/lucky/official/#/webservice`.
+
+### T4. DDNS
+- [ ] Verify all 26 providers against official request shapes; record types,
+      IPv4/IPv6 resolution, URL/interface/script/command IP sources, custom
+      headers, webhook test, router providers/test/SSH host key, task and
+      record order adjustment, enabled/expanded/config/credential-sources/ip
+      source defaults, odhcpd clients, manualSync, logs and scheduler.
+- [ ] Official `/api/ddns/*` (including newer `/task`, `/taskorderadjustment`,
+      `/recordOrderadjustment`, `/router-ssh-host-key`) shapes.
+- Acceptance: `tests/e2e-ddns.mjs` — local fake provider servers for every
+  provider family, real sync updates, failure retry/log, restart persistence,
+  hot reload; official UI DDNS page smoke.
+
+### T5. Port forward, STUN and WOL
+- [ ] PortForward: real TCP/UDP forwarding, rule configure/enable/order,
+      hot reload, connection accounting, logs.
+- [ ] STUN full parity (client/server binding, results/logs, refresh, hot
+      reload, all `/api/stun/*` shapes).
+- [ ] WOL: magic packets, devices/groups/layout/service configure/interface
+      list, SSH tests/connection, shutdown/wakeup, webhook test, logs.
+- Acceptance: `tests/e2e-l4-wol.mjs` — real TCP/UDP echo through port forward,
+  STUN binding fixtures, mocked SSH/device endpoints where hardware is absent,
+  restart/hot reload; official UI pages smoke.
+
+### T6. Cron
+- [ ] Full cron schema: groups/collapsed/collapsed states/taskcount/order/
+      group-operation-catalog/taskgrouporderupdate, expression check, IPv6
+      selection test, odhcpd clients, jobs trigger, boot status, enable, logs.
+- [ ] Runtime command/webhook execution, group operations, scheduler hot
+      reload, timezone handling.
+- Acceptance: `tests/e2e-cron.mjs` — schedule trigger, command + webhook side
+  effects, validation errors, group/order ops, restart persistence; official UI
+  Cron page smoke.
+
+### T7. LogsCenter
+- [ ] Log locations/storage roots, streams CRUD, owner/stream settings, memory
+      limits, local file storage, retention/rotation, query filters/pagination,
+      stream WS, export/cleanup, stats/associations, logscenter availability.
+- [ ] Implement `lucky_logscenter.lkcf` compatible config + real files.
+- Acceptance: `tests/e2e-logscenter.mjs` — ingest logs from modules, query,
+  persist to disk, restart, rotate/cleanup, WS stream; official UI LogsCenter
+  page smoke.
+
+### T8. EventCenter and MessageChannels
+- [ ] Event definitions, automation rules/objects/actions/executions,
+      attributes samples, action outbox, module-actions definitions/targets,
+      gateway push, delivery-push test, storage cleanup, events/action
+      executions.
+- [ ] Message channels CRUD, queue settings/storage/waiting/cleanup, native
+      templates trial, real senders (webhook/email/MQTT/etc. as exposed by
+      official UI), test + delivery persistence.
+- Acceptance: `tests/e2e-event-message.mjs` — trigger event from module action,
+      rule matches, channel receives webhook/real mock server payload, queue
+      persistence/retry, cleanup; official UI EventCenter and MessageChannels
+      pages smoke.
+
+### T9. FTP Server
+- [ ] Implement real FTP server: configure/users/roots/permissions, passive
+      ports, start/stop/status, valid/invalid login, LIST/RETR/STOR/DELE/MKD/
+      RMD/RNFR/RNTO, logs, hot reload, persistence.
+- Acceptance: `tests/e2e-ftpserver.mjs` — raw FTP protocol assertions (PASV
+  data connection, upload/download/delete, wrong credentials, path traversal
+  rejection), restart persistence, logs; official UI FTP page smoke.
+
+### T10. WebDAV
+- [ ] Implement real WebDAV server: configure/users/roots, Basic auth,
+      PROPFIND/GET/HEAD/PUT/DELETE/MKCOL/COPY/MOVE/LOCK/UNLOCK, range/partial
+      GET if official supports, TLS option, logs, hot reload.
+- Acceptance: `tests/e2e-webdav.mjs` — raw WebDAV method assertions, auth
+      failures, nested collections, copy/move, restart persistence, logs;
+      official UI WebDAV page smoke.
+
+### T11. StorageManagement
+- [ ] List/litelist/items/order adjustment, enable, logs, AliyunPan auth flow
+      and auth check, storage roots browse/read/write/upload/download/rename/
+      copy/move/delete, path safety.
+- Acceptance: `tests/e2e-storage.mjs` — real filesystem operations in temp
+  root, traversal rejection, persistence, hot reload, logs; official UI
+  StorageManagement page smoke.
+
+### T12. IPDB, IPFilter, IngressProtection and SecurityGroups
+- [ ] IPDB items/dbfile/avalidDBFiles/query/configure, update-source/policy/
+      runs/tasks download/stream/cancel/check, logs, import/export mmdb.
+- [ ] IPFilter 29 routes: lists/lite, subrule lists/order, rules CRUD, bans/
+      ban-history/export, diagnose, rule-log, collections, member records,
+      portal target, porttrap config/stats/blockedips/logs, auto-record-IP.
+- [ ] IngressProtection runtime: config, blocks/unblock, connections/close,
+      endpoints/close, UDP sessions/close, exemptions preview, history/clear,
+      manifests/capabilities, recent decisions, ip-groups/close.
+- [ ] SecurityGroups CRUD + apply to web service/other modules.
+- Acceptance: `tests/e2e-ip-protection.mjs` — real blocked/allowed request
+  paths, CIDR/IP groups, ban enforcement and expiry, port trap, ingress
+  connection accounting/blocking, IPDB query fixture, restart persistence;
+  official UI pages smoke.
+
+### T13. NativePasskey, ThirdPartyAuthManager and LuckyID
+- [ ] NativePasskey config/state/entries/domains/users/credentials CRUD,
+      enrollment links/status, logs, transfer export/import/preview, bridge
+      check, real WebAuthn registration/login verification.
+- [ ] ThirdPartyAuthManager: OIDC/OAuth providers, third-party user mapping,
+      2FA/temp access tickets, auth pages, oauth status/tmpcode/userinfo/login.
+- [ ] LuckyID config/login bans/account binding; login ban enforcement.
+- Acceptance: `tests/e2e-auth-advanced.mjs` — soft WebAuthn authenticator
+  (or CDP virtual authenticator), OIDC mock provider login flow, LuckyID login
+  ban, persistence; official UI pages smoke.
+
+### T14. WebTerminal
+- [ ] Config, connections CRUD/test/order, shells, sessions CRUD, connect/
+      attach WS, SFTP list/search/download, split layout, global shortcuts,
+      logs, session lifecycle/timeouts.
+- Acceptance: `tests/e2e-webterminal.mjs` — real PTY shell command/echo/output
+  over WS, resize, reconnect, session cleanup, SFTP file ops, persistence;
+  official UI WebTerminal page smoke (CDP).
+
+### T15. IconLib, LuckyPanel/LightPanel and remaining modules
+- [ ] IconLib browse/icon/sources CRUD + logs; LuckyPanel config/navigation
+      intent; LightPanel configtemplate; message callback channels;
+      `/api/webservice` extras (discovery, statistics, webauth sessions, CGI,
+      logs, frontend state).
+- [ ] Audit every official route not covered above and classify implemented /
+      intentionally unsupported / removed; no silent `generic_ok` on primary
+      routes.
+- Acceptance: `tests/e2e-misc.mjs` + route coverage report shows all official
+  module routes either covered or explicitly documented.
+
+### T16. Official Vue console full UI acceptance
+- [ ] `/lucky/official/` login and all module pages/routes render with real
+      data from Rust backend, no console errors, no 4xx/5xx (except
+      intentionally documented).
+- [ ] Optionally expand Rust/Yew WASM console pages for modules that still
+      only exist in `/lucky/official/`; default `/lucky/` remains pure Rust.
+- Acceptance: expanded `tests/ui-official-e2e.mjs` visits every route, captures
+  screenshots; `ui-e2e.mjs` green.
+
+### T17. Packaging, performance and release
+- [ ] Static musl x86_64 build, UPX artifact, optional ARM/MIPS OpenWRT
+      cross-builds; HTTP/1.1 + HTTP/3 + io_uring benchmarks after feature
+      completion; Docker runtime image; final full E2E and README sync.
+- Acceptance: all E2E suites 0 failed against release `.raw` and UPX binary;
+  benchmark table recorded; image/artifacts checksummed; pushed to GitHub.
+
+## Current baseline (before T0.2)
+
+- Official oracle: **verified** (15/15 checks), 25 modules, frontend 372 assets.
+- Rust core E2E: **315 passed / 0 failed**.
+- Rust HTTP/3 E2E: **30 passed / 0 failed**.
+- Rust WASM browser UI E2E: **49 passed / 0 failed**.
+- Existing Rust implementations already substantial: auth challenge/openToken,
+  Web Service core/proxy/HTTP3/io_uring, 26 DDNS providers, STUN, SSL
+  self-signed generation, cron, terminal PTY, real Docker Engine proxy.
+- Known major gaps: ACME issuance, real FTP/WebDAV daemons, full LogsCenter
+  storage/WS, EventCenter automation engine + MessageChannels senders,
+  NativePasskey/ThirdPartyAuth/LuckyID engines, IPDB download/update, IPFilter/
+  IngressProtection/SecurityGroups runtime enforcement, StorageManagement,
+  WOL/PortForward/WebTerminal full official shapes, and many `generic_ok`
+  compatibility routes.
