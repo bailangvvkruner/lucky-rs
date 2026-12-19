@@ -1,0 +1,16 @@
+{
+  "accountRecovery": {
+    "available": false
+  },
+  "nativePasskey": {
+    "available": false,
+    "modulePresent": true
+  },
+  "oauthcfg": {
+    "NativePasskeyBridgeAvailable": false,
+    "ThirdAuthLoginEnable": false,
+    "ThirdAuthLoginSkipTwoFA": false,
+    "oauthOIDC": false
+  },
+  "ret": 0
+}

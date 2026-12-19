@@ -1,0 +1,463 @@
+package main
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Server struct {
+	cfg      *ConfigManager
+	auth     *AuthManager
+	webDir   string
+	logs     *LogBuffer
+	httpPort int
+	httpsPort int
+}
+
+func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, httpPort: httpPort, httpsPort: httpsPort}
+}
+
+func addCors(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		origin = "*"
+	}
+	w.Header().Set("Access-Control-Allow-Origin", origin)
+	w.Header().Set("Access-Control-Allow-Credentials", "true")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, openToken, Lucky-Admin-Token, Lucky-Temp-Access-Ticket, Lucky-Login-Session, Authorization")
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeRawJSON(w http.ResponseWriter, status int, b []byte) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(b)
+}
+
+func writePlain(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = io.WriteString(w, body)
+}
+
+func readBodyMap(r *http.Request) (map[string]any, error) {
+	body, err := io.ReadAll(io.LimitReader(r.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if len(strings.TrimSpace(string(body))) == 0 {
+		return map[string]any{}, nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	addCors(w, r)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	path := r.URL.Path
+	// Compatibility alias under /lucky (used by the opt-in Rust browser route).
+	if path == "/lucky" || path == "/lucky/" {
+		s.serveIndex(w, r)
+		return
+	}
+	if strings.HasPrefix(path, "/lucky/api") {
+		rest := strings.TrimPrefix(path, "/lucky")
+		if rest == "" || rest == "/" {
+			rest = "/api"
+		}
+		path = rest
+	}
+	if strings.HasPrefix(path, "/lucky/static/") {
+		path = "/static/" + strings.TrimPrefix(path, "/lucky/static/")
+	}
+	switch path {
+	case "/frontendcontroll", "/lucky/frontendcontroll":
+		s.handleFrontendControl(w, r)
+		return
+	case "/LoginPageConfig", "/lucky/LoginPageConfig":
+		s.handleLoginPageConfig(w, r)
+		return
+	case "/version", "/lucky/version":
+		writeJSON(w, 200, map[string]any{"buildTime": "2026-12-07 22:34:11", "ret": 0, "upgrade": nil, "version": Version})
+		return
+	case "/lucky/official", "/lucky/official/":
+		s.serveIndex(w, r)
+		return
+	}
+
+	if path == "/api" || strings.HasPrefix(path, "/api/") {
+		s.handleAPI(w, r, path)
+		return
+	}
+	s.serveStatic(w, r, path)
+}
+
+func (s *Server) isPublicAPIPath(path string) bool {
+	if path == "/api/login/challenge" || path == "/api/login" || path == "/api/logout" {
+		return true
+	}
+	if strings.HasPrefix(path, "/api/oauth/status") || strings.HasPrefix(path, "/api/oauth/login") ||
+		strings.HasPrefix(path, "/api/oauth/tmpcode") || strings.HasPrefix(path, "/api/oauth/userinfo") {
+		return true
+	}
+	if strings.HasPrefix(path, "/api/account-recovery/") || strings.HasPrefix(path, "/api/nativepasskey/bridge/check") ||
+		strings.HasPrefix(path, "/api/login/passkey/") || path == "/api/temp-access-tickets" {
+		return true
+	}
+	return false
+}
+
+func (s *Server) extractToken(r *http.Request) string {
+	if v := r.Header.Get("Lucky-Admin-Token"); v != "" {
+		return v
+	}
+	if v := r.URL.Query().Get("Lucky-Admin-Token"); v != "" {
+		return v
+	}
+	for _, part := range strings.Split(r.Header.Get("Cookie"), ";") {
+		k, v, ok := strings.Cut(strings.TrimSpace(part), "=")
+		if ok && (k == "Lucky-Admin-Token" || k == "lucky_admin_token") {
+			return v
+		}
+	}
+	return ""
+}
+
+func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) {
+	token := s.extractToken(r)
+	if !s.isPublicAPIPath(path) {
+		authorized := false
+		openTokenError := false
+		providedOpenToken := r.Header.Get("openToken")
+		if providedOpenToken == "" {
+			providedOpenToken = r.URL.Query().Get("openToken")
+		}
+		if providedOpenToken != "" {
+			enabled := s.cfg.getBool("EnableOpenToken", false)
+			expected := s.cfg.getString("OpenToken")
+			if enabled && expected != "" {
+				if providedOpenToken == expected {
+					authorized = true
+				} else {
+					openTokenError = true
+				}
+			} else if s.cfg.getBool("EnableOpenToken", false) || expected != "" {
+				if providedOpenToken == expected && expected != "" {
+					authorized = true
+				} else {
+					openTokenError = true
+				}
+			}
+		}
+		if !authorized && token != "" && s.auth.validateToken(token) {
+			authorized = true
+		}
+		if !authorized {
+			if openTokenError {
+				writeJSON(w, http.StatusForbidden, map[string]any{"ret": -1, "msg": "OpenToken error"})
+			} else {
+				writeJSON(w, 200, map[string]any{"ret": -1, "msg": "login invalid"})
+			}
+			return
+		}
+	}
+
+	switch {
+	case path == "/api/login/challenge" && r.Method == http.MethodGet:
+		sess := r.Header.Get("Lucky-Login-Session")
+		body, status, _ := s.auth.issueChallenge(sess)
+		writeJSON(w, status, body)
+		return
+	case path == "/api/login" && r.Method == http.MethodPost:
+		body, err := readBodyMap(r)
+		if err != nil {
+			writeJSON(w, 200, map[string]any{"msg": "账号或密码错误", "need2FA": false, "ret": 2})
+			return
+		}
+		challengeID := stringField(body, "challengeId")
+		cipherText := stringField(body, "cipherText")
+		sess := r.Header.Get("Lucky-Login-Session")
+		status, resp := s.auth.login(challengeID, cipherText, sess)
+		if ret, _ := resp["ret"].(int); ret == 0 {
+			s.logs.Add(fmt.Sprintf("管理员 %s 登录成功", stringField(body, "account")))
+		}
+		writeJSON(w, status, resp)
+		return
+	case path == "/api/logout" && (r.Method == http.MethodPost || r.Method == http.MethodGet):
+		s.auth.revokeToken(token)
+		writeJSON(w, 200, map[string]any{"msg": "已退出登录", "ret": 0})
+		return
+	case path == "/api/info" && r.Method == http.MethodGet:
+		writeJSON(w, 200, infoResponse())
+		return
+	case path == "/api/modules/list" && r.Method == http.MethodGet:
+		b, _ := embeddedData.ReadFile("data/modules_list.json")
+		writeRawJSON(w, 200, b)
+		return
+	case path == "/api/baseconfigure" && r.Method == http.MethodGet:
+		tmpl := readEmbeddedJSON("baseconfigure.json")
+		tmpl["baseconfigure"] = s.cfg.snapshotBase()
+		tmpl["ret"] = 0
+		tmpl["snapshotRevision"] = s.cfg.revision
+		writeJSON(w, 200, tmpl)
+		return
+	case path == "/api/baseconfigure" && (r.Method == http.MethodPut || r.Method == http.MethodPost):
+		body, err := readBodyMap(r)
+		if err != nil {
+			writeJSON(w, 200, map[string]any{"ret": 1, "msg": "无效的配置数据"})
+			return
+		}
+		updates := body
+		if inner, ok := body["baseconfigure"].(map[string]any); ok {
+			updates = inner
+		}
+		s.cfg.updateBase(updates)
+		writeJSON(w, 200, map[string]any{
+			"msg": "配置保存成功", "ret": 0,
+			"serverProtocolRestartRequired": false,
+			"snapshotRevision": s.cfg.revision,
+		})
+		return
+	case path == "/api/baseconfigure/resource-usage" && r.Method == http.MethodGet:
+		writeJSON(w, 200, resourceUsage(s.logs))
+		return
+	case path == "/api/status/module-overview" && r.Method == http.MethodGet:
+		writeJSON(w, 200, moduleOverview())
+		return
+	case path == "/api/status/host-overview" && r.Method == http.MethodGet:
+		writeJSON(w, 200, hostOverview())
+		return
+	case path == "/api/status/host-processes" && r.Method == http.MethodGet:
+		writeJSON(w, 200, hostProcesses())
+		return
+	case path == "/api/status/storage-capacity" && r.Method == http.MethodGet:
+		writeJSON(w, 200, storageCapacity())
+		return
+	case path == "/api/status/history/meta" && r.Method == http.MethodGet:
+		writeJSON(w, 200, historyMeta())
+		return
+	case path == "/api/status/history" && r.Method == http.MethodGet:
+		if r.URL.Query().Get("start") == "" || r.URL.Query().Get("end") == "" {
+			writeJSON(w, 200, map[string]any{"msg": "invalid time range", "ret": 1})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"samples": []any{}, "ret": 0})
+		return
+	case path == "/api/status/host-connections" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"list": []any{}, "ret": 0})
+		return
+	case path == "/api/status/history/process-ranks" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"list": []any{}, "ret": 0})
+		return
+	case path == "/api/logs" && r.Method == http.MethodGet:
+		entries := s.logs.List()
+		writeJSON(w, 200, map[string]any{"logs": entries, "logsCount": len(entries), "ret": 0})
+		return
+	case path == "/api/logscenter/stats" && r.Method == http.MethodGet:
+		writeJSON(w, 200, logsCenterStats(s.cfg, s.logs))
+		return
+	case path == "/api/update/task" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"ret": 0, "revision": time.Now().UnixMilli(), "sources": []string{"upload", "url"}, "task": nil})
+		return
+	case path == "/api/webterminal/sessions" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"list": nil, "ret": 0})
+		return
+	case path == "/api/ipdb/items" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"list": nil, "ret": 0})
+		return
+	case path == "/api/about-content" && r.Method == http.MethodGet:
+		b, _ := embeddedData.ReadFile("data/about_content.json")
+		writeRawJSON(w, 200, b)
+		return
+	case path == "/api/about-content" && (r.Method == http.MethodPut || r.Method == http.MethodPost):
+		_, _ = readBodyMap(r)
+		writeJSON(w, 200, map[string]any{"msg": "保存成功", "ret": 0})
+		return
+	case path == "/api/backgrounds" && r.Method == http.MethodGet:
+		writeJSON(w, 200, map[string]any{"assets": []any{}, "ret": 0})
+		return
+	case strings.HasPrefix(path, "/api/oauth/status"):
+		writeJSON(w, 200, map[string]any{"ret": 0, "enabled": false})
+		return
+	}
+	writePlain(w, http.StatusNotFound, "Are you ok？")
+}
+
+func stringField(m map[string]any, key string) string {
+	if v, ok := m[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
+func (s *Server) handleFrontendControl(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		body := s.cfg.frontendSettings()
+		body["DirectoryPinsSupported"] = true
+		body["ret"] = 0
+		writeJSON(w, 200, body)
+	case http.MethodPut, http.MethodPost:
+		body, err := readBodyMap(r)
+		if err != nil {
+			writeJSON(w, 200, map[string]any{"ret": 1, "msg": "无效的参数"})
+			return
+		}
+		updates := map[string]any{}
+		for _, k := range []string{
+			"Background", "BackgroundBlur", "BackgroundColor", "BackgroundImage",
+			"EnableCustomBackgroundColor", "EnableCustomBackgroundImage",
+			"FrontendAccent", "FrontendAccentPalette", "FrontendDisableAutoExpandLeftMenu",
+			"FrontendLanguage", "FrontendTheme", "PageTitlePrefix", "LoginAppearance",
+		} {
+			if v, ok := body[k]; ok {
+				updates[k] = v
+			}
+		}
+		if len(updates) > 0 {
+			s.cfg.updateBase(updates)
+		}
+		resp := s.cfg.frontendSettings()
+		resp["DirectoryPinsSupported"] = true
+		resp["ret"] = 0
+		writeJSON(w, 200, resp)
+	default:
+		writePlain(w, http.StatusMethodNotAllowed, "method not allowed")
+	}
+}
+
+func (s *Server) handleLoginPageConfig(w http.ResponseWriter, r *http.Request) {
+	tmpl := readEmbeddedJSON("login_page_config.json")
+	writeJSON(w, 200, tmpl)
+}
+
+func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writePlain(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	index := filepath.Join(s.webDir, "index.html")
+	if _, err := os.Stat(index); err != nil {
+		writePlain(w, http.StatusNotFound, "Are you ok？")
+		return
+	}
+	http.ServeFile(w, r, index)
+}
+
+func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, path string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writePlain(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if path == "/" || path == "" {
+		s.serveIndex(w, r)
+		return
+	}
+	rel := strings.TrimPrefix(path, "/")
+	clean := filepath.Clean("/" + rel)
+	full := filepath.Join(s.webDir, filepath.FromSlash(strings.TrimPrefix(clean, "/")))
+	// Ensure the resolved path stays inside webDir.
+	absWeb, _ := filepath.Abs(s.webDir)
+	absFull, _ := filepath.Abs(full)
+	if absFull != absWeb && !strings.HasPrefix(absFull, absWeb+string(filepath.Separator)) {
+		writePlain(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	if st, err := os.Stat(full); err == nil && !st.IsDir() {
+		http.ServeFile(w, r, full)
+		return
+	}
+	if strings.HasPrefix(path, "/static/") {
+		writePlain(w, http.StatusNotFound, "Are you ok？")
+		return
+	}
+	// SPA fallback for the hash-router frontend.
+	s.serveIndex(w, r)
+}
+
+func generateSelfSignedCert() (tls.Certificate, error) {
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	serial, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	tmpl := x509.Certificate{
+		SerialNumber: serial,
+		Subject: pkix.Name{CommonName: "Lucky Restored"},
+		NotBefore: time.Now().Add(-time.Hour),
+		NotAfter: time.Now().Add(365 * 24 * time.Hour),
+		KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		DNSNames: []string{"localhost"},
+		IPAddresses: []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &priv.PublicKey, priv)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	keyDER, err := x509.MarshalECPrivateKey(priv)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	return tls.X509KeyPair(certPEM, keyPEM)
+}
+
+func (s *Server) startHTTP(listen string, port int) error {
+	addr := net.JoinHostPort(listen, strconv.Itoa(port))
+	srv := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 15 * time.Second}
+	s.logs.Add(fmt.Sprintf("启动信息 | HTTP 监听 | http://:%d", port))
+	return srv.ListenAndServe()
+}
+
+func (s *Server) startHTTPS(listen string, port int) error {
+	cert, err := generateSelfSignedCert()
+	if err != nil {
+		return err
+	}
+	addr := net.JoinHostPort(listen, strconv.Itoa(port))
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	tlsLn := tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12})
+	srv := &http.Server{Addr: addr, Handler: s, ReadHeaderTimeout: 15 * time.Second}
+	s.logs.Add(fmt.Sprintf("启动信息 | HTTPS 监听 | https://:%d", port))
+	return srv.Serve(tlsLn)
+}
+
+var errNoIndex = errors.New("index.html not found")

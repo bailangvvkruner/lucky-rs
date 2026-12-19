@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "display": {
+    "maxPromotionItems": 5,
+    "promotionSelection": "random-per-load"
+  },
+  "cards": [
+    {
+      "architectures": null,
+      "enabled": true,
+      "expiresAt": null,
+      "html": "<div style=\"text-align: center; padding: 6px 10px; color: var(--module-text);\">\n    \n    <!-- 标题 -->\n    <div style=\"font-size: 16px; font-weight: bold; margin-bottom: 6px; color: var(--module-text);\">\n        📦 软件适配平台\n    </div>\n    \n    <!-- 胶囊状适配平台链接矩阵 -->\n    <div style=\"margin-bottom: 10px; display: inline-block;\">\n        <a href=\"https://www.ugnas.com/\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">绿联NAS</a>\n        <a href=\"https://www.bt.cn\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">宝塔</a>\n        <a href=\"https://imnks.com/\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">群晖矿神源</a>\n        <a href=\"https://www.koolcenter.com/fw/software\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">iStoreOS</a>\n        <a href=\"https://fnnas.com/\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">飞牛NAS</a>\n        <a href=\"https://www.casaos.io/\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">CasaOS</a>\n        <a href=\"https://www.ikuai8.com/\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin: 3px 4px; padding: 6px 14px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); border-radius: 20px; color: var(--module-text); text-decoration: none; font-size: 13px; transition: all 0.2s;\">爱快</a>\n    </div>\n    \n    <!-- 底部小字说明 -->\n    <div style=\"font-size: 12px; color: var(--module-text-muted); line-height: 1.3;  margin: 0 auto;\">\n        已收录于主流NAS/服务器系统的应用商店，软件包由各平台社区维护（Docker镜像除外），建议通过 \n        <a href=\"https://lucky666.cn\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"color: var(--module-accent); font-weight: bold; text-decoration: none;\">\n            官网渠道\n        </a> \n        获取最新稳定版本。\n    </div>\n</div>\n",
+      "id": "platform-tips",
+      "kind": "announcement",
+      "maxVersion": null,
+      "minVersion": null,
+      "platforms": null,
+      "priority": 100,
+      "startsAt": null
+    },
+    {
+      "architectures": null,
+      "enabled": true,
+      "expiresAt": null,
+      "html": "<div style=\"text-align: center; padding: 8px;\">\n    <!-- 标题 -->\n    <p style=\"margin: 0 0 6px; color: var(--module-danger); font-size: 18px; font-weight: bold;\">\n        Lucky 使用注意事项\n    </p>\n    \n    <!-- 提示及链接 -->\n    <p style=\"margin: 0 0 10px; color: var(--module-danger); font-size: 14px; line-height: 1.3;\">\n        使用前务必阅读： \n        <a href=\"https://66666.host/lucky-notice\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"color: var(--module-accent); text-decoration: none; font-weight: bold;\">\n            https://66666.host/lucky-notice\n        </a>\n    </p>\n    \n    <!-- 内部卡片 -->\n    <div style=\"background-color: var(--module-card-bg-muted); border: 1px solid var(--module-danger); border-radius: 16px; padding: 10px 14px;\">\n        <p style=\"margin: 0 0 6px; color: var(--module-danger); font-size: 16px; font-weight: bold; line-height: 1.3;\">\n            写在 2026 年：关于 Lucky 的一些真心话\n        </p>\n        <p style=\"margin: 0;\">\n            <a href=\"https://club.fnnas.com/forum.php?mod=viewthread&amp;tid=60075&amp;page=1#pid275310\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"color: var(--module-accent); text-decoration: none; font-size: 14px; font-weight: bold;\">\n                查看原文\n            </a>\n        </p>\n    </div>\n</div>\n",
+      "id": "warning",
+      "kind": "announcement",
+      "maxVersion": null,
+      "minVersion": null,
+      "platforms": null,
+      "priority": 100,
+      "startsAt": null
+    },
+    {
+      "architectures": null,
+      "enabled": true,
+      "expiresAt": null,
+      "html": "<div style=\"margin: 6px auto; padding: 10px 0; text-align: center; color: var(--module-text); font-size: 15px;\">\n    <span style=\"font-size: 17px; font-weight: bold; color: var(--module-text);\">💫 域名注册推荐：</span>\n    <br>\n    想拥有属于自己独特后缀的<span style=\"background-color: var(--module-accent); color: #ffffff; padding: 2px 8px; border-radius: 4px; font-weight: bold; margin: 0 4px;\">个性小众后缀</span>域名？ <strong>Dynadot</strong> 提供多种<strong style=\"color: var(--module-danger); margin: 0 4px;\">稀有精品后缀</strong>，年抛域名价格不到十元，注册简单，直接支持支付宝付款！安全可靠！\n    <br>\n    <a href=\"https://www.dynadot.com/zh?rsc=lucky&rsctrn=lucky&rscreg=lucky&rsceh=lucky&rscsb=lucky&rscco=lucky&rscbo=lucky\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin-top: 16px; padding: 6px 20px; background-color: transparent; border: 1px solid var(--module-accent); color: var(--module-accent-strong); font-weight: bold; font-size: 14px; border-radius: 8px; text-decoration: none;\">\n        🔍 立即探索独特域名 \n    </a>\n</div>\n",
+      "id": "announcement-dynadot",
+      "kind": "promotion",
+      "maxVersion": null,
+      "minVersion": null,
+      "platforms": null,
+      "priority": 100,
+      "startsAt": null
+    },
+    {
+      "architectures": null,
+      "enabled": true,
+      "expiresAt": null,
+      "html": "<div style=\"max-width: 700px; margin: 4px auto; padding: 6px 0; color: var(--module-text); font-size: 15px; text-align: center;\">\n    \n    <!-- 顶部标题 -->\n    <div style=\"margin-bottom: 6px;\">\n        <span style=\"font-size: 17px; font-weight: bold; color: var(--module-text);\">🚀 Spaceship 域名服务推荐：</span>\n        <strong style=\"color: var(--module-accent-strong);\">域名注册、域名邮箱</strong>\n        <a href=\"https://spaceship.sjv.io/c/6421666/2873271/21274\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; padding: 4px 16px; background-color: transparent; border: 1px solid var(--module-accent); color: var(--module-accent-strong); font-weight: bold; font-size: 14px; border-radius: 15px; text-decoration: none; margin-left: 10px;\">\n            立即查看\n        </a>\n    </div>\n    \n    <!-- 中间两个服务小卡片 -->\n    <div style=\"text-align: center; margin-bottom: 8px;\">\n        <a href=\"https://spaceship.sjv.io/c/6421666/2873271/21274\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; padding: 6px 10px; border-radius: 8px; text-decoration: none; background-color: var(--module-card-bg); border: 1px solid var(--module-border); color: var(--module-text); margin: 2px 4px;\">\n            <strong style=\"font-size: 13px; color: var(--module-accent-strong);\">域名注册</strong>\n            <span style=\"color: var(--module-text-muted);\">多后缀可选，适合个人站点与长期持有。</span>\n        </a>\n        <a href=\"https://spaceship.sjv.io/c/6421666/2873264/21274\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; padding: 6px 10px; border-radius: 8px; text-decoration: none; background-color: var(--module-card-bg); border: 1px solid var(--module-border); color: var(--module-text); margin: 2px 4px;\">\n            <strong style=\"font-size: 13px; color: var(--module-warning);\">域名邮箱</strong>\n            <span style=\"color: var(--module-text-muted);\">为自定义域名配置邮箱，适合业务联络与品牌统一。</span>\n        </a>\n    </div>\n\n    <!-- 底部大促销 Banner -->\n    <a href=\"https://spaceship.sjv.io/c/6421666/2873271/21274\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: block; padding: 8px; border-radius: 10px; text-decoration: none; background-color: var(--module-card-bg); border: 1px solid var(--module-accent); color: var(--module-text);\">\n        <div style=\"margin-bottom: 4px;\">\n            <span style=\"display: inline-block; padding: 3px 8px; border-radius: 6px; background-color: var(--module-accent); color: #ffffff; font-size: 12px; font-weight: bold; margin-right: 6px;\">41 折优惠</span>\n            <span style=\"display: inline-block; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--module-accent); color: var(--module-accent-strong); font-size: 12px; font-weight: bold;\">限时优惠</span>\n        </div>\n        <div>\n            <strong style=\"font-size: 20px;\">.com</strong>\n            <span style=\"font-size: 14px; font-weight: bold; margin-left: 8px; color: var(--module-text-muted);\">使用折扣码 COM67 获取优惠</span>\n            <span style=\"display: inline-block; font-size: 12px; font-weight: bold; padding: 3px 8px; border-radius: 6px; background-color: var(--module-card-bg-muted); border: 1px solid var(--module-border); margin-left: 8px;\">⚙ 折扣码 COM67 ↗</span>\n        </div>\n        <div style=\"margin-top: 4px;\">\n            <strong style=\"font-size: 18px; color: var(--module-accent-strong);\">¥39.19/年</strong>\n            <span style=\"font-size: 13px; text-decoration: line-through; margin-left: 8px; color: var(--module-text-muted);\">¥66.77/年</span>\n            <span style=\"display: inline-block; padding: 5px 16px; border-radius: 15px; background-color: transparent; border: 1px solid var(--module-accent); color: var(--module-accent-strong); font-size: 14px; font-weight: bold; margin-left: 15px;\">搜索域名</span>\n        </div>\n    </a>\n</div>\n",
+      "id": "announcement-spaceship",
+      "kind": "promotion",
+      "maxVersion": null,
+      "minVersion": null,
+      "platforms": null,
+      "priority": 100,
+      "startsAt": null
+    },
+    {
+      "architectures": null,
+      "enabled": true,
+      "expiresAt": null,
+      "html": "<div style=\"max-width: 700px; margin: 4px auto; padding: 4px 0; text-align: center; color: var(--module-text); font-size: 15px;\">\n    <span style=\"font-size: 17px; font-weight: bold; color: var(--module-text);\">🚀 UCloud香港云主机超值特惠：</span>\n    <br>内地访问优化线路\n    <div style=\"margin-top: 6px; padding: 8px 10px; background-color: var(--module-card-bg); border: 1px solid var(--module-border); border-radius: 8px; text-align: left;\">\n        <strong style=\"color: var(--module-text);\">💎 新人专享香港轻量应用云主机：</strong><br>\n        <span style=\"display: inline-block; margin: 2px 8px 2px 0; padding: 2px 6px; border-radius: 4px;\">1核2G | 30M带宽 <strong style=\"color: var(--module-danger);\">118元/年</strong></span>\n        <span style=\"display: inline-block; margin: 2px 8px 2px 0; padding: 2px 6px; border-radius: 4px;\">2核2G | 30M带宽 <strong style=\"color: var(--module-danger);\">146元/年</strong></span>\n        <span style=\"display: inline-block; margin: 2px 0; padding: 2px 6px; border-radius: 4px;\">2核4G | 30M带宽 <strong style=\"color: var(--module-danger);\">216元/年</strong></span>\n    </div>\n    <a href=\"https://www.ucloud.cn/site/active/hk-global.html?cps_code=7ZQ0dywp9ZsDiZ6by4DwcZ#content1\" target=\"_blank\" rel=\"noopener noreferrer nofollow external\" referrerpolicy=\"no-referrer\" style=\"display: inline-block; margin-top: 8px; padding: 4px 16px; background-color: transparent; border: 1px solid var(--module-accent); color: var(--module-accent-strong); font-weight: bold; font-size: 14px; border-radius: 8px; text-decoration: none;\">\n        立即抢购 \n    </a>\n</div>\n",
+      "id": "announcement-ucloud",
+      "kind": "promotion",
+      "maxVersion": null,
+      "minVersion": null,
+      "platforms": null,
+      "priority": 100,
+      "startsAt": null
+    }
+  ]
+}

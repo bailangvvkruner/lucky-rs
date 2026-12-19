@@ -1,0 +1,63 @@
+{
+  "Background": null,
+  "BackgroundBlur": 0,
+  "BackgroundColor": "",
+  "BackgroundImage": "",
+  "DirectoryPinsSupported": true,
+  "EnableCustomBackgroundColor": false,
+  "EnableCustomBackgroundImage": false,
+  "FrontendAccent": "blue",
+  "FrontendAccentPalette": null,
+  "FrontendDisableAutoExpandLeftMenu": false,
+  "FrontendLanguage": "",
+  "FrontendTheme": "",
+  "LoginAppearance": {
+    "config": {
+      "Version": 1,
+      "Layout": {
+        "Horizontal": "center",
+        "Vertical": "center",
+        "Width": 420,
+        "MarginX": 40,
+        "MarginY": 40,
+        "OffsetX": 0,
+        "OffsetY": 0,
+        "OffsetXPx": 0,
+        "OffsetYPx": 0
+      },
+      "Card": {
+        "Style": "theme",
+        "Radius": 20,
+        "Padding": 40,
+        "Opacity": 82,
+        "Blur": 16,
+        "Shadow": "theme"
+      },
+      "Background": {
+        "Independent": false,
+        "Background": {
+          "Source": "theme",
+          "ImageIDs": [],
+          "Mode": "fixed",
+          "IntervalSeconds": 300,
+          "Shuffle": false,
+          "Fit": "cover",
+          "Position": "center",
+          "MobilePosition": "",
+          "Color": ""
+        },
+        "BackgroundImage": "",
+        "BackgroundColor": "",
+        "BackgroundBlur": 0,
+        "Mask": 0
+      },
+      "CustomCSS": {
+        "Enabled": false,
+        "Source": ""
+      }
+    },
+    "css": ""
+  },
+  "PageTitlePrefix": "",
+  "ret": 0
+}

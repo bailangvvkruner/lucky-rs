@@ -1,0 +1,46 @@
+{
+  "associations": {},
+  "ret": 0,
+  "stats": {
+    "streamsTotal": 20,
+    "streamsLocalEnabled": 0,
+    "streamsOrphan": 0,
+    "streamsDisabled": 0,
+    "memoryRecords": 49,
+    "localUsedBytes": 0,
+    "localFileCount": 0,
+    "locations": [
+      {
+        "usageKnown": true,
+        "cleanupTriggerBytes": 504365056,
+        "otherBytes": 0,
+        "writePaused": true,
+        "writeBytesPerSecond": 0,
+        "estimatedRetentionSeconds": 0,
+        "cleanup": {
+          "state": "",
+          "deletedFiles": 0,
+          "deletedBytes": 0,
+          "targetReached": false
+        },
+        "key": "default",
+        "name": "Default",
+        "root": "/workspace/lucky-official/data/logs",
+        "enabled": false,
+        "queryEnabled": true,
+        "health": "paused",
+        "error": "日志保存位置 default 已禁用",
+        "pathExists": false,
+        "usedBytes": 0,
+        "minFreeBytes": 268435456,
+        "maxTotalBytes": 536870912,
+        "cleanupTargetBytes": 471859200,
+        "fileCount": 0,
+        "streamCount": 0,
+        "queueDepth": 0,
+        "droppedRecords": 0,
+        "droppedBytes": 0
+      }
+    ]
+  }
+}

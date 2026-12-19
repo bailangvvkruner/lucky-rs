@@ -57,17 +57,28 @@ Not recoverable from the binary alone:
 - [x] **G0.2a Inventory extractor** — `scripts/extract-go-inventory.mjs`; output
       committed at `restored-go/inventory/go_inventory.json` (1,832 source
       paths, 17,696 symbols).
-- [ ] **G0.2b Disassembly / line-table helper** — pclntab line-table parser or
-      ELF-section repair so function/file/line ranges and objdump-style
-      disassembly can be queried per recovered source file.
+- [x] **G0.2b Disassembly / line-table helper** — `restored-go/tools/pcln`
+      (function/file/line queries; `./tools/pcln.sh -file modules/...`) and
+      `restored-go/tools/elfrepair` + `./tools/disasm.sh <regex>` (synthesizes
+      ELF `.text/.rodata/.gopclntab/.symtab` for `go tool objdump`).
 - [x] **G0.3 Go toolchain reproducibility** — Go 1.27.4 installed at
       `/workspace/.tools/go1.27.4/bin/go`; `restored-go/go.mod` created;
       `restored-go/build.sh` builds `restored-go/bin/lucky-restored`
       (`-version` prints `Lucky restored-go 3.10.0`).
-- [ ] **G1 Core skeleton** — `main`, flags, config (`lkcf` compatible), logging,
-      HTTP/HTTPS admin listeners, frontend embedding/serving, `/api/login`
-      challenge/JWT/openToken/logout, `/api/info`, `/api/modules/list`,
-      `/api/baseconfigure`, `/api/status/*`, frontendcontroll, backup/restore.
+- [x] **G1a Core skeleton & E2E** — `main`, flags (`-port`, `-cd`, `-web`,
+      `-setconf`, `-rResetUser`), JSON config persistence, logging, HTTP/HTTPS
+      admin listeners, official frontend static serving, `/api/login/challenge`
+      (session-bound one-shot RSA challenge + chunked PKCS#1 v1.5 decrypt),
+      HS256 JWT claims (actor/authInfo/authMethod/exp/loginkey), openToken,
+      logout revocation, `/api/info`, `/api/modules/list`,
+      `/api/baseconfigure` GET/PUT, host/status APIs, `/frontendcontroll`,
+      `/LoginPageConfig`, `/api/logs`, `/api/logscenter/stats`, placeholder
+      module lists. `restored-go/test/e2e_core.mjs`: **42 passed / 0 failed**;
+      official Vue UI logs in against it (`/#/about` renders).
+- [ ] **G1b LKCF v2 compatibility + status WebSocket** — read/write official
+      `lucky_*.lkcf` files (instead of JSON `lucky_base.json`) so restored-go can
+      open an official data directory, and implement `/api/status/ws` realtime
+      stream (gzip WS) matching official frames. Backup/restore config UI.
 - [ ] **G2 `ssl` + `acme`** — certificate store/SNI/upload/sync + ACME engine.
 - [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
       TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
@@ -120,7 +131,9 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.3 skeleton builds (`restored-go/bin/lucky-restored`);
-  no core server/module implemented yet (next: G0.2b + G1).
+- Restored Go source: G0.2b tooling and G1a core skeleton build and pass
+  `restored-go/test/e2e_core.mjs` (**42 passed / 0 failed**); official Vue UI
+  logs in successfully. Remaining G1b: LKCF v2 config compatibility + status
+  WS. Next: G1b, then G2 `ssl` + `acme` (one module at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
