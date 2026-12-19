@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lucky · Rust WASM Console</title>
+  <link rel="icon" href="/lucky/logo.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/lucky/manifest.webmanifest" />
+  <link rel="stylesheet" href="/lucky/static/wasm/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="boot-loading">
+      <div class="brand-mark big">L</div>
+      <div>正在加载 Lucky Rust WASM 控制台…</div>
+    </div>
+  </div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    }
+  </script>
+  <script type="module">
+    import init from '/lucky/static/wasm/lucky_wasm.js';
+    init().catch((e) => {
+      const el = document.getElementById('app');
+      if (el) el.innerHTML = '<pre style="padding:24px;color:#f88">WASM 初始化失败：' + e + '</pre>';
+      console.error(e);
+    });
+  </script>
+</body>
+</html>

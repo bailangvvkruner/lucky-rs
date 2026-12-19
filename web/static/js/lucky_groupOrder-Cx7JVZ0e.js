@@ -1,0 +1,1 @@
+function n(o){return[...o.filter(t=>t.Key==="default"),...o.filter(t=>t.Key!=="default")]}function u(o,t){const r=new Map;for(const e of t){const s=e.GroupKey||"default",f=r.get(s);f?f.push(e):r.set(s,[e])}return n(o).map(e=>({...e,members:[...r.get(e.Key)||[]]}))}export{n as d,u as g};

@@ -1,0 +1,32 @@
+[package]
+name = "lucky-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Lucky Rust WASM admin frontend"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+yew = { version = "0.21", features = ["csr"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+  "Window", "Document", "Location", "Storage", "console",
+  "Element", "Node", "Event", "EventTarget", "HtmlElement", "DomRect",
+  "HtmlInputElement", "HtmlTextAreaElement", "HtmlSelectElement", "HtmlOptionElement",
+  "InputEvent", "KeyboardEvent", "MouseEvent", "ClipboardEvent", "SubmitEvent",
+  "WebSocket", "MessageEvent", "BinaryType", "DataTransfer",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+gloo-net = { version = "0.6", features = ["http", "json"] }
+gloo-events = "0.2"
+rsa = { version = "0.9", features = ["sha2"] }
+base64 = "0.22"
+rand = "0.8"
+getrandom = { version = "0.2", features = ["js"] }
+vt100 = "0.15"
+console_error_panic_hook = "0.1"

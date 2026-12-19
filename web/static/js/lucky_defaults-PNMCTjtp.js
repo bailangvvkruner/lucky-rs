@@ -1,0 +1,1 @@
+const t=["stun://stun.miwifi.com","stun://stun.chat.bilibili.com","https://ddns.oray.com/checkip","http://v4.66666.host:66/ip","https://myip.ipip.net","http://v4.666666.host:66/ip","https://ip.3322.net"],s=["stun://stun.cloudflare.com","stun://stun.nextcloud.com","http://v6.66666.host:66/ip","http://myip6.ipip.net","http://v6.666666.host:66/ip"];export{s as a,t as c};

@@ -1,0 +1,1 @@
+import{Y as o}from"./lucky_main-BgJxAnwy.js";import{r as n}from"./lucky_vendor-quasar-CyW34Zww.js";const c=t=>t==="traditional"||t==="card"||t==="list";function M(t,r="list",a={}){const s=n(r);try{const e=o.getItem(t);if(c(e)){const i=a[e]??e;s.value=i,i!==e&&o.setItem(t,i)}}catch{}return{viewMode:s,setViewMode:e=>{s.value=e;try{o.setItem(t,e)}catch{}}}}export{M as u};

@@ -1,0 +1,5 @@
+/target/
+/wasm-ui/target/
+/dist/
+/data/
+*.log

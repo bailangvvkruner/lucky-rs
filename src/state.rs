@@ -1,0 +1,130 @@
+use crate::auth::AuthManager;
+use crate::config::ConfigManager;
+use crate::cron::CronRuntime;
+use crate::ddns::DdnsRuntime;
+use crate::logs::LogStore;
+use crate::metrics::Metrics;
+use crate::proxy::l4::{PortForwardManager, StunRuntime};
+use crate::proxy::ProxyManager;
+use crate::status::StatusCollector;
+use crate::terminal::TerminalManager;
+use bytes::Bytes;
+use dashmap::DashMap;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Instant, SystemTime};
+use tokio::sync::broadcast;
+
+pub struct CachedAsset {
+    pub modified: SystemTime,
+    pub data: Bytes,
+    pub content_type: String,
+}
+
+pub struct AppState {
+    pub config: Arc<ConfigManager>,
+    pub auth: Arc<AuthManager>,
+    pub logs: Arc<LogStore>,
+    pub metrics: Arc<Metrics>,
+    pub status: Arc<StatusCollector>,
+    pub proxy: Arc<ProxyManager>,
+    pub portforward: Arc<PortForwardManager>,
+    pub stun: Arc<StunRuntime>,
+    pub cron: Arc<CronRuntime>,
+    pub ddns: Arc<DdnsRuntime>,
+    pub terminal: Arc<TerminalManager>,
+    pub web_dir: PathBuf,
+    pub data_dir: PathBuf,
+    pub events: broadcast::Sender<Value>,
+    pub started: Instant,
+    pub assets: DashMap<PathBuf, CachedAsset>,
+    pub status_history: parking_lot::Mutex<Vec<Value>>,
+}
+
+impl AppState {
+    pub async fn new(data_dir: PathBuf, web_dir: PathBuf, listen_override: Option<String>) -> anyhow::Result<Arc<Self>> {
+        std::fs::create_dir_all(&data_dir)?;
+        let config_path = data_dir.join("lucky.json");
+        let config = ConfigManager::new(config_path).await?;
+        let logs = LogStore::new(4000);
+        let metrics = Metrics::new();
+        let status = StatusCollector::new();
+        let auth = AuthManager::new();
+        let (events, _) = broadcast::channel::<Value>(512);
+        let certs_dir = data_dir.join("certs");
+        std::fs::create_dir_all(&certs_dir).ok();
+
+        // allow env listen override only used by main for admin binding
+        let _ = listen_override;
+
+        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir);
+        proxy.start();
+        let _ = proxy.reload(&config.snapshot()).await;
+
+        let portforward = PortForwardManager::new(config.clone(), logs.clone());
+        let stun = StunRuntime::new(config.clone(), logs.clone());
+        let cron = CronRuntime::new(config.clone(), logs.clone());
+        let ddns = DdnsRuntime::new(config.clone(), logs.clone());
+        let terminal = TerminalManager::new(config.clone(), logs.clone());
+
+        let state = Arc::new(Self {
+            config: config.clone(),
+            auth,
+            logs: logs.clone(),
+            metrics,
+            status: status.clone(),
+            proxy,
+            portforward,
+            stun,
+            cron,
+            ddns,
+            terminal,
+            web_dir,
+            data_dir: data_dir.clone(),
+            events: events.clone(),
+            started: Instant::now(),
+            assets: DashMap::new(),
+            status_history: parking_lot::Mutex::new(Vec::new()),
+        });
+
+        // history sampler
+        let st = Arc::clone(&state);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(5));
+            loop {
+                tick.tick().await;
+                let snap = st.status.status();
+                let mut hist = st.status_history.lock();
+                hist.push(json!({"time": crate::util::now_unix(), "status": snap["data"]}));
+                if hist.len() > 720 {
+                    let excess = hist.len() - 720;
+                    hist.drain(0..excess);
+                }
+            }
+        });
+        Ok(state)
+    }
+
+    pub fn emit(&self, event: Value) {
+        let _ = self.events.send(event);
+    }
+
+    pub fn version_info(&self) -> Value {
+        json!({
+            "info": {
+                "RunMode": "prod",
+                "AppName": "Lucky",
+                "Version": "3.10.0",
+                "VersionName": "lucky-rs",
+                "ReleaseProduct": "lucky_rs",
+                "OS": std::env::consts::OS,
+                "ARCH": std::env::consts::ARCH,
+                "Date": env!("CARGO_PKG_VERSION"),
+                "GoVersion": "",
+                "MD5": ""
+            },
+            "ret": 0
+        })
+    }
+}

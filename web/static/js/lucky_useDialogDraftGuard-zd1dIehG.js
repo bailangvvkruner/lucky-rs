@@ -1,0 +1,1 @@
+import{c as n}from"./lucky_main-BgJxAnwy.js";function u(r){let e=!1;const t=async()=>{if(r.isBusy?.())return!1;if(!r.isDirty())return!0;if(e)return!1;e=!0;try{return await n(r.confirmation())}finally{e=!1}};return{confirmClose:t,requestClose:async i=>{const a=await t();return a&&i(),a}}}export{u};
