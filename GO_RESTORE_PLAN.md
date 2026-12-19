@@ -86,7 +86,12 @@ Not recoverable from the binary alone:
       test/e2e_core.mjs`: **49 passed / 0 failed**; `go test ./...` passes
       (LKCF round-trip, official sample decode, compressed LKCF).
       Backup/restore HTTP APIs remain for G15/G25.
-- [ ] **G2 `ssl` + `acme`** — certificate store/SNI/upload/sync + ACME engine.
+- [~] **G2 `ssl` + `acme`** — core done: certificate store (file/path
+      sources, validation, x509 CertsInfo, mapping-path write), settings/syncclients,
+      logs/download ZIP/order adjustment/flush, platform/ip-source/client-auth
+      surface, LKCF persistence; 65 E2E + official Vue `#/ssl` smoke. Remaining:
+      real ACME issuance/DNS solvers/cancel, sync clients runtime, platform
+      deployment, dynamic-IP ACME, client-auth runtime.
 - [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
       TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
 - [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
@@ -144,10 +149,10 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
-  **51/0**; Go unit tests pass; LKCF v2 verified compatible with the official
-  binary; official Vue UI logs in and renders `#/status`, `#/wol`, `#/iconlib`.
-  Next: G2 `ssl` + `acme` (one module at a time).
+  **51/0**, `e2e_ssl.mjs` **65/0**; Go unit tests pass; LKCF v2 verified compatible
+  with the official binary; official Vue UI logs in and renders `#/status`,
+  `#/wol`, `#/iconlib`, `#/ssl`. Next: next module by size/priority (one at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
