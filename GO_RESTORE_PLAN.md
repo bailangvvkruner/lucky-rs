@@ -103,7 +103,18 @@ Not recoverable from the binary alone:
       executions, gateway/delivery push, storage cleanup.
 - [ ] **G10 `messagechannels`** — channels CRUD, queue/storage, templates,
       real senders/webhook/email/etc, tests and retries.
-- [ ] **G11 `ftpserver`** — real FTP server/users/roots/PASV/TLS/logs.
+- [~] **G11 `ftpserver`** — core done: configure/status/logs APIs with
+      official config shape (passive range validation, user/mount normalization),
+      real FTP data plane (USER/PASS, PWD/CWD/CDUP, PORT/EPRT/PASV/EPSV,
+      LIST/NLST, MLSD/MLST, SIZE/MDTM/MFMT, RETR/STOR/APPE with REST,
+      DELE/MKD/RMD/RNFR/RNTO, STAT/SITE/HASH, FEAT/OPTS/TYPE/MODE/STRU),
+      single-mount direct root + multi-mount virtual root named by DisplayName,
+      store-mount resolution via StorageManagement, per-mount + user ReadOnly,
+      explicit AUTH TLS/PBSZ/PROT P data TLS + implicit TLS mode, feature-disable
+      flags, storage item change log hooks, log pagination, LKCF persistence;
+      113 E2E + official Vue `#/ftpserver` smoke. Remaining: rclone/WebDAV/
+      Aliyunpan mount data planes, unified security-group users, AutoFireWall
+      firewall rules, bandwidth throttling and COMB/active-port-20 edge details.
 - [~] **G12 `webdav`** — core done: real HTTP/HTTPS WebDAV server with
       Basic auth, local mounts (single/multi virtual root), user prefix/read-only/
       FrontType, OPTIONS/PROPFIND/GET/Range/PUT/MKCOL/MOVE/COPY/DELETE/
@@ -161,12 +172,13 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G12-core/G13-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
-  `e2e_storage.mjs` **59/0**; Go unit tests pass; LKCF v2 verified compatible
-  with the official binary; official Vue UI logs in and renders `#/status`,
-  `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`, `#/storagemanagement` with clean
-  API calls. Next: next module by size/priority (one at a time).
+  `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**; Go unit tests pass;
+  LKCF v2 verified compatible with the official binary; official Vue UI logs in
+  and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
+  `#/storagemanagement`, `#/ftpserver` with clean API calls. Next: next module by
+  size/priority (one at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.

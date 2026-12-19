@@ -32,6 +32,7 @@ type storageManager struct {
 	items    []map[string]any
 	authKeys map[string]map[string]any
 	logs     []storageLogEntry
+	onChange func(action, key string)
 }
 
 func newStorageManager(dataDir string) *storageManager {
@@ -294,6 +295,7 @@ func (m *storageManager) handle(w http.ResponseWriter, r *http.Request, p string
 			m.items[i]["Enable"] = enableStr == "true" || enableStr == "1"
 			_ = m.saveLocked()
 			m.mu.Unlock()
+			m.onChangeNotify("enable", key)
 			writeJSON(w, 200, map[string]any{"ret": 0, "warning": ""})
 			return
 		}
@@ -396,6 +398,22 @@ func (m *storageManager) handle(w http.ResponseWriter, r *http.Request, p string
 	writePlain(w, http.StatusNotFound, "Are you ok？")
 }
 
+func (m *storageManager) getItemByKey(key string) map[string]any {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := m.findLocked(key)
+	if i < 0 {
+		return nil
+	}
+	return cloneMapMap(m.items[i])
+}
+
+func (m *storageManager) onChangeNotify(action, key string) {
+	if m.onChange != nil {
+		m.onChange(action, key)
+	}
+}
+
 func (m *storageManager) findLocked(key string) int {
 	for i, it := range m.items {
 		if stringField(it, "Key") == key {
@@ -439,6 +457,7 @@ func (m *storageManager) handleList(w http.ResponseWriter, r *http.Request) {
 		m.items = append(m.items, item)
 		_ = m.saveLocked()
 		m.mu.Unlock()
+		m.onChangeNotify("add", key)
 		writeJSON(w, 200, map[string]any{"key": key, "ret": 0, "warning": ""})
 	case http.MethodPut:
 		body, err := readBodyMap(r)
@@ -464,6 +483,7 @@ func (m *storageManager) handleList(w http.ResponseWriter, r *http.Request) {
 		m.items[i] = item
 		_ = m.saveLocked()
 		m.mu.Unlock()
+		m.onChangeNotify("update", key)
 		writeJSON(w, 200, map[string]any{"key": key, "ret": 0, "warning": ""})
 	case http.MethodDelete:
 		key := r.URL.Query().Get("key")
@@ -477,6 +497,7 @@ func (m *storageManager) handleList(w http.ResponseWriter, r *http.Request) {
 		m.items = append(m.items[:i], m.items[i+1:]...)
 		_ = m.saveLocked()
 		m.mu.Unlock()
+		m.onChangeNotify("delete", key)
 		writeJSON(w, 200, map[string]any{"ret": 0})
 	default:
 		writePlain(w, http.StatusNotFound, "Are you ok？")

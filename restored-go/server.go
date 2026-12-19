@@ -33,12 +33,16 @@ type Server struct {
 	ssl      *sslManager
 	webdav   *webdavManager
 	storage  *storageManager
+	ftp      *ftpManager
 	httpPort int
 	httpsPort int
 }
 
 func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: newStorageManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	storage := newStorageManager(cfg.dataDir)
+	ftp := newFTPManager(cfg.dataDir, storage)
+	storage.onChange = ftp.storeItemChanged
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -248,6 +252,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case strings.HasPrefix(path, "/api/local-path-browser/"):
 		s.storage.handleLocalPathBrowser(w, r, path)
+		return
+	case strings.HasPrefix(path, "/api/ftpserver/"):
+		s.ftp.handle(w, r, path)
 		return
 	case path == "/api/info" && r.Method == http.MethodGet:
 		writeJSON(w, 200, infoResponse())
