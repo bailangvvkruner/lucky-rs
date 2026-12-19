@@ -104,7 +104,12 @@ Not recoverable from the binary alone:
 - [ ] **G10 `messagechannels`** — channels CRUD, queue/storage, templates,
       real senders/webhook/email/etc, tests and retries.
 - [ ] **G11 `ftpserver`** — real FTP server/users/roots/PASV/TLS/logs.
-- [ ] **G12 `webdav`** — real WebDAV methods/auth/roots/TLS/logs.
+- [~] **G12 `webdav`** — core done: real HTTP/HTTPS WebDAV server with
+      Basic auth, local mounts (single/multi virtual root), user prefix/read-only/
+      FrontType, OPTIONS/PROPFIND/GET/Range/PUT/MKCOL/MOVE/COPY/DELETE/
+      PROPPATCH/LOCK, TrustHostList, hot reload, logs, LKCF persistence;
+      83 E2E + official Vue `#/webdav` smoke. Remaining: store/rclone mounts,
+      unified security-group users, official browser file-manager edit endpoints.
 - [ ] **G13 `storagemanagement`** — roots/items/order/aliyunpan auth + file ops.
 - [ ] **G14 `ipdb`** — mmdb files/items/query, update source/policy/tasks,
       download stream/cancel, logs.
@@ -149,7 +154,7 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G12-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**; Go unit tests pass; LKCF v2 verified compatible
   with the official binary; official Vue UI logs in and renders `#/status`,

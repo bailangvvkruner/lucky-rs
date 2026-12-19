@@ -31,12 +31,13 @@ type Server struct {
 	wol      *wolManager
 	icons    *iconManager
 	ssl      *sslManager
+	webdav   *webdavManager
 	httpPort int
 	httpsPort int
 }
 
 func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +238,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case path == "/api/ssl" || strings.HasPrefix(path, "/api/ssl/"):
 		s.ssl.handle(w, r, path)
+		return
+	case path == "/api/webdav/configure" || path == "/api/webdav/status" || path == "/api/webdav/logs":
+		s.webdav.handle(w, r, path)
 		return
 	case path == "/api/info" && r.Method == http.MethodGet:
 		writeJSON(w, 200, infoResponse())
