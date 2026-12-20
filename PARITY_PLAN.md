@@ -402,8 +402,15 @@ clean.
   in-memory while items and issued authorization tokens persist in LKCF.
 
 ### T12. IPDB, IPFilter, IngressProtection and SecurityGroups
-- [ ] IPDB items/dbfile/avalidDBFiles/query/configure, update-source/policy/
-      runs/tasks download/stream/cancel/check, logs, import/export mmdb.
+- [x] IPDB complete for the official `/api/ipdb` surface: item/itemorder
+      CRUD with legacy `POST /api/ipdb/items` and `DELETE /api/ipdb/item/<key>`
+      compatibility, `configure`, IPv4/IPv6 `query`, `avalidDBFiles`,
+      `dbfile` browse/download/validate, upload/list/delete, update source/
+      policy/manual update (sync, background cancel, test-IP), update runs,
+      download tasks create/list/cancel/delete and WebSocket
+      `download-tasks/stream`, logs, format/database validation and Go-exact
+      error/ret messages; LKCF persistence/hot reload and a mockable local HTTP
+      provider for update/download tests (`src/ipdb.rs`).
 - [x] IPFilter (T13a scoped task; all 29 official routes): lists/lite,
       subrule lists/order, rules CRUD (revisions/metadataOnly/subnet policy
       validation), bans/ban-history/export/ban-settings, diagnose, rule-log,
@@ -429,19 +436,64 @@ clean.
       with `Members:[...]` (without EditRevision) are accepted alongside the
       official shapes; IPv4/IPv6 range matching and full LKCF snapshot are
       deliberate extensions.
-- [ ] IngressProtection runtime: config, blocks/unblock, connections/close,
-      endpoints/close, UDP sessions/close, exemptions preview, history/clear,
-      manifests/capabilities, recent decisions, ip-groups/close.
-- [ ] SecurityGroups CRUD + apply to web service/other modules.
-- Acceptance: `tests/e2e-ip-protection.mjs` — real blocked/allowed request
-  paths, CIDR/IP groups, ban enforcement and expiry, port trap, ingress
-  connection accounting/blocking, IPDB query fixture, restart persistence;
-  official UI pages smoke.
+- [x] IngressProtection runtime complete for official
+      `/api/ingress-protection` routes and Go-exact config defaults (v4/v5)/
+      validation: config GET/PUT with revision/CIDR confirmation conflicts,
+      capabilities/manifests/presets, blocks/unblock/closeExisting/clear,
+      runtime counters/33 runtime endpoints, connections paging/close,
+      endpoint close, UDP sessions/close, ip-groups close, exemptions preview
+      with IPDB lookup, history snapshot/filter/timezone/clear/recent
+      decisions, safe-entry probe accounting; live admin request connection
+      accounting, LKCF + `ingress-history/history.json` persistence, restart
+      load and external `lucky.json` hot reload (`src/ingressprotection.rs`,
+      embedded `src/data/ingressprotection_*.json`). Policy/runtime accounting
+      tracks control-plane requests and probes; no separate proxy data-plane
+      gate was added because restored-go/proxy exposes no such hook.
+- [x] SecurityGroups complete for official `/api/security-groups` surface:
+      groups/lite/users/user mounts/oauth-users/grants CRUD + enable/order,
+      TTL/scope/binding/mount/conflict validation with Go-exact errors,
+      identity catalog + binding preview/apply bind/migrate/update/transfer/
+      unbind, 600 s preview tokens, MD4 SMB NTLM and bcrypt-shaped password
+      hashes, LKCF v2 (`lucky_securitygroups.lkcf`) persistence, restart and
+      external/config `securityGroups` hot reload, and config mirroring so
+      webservice/proxy security-group fields round-trip; no runtime group
+      login gate was added where restored-go/oracle exposes none
+      (`src/securitygroups.rs`).
+- [x] Acceptance: `tests/e2e-protection.mjs` — **502 passed / 0 failed**
+      (IngressProtection 169, IPDB 155, SecurityGroups 176), including CRUD/
+      validation/order/enable, hot reload + restart persistence, IPDB mock
+      local HTTP provider, ingress request/connection/probe accounting and
+      history; dedicated parity `--use-fixtures --only
+      ipdb,ingressprotection,securitygroups` **18/18 matched, 0 diff** (IPDB
+      5/5, IngressProtection 7/7, SecurityGroups 6/6); core regression
+      `DOCKER_HOST=unix:///tmp/no-docker.sock node tests/e2e.mjs` — **338
+      passed / 0 failed**; official UI smoke — **34 passed / 0 failed**
+      including `#/ipdb`, `#/ingress-protection`, `#/securitygroups`.
+  Known bounds: IPFilter remains pending (T12's IPFilter bullet above);
+  SecurityGroups password hashes are bcrypt-shaped without a vendored bcrypt
+  crate; IngressProtection live counters/connections/UDP sessions are
+  ephemeral while config, blocked prefixes and history persist in LKCF/
+  `ingress-history/history.json`; no proxy data-plane interception hook
+  exists beyond control-plane request accounting.
+
+- [x] IPFilter acceptance: `tests/e2e-ipfilter.mjs` **304/0**, parity `ipfilter`
+      **11/11 matched, 0 diff**, core regression **338/0**, official UI smoke
+      **34/0** including `#/ipfilter` and `#/porttrap`.
+      Known bounds: no `blocked_ips_by_time` per-rule counter exists in
+      restored-go and remains absent; collection-backed subrules are metadata/
+      CRUD only (no member match store in restored-go); port-trap UDP listeners
+      and script execution are not implemented (UDP disabled in restored-go,
+      scripts stored only) while TCP capture/auto-ban/webhook are Rust runtime
+      extensions beyond restored-go's bind-only listener; legacy core-compat
+      payloads `{"configure":{...}}` for porttrapconf and simplified rule PUT
+      with `Members:[...]` (without EditRevision) are accepted alongside the
+      official shapes; IPv4/IPv6 range matching and full LKCF snapshot are
+      deliberate extensions.
 
 ### T13. NativePasskey, ThirdPartyAuthManager and LuckyID
-- [x] T13a (separate scoped IPFilter task, tracked under T12 above): completed
-      in `src/ipfilter.rs`, `src/ipfilter_store.rs`, `src/api/ipfilter.rs`
-      with `tests/e2e-ipfilter.mjs`; the T13 core items below remain pending.
+> Note: T13a (IPFilter) and T13b (IngressProtection + SecurityGroups) are
+> delivered and recorded under T12 above; the T13 core items below remain
+> pending.
 - [ ] NativePasskey config/state/entries/domains/users/credentials CRUD,
       enrollment links/status, logs, transfer export/import/preview, bridge
       check, real WebAuthn registration/login verification.
