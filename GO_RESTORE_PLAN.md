@@ -97,7 +97,26 @@ Not recoverable from the binary alone:
       `e2e_reverseproxy.mjs` **194/0** + official Vue smoke. Remaining: lenient
       rule validation, interactive WebAuth login/2FA, simplified discovery jobs,
       WAF/Coraza stub, simplified stats export, `/cache/prune`.
-- [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
+- [~] **G4 `ddns`** — core done: all discovered `/api/ddns*` routes (task list/detail/add/alter/delete,
+      enable/expanded/IP-section flags, configure GET/PUT defaults+normalization, task/record order
+      adjustment, record option semantics, single-record delete, manualSync, webhooks task/global/test,
+      command IP test, IP-source defaults/test, IPv6 selection test, router provider catalog/test and
+      SSH host-key test, logs pagination/lastlogs, odhcpdclients, credential-sources); task/record
+      validation with official messages (`DNS configuration cannot be empty`, provider precheck,
+      `SyncDomainRecordCannotBeEmpty`, per-type empty-content errors, `RecordSetConflict`, CNAME/A/AAAA
+      conflicts, `InvalidRecordTTL`); real callback DNS provider HTTP execution with placeholder
+      replacement, BasicAuth/UA, success-content check, `DesiredValues`/`LastRecord`/`RecordHistory`/
+      `UpdateHistroy`; real scheduler with hot reload, interval cadence, manual sync, SYNC_CANCELED/
+      SYNC_FAILURE/SYNC_STOP statuses; IP sources URL http/https, STUN, DNS, netInterface (IPv4/IPv6),
+      command, ODHCPD lease/hosts, router provider IP selection; IPv6 local-address selection
+      (netlink lifetime/state, public filter, stable/shortest/longest preference, probe); router
+      adapters for iKuai web/api, OpenWrt ubus, RouterOS REST/api/ssh dial and Xiaomi validation;
+      LKCF v2 `lucky_ddns.lkcf` (ConfVer 8) across restart with boot auto-start of enabled tasks;
+      `e2e_ddns.mjs` **364/0**. Remaining gaps: external DNS provider SDKs are not vendored
+      (alidns/cloudflare missing-credential precheck messages implemented; other external providers
+      fail precheck/runtime without remote SDK APIs), router SSH does not complete key exchange/host-key
+      retrieval (banner dial only) and some real-vendor iKuai/OpenWrt payload fields beyond the local
+      JSON/Ubus/REST adapters are best-effort; real remote providers/routers unverified offline.
 - [~] **G5 `portforward`** — core done: configure GET/PUT (defaults, disable all),
       rules CRUD (`/api/portforwards`, `_lite`, `/api/portforward`), enable,
       ruleorderadjustment, detail `rule` shape with Options normalization
@@ -282,9 +301,9 @@ Not recoverable from the binary alone:
   `e2e_securitygroups.mjs` **175/0**, `e2e_messagechannels.mjs` **147/0**,
   `e2e_thirdparty.mjs` **194/0**, `e2e_reverseproxy.mjs` **194/0**,
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
-  `e2e_nativepasskey.mjs` **166/0**; all suites 0 failed; Go unit tests
-  pass; LKCF v2 compatible; official Vue UI renders module pages cleanly.
-  Next: G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G15 `ipfilter`
+  `e2e_nativepasskey.mjs` **166/0**, `e2e_ddns.mjs` **364/0**; all suites 0 failed;
+  Go unit tests pass; LKCF v2 compatible; official Vue UI renders module pages cleanly.
+  Next: G8 `logscenter`, G9 `eventcenter`, G15 `ipfilter`
   (subagent), G25 final integration/route audit.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.

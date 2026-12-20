@@ -30,6 +30,7 @@ type Server struct {
 	logs        *LogBuffer
 	tickets     *ticketStore
 	wol         *wolManager
+	ddns        *ddnsManager
 	icons       *iconManager
 	ssl         *sslManager
 	webdav      *webdavManager
@@ -64,7 +65,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	webterminalTickets = tickets
 	ipdb := newIPDBManager(cfg.dataDir)
 	ing := newIngressProtectionManager(cfg, ipdb, httpPort, httpsPort)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), ddns: newDDNSManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, httpPort: httpPort, httpsPort: httpsPort}
 
 }
 
@@ -305,6 +306,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case strings.HasPrefix(path, "/api/wol/"):
 		s.wol.handle(w, r, path)
+		return
+	case path == "/api/ddnstasklist" || path == "/api/ddns" || strings.HasPrefix(path, "/api/ddns/"):
+		s.handleDDNS(w, r, path)
 		return
 	case strings.HasPrefix(path, "/api/iconlib/"):
 		s.icons.handle(w, r, path)
