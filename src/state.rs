@@ -47,6 +47,7 @@ pub struct AppState {
     pub terminal: Arc<TerminalManager>,
     pub webdav: Arc<WebDavRuntime>,
     pub ftp: Arc<FtpManager>,
+    pub ipfilter: Arc<crate::ipfilter::IpFilterManager>,
     pub storage: Arc<StorageManager>,
     pub web_dir: PathBuf,
     pub data_dir: PathBuf,
@@ -110,7 +111,8 @@ impl AppState {
         }
         let ssl = SslManager::new(data_dir.clone(), logs.clone());
         let mut ssl_rx = ssl.subscribe();
-        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone());
+        let ipfilter = crate::ipfilter::IpFilterManager::new(data_dir.clone());
+        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone(), ipfilter.clone());
         proxy.start();
         let _ = proxy.reload(&config.snapshot()).await;
 
@@ -145,6 +147,7 @@ impl AppState {
             terminal,
             webdav,
             ftp: ftp.clone(),
+            ipfilter,
             storage: storage.clone(),
             web_dir,
             data_dir: data_dir.clone(),

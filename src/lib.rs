@@ -5,6 +5,8 @@ pub mod config;
 pub mod cron;
 pub mod ddns;
 pub mod ftp;
+pub mod ipfilter;
+pub mod ipfilter_store;
 pub mod logs;
 pub mod logscenter;
 pub mod logscenter_fs;
