@@ -210,12 +210,26 @@ hot reload; official UI SSL page smoke.
       pages smoke.
 
 ### T9. FTP Server
-- [ ] Implement real FTP server: configure/users/roots/permissions, passive
+- [x] Implement real FTP server: configure/users/roots/permissions, passive
       ports, start/stop/status, valid/invalid login, LIST/RETR/STOR/DELE/MKD/
-      RMD/RNFR/RNTO, logs, hot reload, persistence.
-- Acceptance: `tests/e2e-ftpserver.mjs` — raw FTP protocol assertions (PASV
-  data connection, upload/download/delete, wrong credentials, path traversal
-  rejection), restart persistence, logs; official UI FTP page smoke.
+      RMD/RNFR/RNTO, logs, hot reload, persistence. Real Tokio FTP/FTPS daemon
+      (`src/ftp.rs`) with multi-mount virtual roots, local/store mounts, read-only
+      users/mounts, active/passive modes (PASV/EPSV/PORT/EPRT), LIST/NLST/MLSD/
+      MLST/SIZE/MDTM/MFMT/REST/APPE/SITE CHMOD/HASH/STAT, explicit AUTH TLS and
+      implicit TLS, official config normalization/defaults (including trailing
+      `DisableLISTArgs ` key), passive-range validation, config persistence in
+      `lucky.json`, hot reload/reload connection teardown, in-memory paginated
+      logs, storage add/update/delete callback logs, and auth-guarded
+      `/api/ftpserver/{configure,status,logs}` matching official shapes.
+- [x] Acceptance: `tests/e2e-ftpserver.mjs` — **136 passed / 0 failed** (raw FTP
+  protocol assertions: PASV/EPSV/PORT/EPRT data connections, upload/download/
+  append/delete/MKD/RMD/RNFR/RNTO, wrong credentials/pre-login guards, path
+  traversal rejection, passive port range, command toggles, FTPS explicit +
+  implicit, configure/status/logs API parity, hot reload connection teardown,
+  store-mount callback logs, restart persistence + auto-start); parity
+  `ftpserver` fixture **3/3 matched, 0 diff**; core regression **345/0**;
+  official UI smoke **34/0** (including `#/ftpserver`).
+  (Acceptance suite is dedicated `tests/e2e-ftpserver.mjs`.)
 
 ### T10. WebDAV
 - [x] Implemented real WebDAV server in `src/webdav.rs` with config/status/
