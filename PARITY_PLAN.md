@@ -218,12 +218,22 @@ hot reload; official UI SSL page smoke.
   rejection), restart persistence, logs; official UI FTP page smoke.
 
 ### T10. WebDAV
-- [ ] Implement real WebDAV server: configure/users/roots, Basic auth,
-      PROPFIND/GET/HEAD/PUT/DELETE/MKCOL/COPY/MOVE/LOCK/UNLOCK, range/partial
-      GET if official supports, TLS option, logs, hot reload.
+- [x] Implemented real WebDAV server in `src/webdav.rs` with config/status/
+      logs API parity (`configure` GET/PUT/POST validation, defaults,
+      UserName/Modify/MountList normalization, paginated ring-buffer logs),
+      Basic auth, per-user prefixes/read-only/disable/XML front types, local
+      mounts + multi-mount virtual root, trust host list, path traversal
+      safety, and a tokio/hyper data plane supporting OPTIONS, PROPFIND
+      (depth 0/1/infinity), GET/HEAD with single Range/206/416, PUT, DELETE,
+      MKCOL, COPY, MOVE (Overwrite F/412), PROPPATCH, LOCK/UNLOCK. HTTP and
+      self-signed TLS listeners share config hot reload and restart startup;
+      config persists in `lucky.json`. Covered by `tests/e2e-webdav.mjs`
+      (**174 passed / 0 failed**), parity webdav fixture **2/2 matched**.
 - Acceptance: `tests/e2e-webdav.mjs` — raw WebDAV method assertions, auth
       failures, nested collections, copy/move, restart persistence, logs;
-      official UI WebDAV page smoke.
+      official UI WebDAV page smoke (`#/webdav`, full smoke **34/0**). Core
+      regression `tests/e2e.mjs` **338/0** with Docker checks skipped where
+      no daemon is available (345/0 with Docker).
 
 ### T11. StorageManagement
 - [ ] List/litelist/items/order adjustment, enable, logs, AliyunPan auth flow

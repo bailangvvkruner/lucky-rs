@@ -8,6 +8,7 @@ use crate::proxy::l4::{PortForwardManager, StunRuntime};
 use crate::proxy::ProxyManager;
 use crate::status::StatusCollector;
 use crate::terminal::TerminalManager;
+use crate::webdav::WebDavRuntime;
 use bytes::Bytes;
 use dashmap::DashMap;
 use serde_json::{json, Value};
@@ -34,6 +35,7 @@ pub struct AppState {
     pub cron: Arc<CronRuntime>,
     pub ddns: Arc<DdnsRuntime>,
     pub terminal: Arc<TerminalManager>,
+    pub webdav: Arc<WebDavRuntime>,
     pub web_dir: PathBuf,
     pub data_dir: PathBuf,
     pub events: broadcast::Sender<Value>,
@@ -68,6 +70,8 @@ impl AppState {
         let cron = CronRuntime::new(config.clone(), logs.clone());
         let ddns = DdnsRuntime::new(config.clone(), logs.clone());
         let terminal = TerminalManager::new(config.clone(), logs.clone());
+        let webdav = WebDavRuntime::new(config.clone());
+        webdav.start().await;
 
         let state = Arc::new(Self {
             config: config.clone(),
@@ -81,6 +85,7 @@ impl AppState {
             cron,
             ddns,
             terminal,
+            webdav,
             web_dir,
             data_dir: data_dir.clone(),
             events: events.clone(),
