@@ -4,8 +4,8 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 69,
-    "diff": 93,
+    "matched": 81,
+    "diff": 81,
     "officialErrors": 0,
     "rustErrors": 8
   },
@@ -37,8 +37,8 @@
     {
       "module": "cron",
       "endpoints": 7,
-      "matched": 1,
-      "diff": 6,
+      "matched": 7,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -77,8 +77,8 @@
     {
       "module": "storage",
       "endpoints": 6,
-      "matched": 0,
-      "diff": 6,
+      "matched": 6,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -1302,51 +1302,32 @@
     {
       "module": "cron",
       "path": "/api/cron/list",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 0,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "supportsLuckyStart",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "cron",
-      "path": "/api/cron/boot-status",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 1,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "status.reason",
-          "kind": "value",
-          "official": "baseline",
-          "rust": "ready"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "cron",
+      "path": "/api/cron/boot-status",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "cron",
@@ -1366,137 +1347,62 @@
     {
       "module": "cron",
       "path": "/api/cron/groups/collapsed/states",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "states",
-          "kind": "missing-in-rust",
-          "official": {}
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "cron",
-      "path": "/api/cron/groups/taskcount",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "count",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "cron",
-      "path": "/api/cron/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 4,
-        "arrayLengthDiffs": 1
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "loadedCount",
-          "kind": "value",
-          "official": 2,
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "array-length",
-          "official": 2,
-          "rust": 0
-        },
-        {
-          "path": "page",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "pageSize",
-          "kind": "value",
-          "official": 10,
-          "rust": 20
-        },
-        {
-          "path": "total",
-          "kind": "value",
-          "official": 2,
-          "rust": 0
-        }
-      ],
-      "diffCount": 5
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "cron",
+      "path": "/api/cron/groups/taskcount",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "cron",
+      "path": "/api/cron/logs",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "cron",
       "path": "/api/cron/odhcpdclients",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 2,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "clients",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)"
-        },
-        {
-          "path": "path",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ssl",
@@ -1711,7 +1617,7 @@
     {
       "module": "storage",
       "path": "/api/storagemanagement/list",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -1720,1033 +1626,83 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
       "path": "/api/storagemanagement/litelist",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 2,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "aliyunpanAuthorizationList",
-          "kind": "missing-in-official",
-          "rust": null
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "os",
-          "kind": "missing-in-official",
-          "rust": "linux"
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
       "path": "/api/storagemanagement/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
       "path": "/api/storagemanagement/enable",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "enable",
-          "kind": "missing-in-official",
-          "rust": true
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "OperationFailed :option storage item failed,not found key:"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
       "path": "/api/local-path-browser/roots",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "configPath",
-          "kind": "missing-in-rust",
-          "official": "<path>"
-        },
-        {
-          "path": "defaultPath",
-          "kind": "missing-in-rust",
-          "official": "<path>"
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": [
-            {
-              "name": "/",
-              "path": "/"
-            },
-            {
-              "name": "/mnt",
-              "path": "/mnt"
-            },
-            {
-              "name": "/opt",
-              "path": "/opt"
-            },
-            {
-              "name": "/tmp",
-              "path": "/tmp"
-            },
-            {
-              "name": "/etc",
-              "path": "/etc"
-            },
-            {
-              "name": "/var",
-              "path": "/var"
-            },
-            {
-              "name": "/root",
-              "path": "/root"
-            },
-            {
-              "name": "/home",
-              "path": "/home"
-            }
-          ]
-        },
-        {
-          "path": "rootPath",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "roots",
-          "kind": "array-length",
-          "official": 1,
-          "rust": 8
-        }
-      ],
-      "diffCount": 5
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
       "path": "/api/local-path-browser/list",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 3,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": {
-            "entries": [
-              {
-                "isDir": true,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "ipdb",
-                "path": "<path>",
-                "readable": true,
-                "size": 4096
-              },
-              {
-                "isDir": true,
-                "modTime": "2026-12-20T17:26:21+08:00",
-                "name": "ipfilterdb",
-                "path": "<path>",
-                "readable": true,
-                "size": 4096
-              },
-              {
-                "isDir": true,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lightpaneldb",
-                "path": "<path>",
-                "readable": true,
-                "size": 4096
-              },
-              {
-                "isDir": true,
-                "modTime": "2026-12-20T17:26:21+08:00",
-                "name": "porttrapdb",
-                "path": "<path>",
-                "readable": true,
-                "size": 4096
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:21+08:00",
-                "name": "ip-allowlist.txt",
-                "path": "<path>",
-                "readable": true,
-                "size": 0
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:21+08:00",
-                "name": "lucky_base.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 14388
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_cron.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 504
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_ddns.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1951
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_eventcenter.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 958
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_ftpserver.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 985
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_iconlib.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 633
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_ipdb.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 467
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_logscenter.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1962
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_luckyid.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 2400
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_messagechannels.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1046
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_nativepasskey.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 547
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_portforward.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 937
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:18+08:00",
-                "name": "lucky_restored_state.json",
-                "path": "<path>",
-                "readable": true,
-                "size": 111
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_reverseproxy.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1740
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_securitygroups.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 495
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:21+08:00",
-                "name": "lucky_ssl.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1020
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_storagemanagement.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 496
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_stun.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 3154
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_thirdPartyAuthManager.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 469
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_webdav.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 650
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_webterminal.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 600
-              },
-              {
-                "isDir": false,
-                "modTime": "2026-12-20T17:26:22+08:00",
-                "name": "lucky_wol.lkcf",
-                "path": "<path>",
-                "readable": true,
-                "size": 1406
-              }
-            ],
-            "parent": "/tmp",
-            "path": "<path>",
-            "rootPath": ""
-          }
-        },
-        {
-          "path": "files",
-          "kind": "missing-in-official",
-          "rust": [
-            {
-              "IsDir": true,
-              "ModTime": 1797595062,
-              "Name": "app",
-              "Path": "/app",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797595062,
-              "mode": 16877,
-              "name": "app",
-              "path": "/app",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1783019100,
-              "Name": "boot",
-              "Path": "/boot",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1783019100,
-              "mode": 16877,
-              "name": "boot",
-              "path": "/boot",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777978,
-              "Name": "dev",
-              "Path": "/dev",
-              "Size": 340,
-              "isDir": true,
-              "modTime": 1797777978,
-              "mode": 16877,
-              "name": "dev",
-              "path": "/dev",
-              "size": 340
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797737420,
-              "Name": "etc",
-              "Path": "/etc",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797737420,
-              "mode": 16877,
-              "name": "etc",
-              "path": "/etc",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1796837108,
-              "Name": "home",
-              "Path": "/home",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1796837108,
-              "mode": 16877,
-              "name": "home",
-              "path": "/home",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "media",
-              "Path": "/media",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "media",
-              "path": "/media",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "mnt",
-              "Path": "/mnt",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "mnt",
-              "path": "/mnt",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1796837138,
-              "Name": "opt",
-              "Path": "/opt",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1796837138,
-              "mode": 16877,
-              "name": "opt",
-              "path": "/opt",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777978,
-              "Name": "proc",
-              "Path": "/proc",
-              "Size": 0,
-              "isDir": true,
-              "modTime": 1797777978,
-              "mode": 16749,
-              "name": "proc",
-              "path": "/proc",
-              "size": 0
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "root",
-              "Path": "/root",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16832,
-              "name": "root",
-              "path": "/root",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797770976,
-              "Name": "run",
-              "Path": "/run",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797770976,
-              "mode": 16877,
-              "name": "run",
-              "path": "/run",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "srv",
-              "Path": "/srv",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "srv",
-              "path": "/srv",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777963,
-              "Name": "sys",
-              "Path": "/sys",
-              "Size": 0,
-              "isDir": true,
-              "modTime": 1797777963,
-              "mode": 16749,
-              "name": "sys",
-              "path": "/sys",
-              "size": 0
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797786030,
-              "Name": "tmp",
-              "Path": "/tmp",
-              "Size": 122880,
-              "isDir": true,
-              "modTime": 1797786030,
-              "mode": 17407,
-              "name": "tmp",
-              "path": "/tmp",
-              "size": 122880
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "usr",
-              "Path": "/usr",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "usr",
-              "path": "/usr",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "var",
-              "Path": "/var",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "var",
-              "path": "/var",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797784067,
-              "Name": "workspace",
-              "Path": "/workspace",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797784067,
-              "mode": 17901,
-              "name": "workspace",
-              "path": "/workspace",
-              "size": 4096
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1797699137,
-              "Name": ".dockerenv",
-              "Path": "/.dockerenv",
-              "Size": 0,
-              "isDir": false,
-              "modTime": 1797699137,
-              "mode": 33261,
-              "name": ".dockerenv",
-              "path": "/.dockerenv",
-              "size": 0
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "bin",
-              "Path": "/bin",
-              "Size": 7,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "bin",
-              "path": "/bin",
-              "size": 7
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "lib",
-              "Path": "/lib",
-              "Size": 7,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "lib",
-              "path": "/lib",
-              "size": 7
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "lib64",
-              "Path": "/lib64",
-              "Size": 9,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "lib64",
-              "path": "/lib64",
-              "size": 9
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "sbin",
-              "Path": "/sbin",
-              "Size": 8,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "sbin",
-              "path": "/sbin",
-              "size": 8
-            }
-          ]
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": [
-            {
-              "IsDir": true,
-              "ModTime": 1797595062,
-              "Name": "app",
-              "Path": "/app",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797595062,
-              "mode": 16877,
-              "name": "app",
-              "path": "/app",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1783019100,
-              "Name": "boot",
-              "Path": "/boot",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1783019100,
-              "mode": 16877,
-              "name": "boot",
-              "path": "/boot",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777978,
-              "Name": "dev",
-              "Path": "/dev",
-              "Size": 340,
-              "isDir": true,
-              "modTime": 1797777978,
-              "mode": 16877,
-              "name": "dev",
-              "path": "/dev",
-              "size": 340
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797737420,
-              "Name": "etc",
-              "Path": "/etc",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797737420,
-              "mode": 16877,
-              "name": "etc",
-              "path": "/etc",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1796837108,
-              "Name": "home",
-              "Path": "/home",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1796837108,
-              "mode": 16877,
-              "name": "home",
-              "path": "/home",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "media",
-              "Path": "/media",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "media",
-              "path": "/media",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "mnt",
-              "Path": "/mnt",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "mnt",
-              "path": "/mnt",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1796837138,
-              "Name": "opt",
-              "Path": "/opt",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1796837138,
-              "mode": 16877,
-              "name": "opt",
-              "path": "/opt",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777978,
-              "Name": "proc",
-              "Path": "/proc",
-              "Size": 0,
-              "isDir": true,
-              "modTime": 1797777978,
-              "mode": 16749,
-              "name": "proc",
-              "path": "/proc",
-              "size": 0
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "root",
-              "Path": "/root",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16832,
-              "name": "root",
-              "path": "/root",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797770976,
-              "Name": "run",
-              "Path": "/run",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797770976,
-              "mode": 16877,
-              "name": "run",
-              "path": "/run",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "srv",
-              "Path": "/srv",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "srv",
-              "path": "/srv",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797777963,
-              "Name": "sys",
-              "Path": "/sys",
-              "Size": 0,
-              "isDir": true,
-              "modTime": 1797777963,
-              "mode": 16749,
-              "name": "sys",
-              "path": "/sys",
-              "size": 0
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797786030,
-              "Name": "tmp",
-              "Path": "/tmp",
-              "Size": 122880,
-              "isDir": true,
-              "modTime": 1797786030,
-              "mode": 17407,
-              "name": "tmp",
-              "path": "/tmp",
-              "size": 122880
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "usr",
-              "Path": "/usr",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "usr",
-              "path": "/usr",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1795392000,
-              "Name": "var",
-              "Path": "/var",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1795392000,
-              "mode": 16877,
-              "name": "var",
-              "path": "/var",
-              "size": 4096
-            },
-            {
-              "IsDir": true,
-              "ModTime": 1797784067,
-              "Name": "workspace",
-              "Path": "/workspace",
-              "Size": 4096,
-              "isDir": true,
-              "modTime": 1797784067,
-              "mode": 17901,
-              "name": "workspace",
-              "path": "/workspace",
-              "size": 4096
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1797699137,
-              "Name": ".dockerenv",
-              "Path": "/.dockerenv",
-              "Size": 0,
-              "isDir": false,
-              "modTime": 1797699137,
-              "mode": 33261,
-              "name": ".dockerenv",
-              "path": "/.dockerenv",
-              "size": 0
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "bin",
-              "Path": "/bin",
-              "Size": 7,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "bin",
-              "path": "/bin",
-              "size": 7
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "lib",
-              "Path": "/lib",
-              "Size": 7,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "lib",
-              "path": "/lib",
-              "size": 7
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "lib64",
-              "Path": "/lib64",
-              "Size": 9,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "lib64",
-              "path": "/lib64",
-              "size": 9
-            },
-            {
-              "IsDir": false,
-              "ModTime": 1795392000,
-              "Name": "sbin",
-              "Path": "/sbin",
-              "Size": 8,
-              "isDir": false,
-              "modTime": 1795392000,
-              "mode": 41471,
-              "name": "sbin",
-              "path": "/sbin",
-              "size": 8
-            }
-          ]
-        },
-        {
-          "path": "path",
-          "kind": "missing-in-official",
-          "rust": "/"
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "webterminal",

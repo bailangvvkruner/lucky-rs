@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **69**
-- Endpoints with differences: **93**
+- Exact structural/value matches: **81**
+- Endpoints with differences: **81**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **8**
 
@@ -19,12 +19,12 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | core | 21 | 19 | 2 | 0 | 0 |
 | ddns | 11 | 0 | 11 | 0 | 2 |
 | reverseproxy | 13 | 13 | 0 | 0 | 0 |
-| cron | 7 | 1 | 6 | 0 | 0 |
+| cron | 7 | 7 | 0 | 0 | 0 |
 | ssl | 7 | 7 | 0 | 0 | 0 |
 | stun | 2 | 2 | 0 | 0 | 0 |
 | ftpserver | 3 | 3 | 0 | 0 | 0 |
 | webdav | 2 | 2 | 0 | 0 | 0 |
-| storage | 6 | 0 | 6 | 0 | 0 |
+| storage | 6 | 6 | 0 | 0 | 0 |
 | webterminal | 7 | 2 | 5 | 0 | 0 |
 | wol | 4 | 4 | 0 | 0 | 0 |
 | iconlib | 2 | 2 | 0 | 0 | 0 |
@@ -114,62 +114,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `$status` status official=200 rust=404
 - `/api/ddns/lastlogs` official=200 rust=404, 1 diff(s)
   - `$status` status official=200 rust=404
-
-### cron
-
-- `/api/cron/list` official=200 rust=200, 2 diff(s)
-  - `list` type official="null" rust="array"
-  - `supportsLuckyStart` missing-in-rust official=true
-- `/api/cron/boot-status` official=200 rust=200, 1 diff(s)
-  - `status.reason` value official="baseline" rust="ready"
-- `/api/cron/groups/collapsed/states` official=200 rust=200, 2 diff(s)
-  - `list` missing-in-official rust=[]
-  - `states` missing-in-rust official={}
-- `/api/cron/groups/taskcount` official=200 rust=200, 2 diff(s)
-  - `count` missing-in-rust official=0
-  - `list` missing-in-official rust=[]
-- `/api/cron/logs` official=200 rust=200, 5 diff(s)
-  - `loadedCount` value official=2 rust=0
-  - `logs` array-length official=2 rust=0
-  - `page` value official=1 rust=0
-  - `pageSize` value official=10 rust=20
-  - `total` value official=2 rust=0
-- `/api/cron/odhcpdclients` official=200 rust=200, 4 diff(s)
-  - `clients` missing-in-official rust=[]
-  - `msg` missing-in-rust official="DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)"
-  - `path` missing-in-rust official=""
-  - `ret` value official=1 rust=0
-
-### storage
-
-- `/api/storagemanagement/list` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/storagemanagement/litelist` official=200 rust=200, 3 diff(s)
-  - `aliyunpanAuthorizationList` missing-in-official rust=null
-  - `list` type official="null" rust="array"
-  - `os` missing-in-official rust="linux"
-- `/api/storagemanagement/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` type official="null" rust="array"
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
-- `/api/storagemanagement/enable` official=200 rust=200, 3 diff(s)
-  - `enable` missing-in-official rust=true
-  - `msg` missing-in-rust official="OperationFailed :option storage item failed,not found key:"
-  - `ret` value official=1 rust=0
-- `/api/local-path-browser/roots` official=200 rust=200, 5 diff(s)
-  - `configPath` missing-in-rust official="<path>"
-  - `defaultPath` missing-in-rust official="<path>"
-  - `list` missing-in-official rust=[{"name":"/","path":"/"},{"name":"/mnt","path":"/mnt"},{"name":"/opt","path":"/opt"},{"name":"/tmp",
-  - `rootPath` missing-in-rust official=""
-  - `roots` array-length official=1 rust=8
-- `/api/local-path-browser/list` official=200 rust=200, 4 diff(s)
-  - `data` missing-in-rust official={"entries":[{"isDir":true,"modTime":"2026-12-20T17:26:22+08:00","name":"ipdb","path":"<path>","reada
-  - `files` missing-in-official rust=[{"IsDir":true,"ModTime":1797595062,"Name":"app","Path":"/app","Size":4096,"isDir":true,"modTime":17
-  - `list` missing-in-official rust=[{"IsDir":true,"ModTime":1797595062,"Name":"app","Path":"/app","Size":4096,"isDir":true,"modTime":17
-  - `path` missing-in-official rust="/"
 
 ### webterminal
 
