@@ -50,6 +50,8 @@ fn parse_multipart(content_type: &str, body: &[u8]) -> Result<(HashMap<String, S
     let first = find_sub(body, &delim, 0).ok_or(())?;
     pos = first + delim.len();
     loop {
+        if pos >= body.len() { break; }
+        if body[pos..].starts_with(b"--") { break; }
         let next = find_sub(body, &delim, pos).ok_or(())?;
         let mut seg = &body[pos..next];
         if seg.starts_with(b"--") { break; }
@@ -101,7 +103,11 @@ pub async fn dispatch(State(state): State<Arc<AppState>>, req: Request) -> Respo
         Err(_) => Vec::new(),
     };
     let raw_path = uri.path().to_string();
-    let path = raw_path.strip_prefix("/lucky").unwrap_or(&raw_path).to_string();
+    let mut path = raw_path.strip_prefix("/lucky").unwrap_or(&raw_path).to_string();
+    // axum::Router::nest strips the /api (or /lucky/api) prefix from req.uri().
+    if path.starts_with("/logscenter") {
+        path = format!("/api{}", path);
+    }
     let prefix = "/api/logscenter";
     if !path.starts_with(prefix) {
         return plain_404();

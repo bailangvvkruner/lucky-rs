@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **81**
-- Endpoints with differences: **81**
+- Exact structural/value matches: **86**
+- Endpoints with differences: **76**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **8**
 
@@ -36,7 +36,7 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | luckyid | 6 | 0 | 6 | 0 | 4 |
 | messagechannels | 8 | 0 | 8 | 0 | 2 |
 | eventcenter | 15 | 1 | 14 | 0 | 0 |
-| logscenter | 5 | 0 | 5 | 0 | 0 |
+| logscenter | 5 | 5 | 0 | 0 | 0 |
 | nativepasskey | 4 | 0 | 4 | 0 | 0 |
 | thirdPartyAuthManager | 3 | 1 | 2 | 0 | 0 |
 | luckypanel | 2 | 2 | 0 | 0 | 0 |
@@ -479,51 +479,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `nextBeforeSeq` missing-in-rust official=""
   - `processors` missing-in-official rust=[]
   - `results` missing-in-official rust=[]
-
-### logscenter
-
-- `/api/logscenter/config` official=200 rust=200, 14 diff(s)
-  - `config.Archive` missing-in-rust official={"CompressAfterDays":7,"DefaultRetentionDays":90,"DeleteLocalAfterUpload":false,"Enabled":false,"Ext
-  - `config.ConfigVersion` missing-in-rust official=1
-  - `config.Export` missing-in-rust official={"ExportTimeoutSeconds":300,"MaxConcurrentExports":2,"MaxExportRangeDays":31,"MaxExportRecords":2000
-  - `config.Local` missing-in-rust official={"CleanupMaxDurationSeconds":0,"CleanupMaxFilesPerRun":200,"DefaultLocation":"default","Enabled":tru
-  - `config.Memory` missing-in-rust official={"DefaultMaxEntries":256,"Enabled":true,"MaxFieldsBytes":16384,"MaxLineBytes":32768,"MaxMessageBytes
-  - `config.Query` missing-in-rust official={"DefaultRecentLimit":100,"IncludeArchiveInQuery":true,"KeywordMaxLength":128,"MaxQueryLimit":1000,"
-  - `config.Remote` missing-in-rust official={"Enabled":false,"Endpoint":"","QueryEnabled":false,"Type":"loki"}
-  - `config.TimeZone` missing-in-rust official="local"
-  - `config.compression` missing-in-official rust="none"
-  - `config.defaultLocation` missing-in-official rust=""
-  - `config.enabled` missing-in-official rust=true
-  - `config.includeDataInBackup` missing-in-official rust=true
-  - ... 2 more
-- `/api/logscenter/stats` official=200 rust=200, 3 diff(s)
-  - `stats.locations` array-length official=1 rust=0
-  - `stats.memoryRecords` value official=42 rust=2
-  - `stats.streamsTotal` value official=20 rust=0
-- `/api/logscenter/storage` official=200 rust=200, 10 diff(s)
-  - `associations` missing-in-rust official={}
-  - `items` array-length official=20 rust=0
-  - `jobs` missing-in-official rust=[]
-  - `locationQuerySupported` missing-in-rust official=true
-  - `locations` missing-in-official rust=[]
-  - `operations` missing-in-official rust=[]
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=25
-  - `total` missing-in-rust official=20
-  - `updatedAt` missing-in-rust official=0
-- `/api/logscenter/locations` official=200 rust=200, 6 diff(s)
-  - `defaultLocation` value official="default" rust=""
-  - `items` missing-in-official rust=[]
-  - `list` missing-in-rust official=[{"CleanupTargetSizeMB":450,"DefaultRetentionDays":30,"DropPolicy":"drop_oldest","Enabled":false,"Ex
-  - `locations` missing-in-official rust=[]
-  - `pathContext` missing-in-rust official={"basePath":"<path>","browsePath":"<path>","isRelative":true,"resolvedPath":"<path>"}
-  - `sealedCompressionSupported` missing-in-rust official=true
-- `/api/logscenter/streams` official=200 rust=200, 5 diff(s)
-  - `catalog` missing-in-official rust=[]
-  - `items` array-length official=20 rust=0
-  - `pageSize` value official=20 rust=200
-  - `streams` missing-in-official rust=[]
-  - `total` value official=20 rust=0
 
 ### nativepasskey
 

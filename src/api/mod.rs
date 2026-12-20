@@ -875,7 +875,7 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
                 .map(|s| s.to_string())
                 .or_else(|| q(req.uri(), "Lucky-Temp-Access-Ticket"));
             if let Some(t) = ticket {
-                if state.auth.validate_temp_ticket(&t) {
+                if state.auth.validate_temp_ticket_for(&t, method.as_str(), &path) {
                     authorized = true;
                 }
             }

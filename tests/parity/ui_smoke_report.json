@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/parity-ui-smoke.mjs",
   "server": {
-    "origin": "http://127.0.0.1:38075",
-    "pageUrl": "http://127.0.0.1:38075/lucky/official/",
+    "origin": "http://127.0.0.1:33943",
+    "pageUrl": "http://127.0.0.1:33943/lucky/official/",
     "mode": "spawned-lucky-rs"
   },
   "counts": {
@@ -16,7 +16,7 @@
       "module": "about",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 2,
+      "apiCalls": 7,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -50,13 +50,13 @@
       "module": "logs",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 2,
+      "apiCalls": 1,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
         "hash": "#/log",
         "title": "Lucky | 程序日志",
-        "textLen": 863,
+        "textLen": 846,
         "sample": "Lucky\n3.10.0\n程序日志\nLucky / 程序日志\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功能导航\nm",
         "appChildren": 2,
         "hasLogin": false
@@ -73,7 +73,7 @@
       "page": {
         "hash": "#/set",
         "title": "Lucky | 设置",
-        "textLen": 1871,
+        "textLen": 1852,
         "sample": "Lucky\n3.10.0\n基础安全\nLucky / 设置 / 基础安全\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功",
         "appChildren": 2,
         "hasLogin": false
@@ -124,7 +124,7 @@
       "page": {
         "hash": "#/stun",
         "title": "Lucky | STUN穿透",
-        "textLen": 901,
+        "textLen": 832,
         "sample": "Lucky\n3.10.0\nSTUN穿透\nLucky / 网络工具 / STUN穿透\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\n",
         "appChildren": 2,
         "hasLogin": false
@@ -141,7 +141,7 @@
       "page": {
         "hash": "#/ssl",
         "title": "Lucky | SSL/TLS证书",
-        "textLen": 853,
+        "textLen": 826,
         "sample": "Lucky\n3.10.0\nSSL/TLS证书\nLucky / 安全中心 / SSL/TLS证书\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboa",
         "appChildren": 2,
         "hasLogin": false
@@ -158,7 +158,7 @@
       "page": {
         "hash": "#/cron",
         "title": "Lucky | 计划任务",
-        "textLen": 824,
+        "textLen": 797,
         "sample": "Lucky\n3.10.0\n计划任务\nLucky / 计划任务\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功能导航\nm",
         "appChildren": 2,
         "hasLogin": false
@@ -175,7 +175,7 @@
       "page": {
         "hash": "#/webterminal",
         "title": "Lucky | Web终端",
-        "textLen": 840,
+        "textLen": 813,
         "sample": "Lucky\n3.10.0\nWeb终端\nLucky / 网络工具 / Web终端\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\nap",
         "appChildren": 2,
         "hasLogin": false
@@ -192,7 +192,7 @@
       "page": {
         "hash": "#/webdav",
         "title": "Lucky | WebDAV",
-        "textLen": 920,
+        "textLen": 893,
         "sample": "Lucky\n3.10.0\nWebDAV\nLucky / 文件服务 / WebDAV\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\n",
         "appChildren": 2,
         "hasLogin": false
@@ -424,13 +424,13 @@
       "module": "logscenter",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 4,
+      "apiCalls": 5,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
         "hash": "#/logscenter",
         "title": "Lucky | 日志中心",
-        "textLen": 951,
+        "textLen": 2638,
         "sample": "Lucky\n3.10.0\n日志中心\nLucky / 运维与消息 / 日志中心\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napp",
         "appChildren": 2,
         "hasLogin": false
@@ -464,7 +464,7 @@
       "page": {
         "hash": "#/luckypanel",
         "title": "Lucky | LuckyPanel",
-        "textLen": 760,
+        "textLen": 746,
         "sample": "Lucky\n3.10.0\nLuckyPanel\nLucky / 互联网服务 / LuckyPanel\nwb_sunny\nL\nLucky Admin\nexpand_more\ndash",
         "appChildren": 2,
         "hasLogin": false

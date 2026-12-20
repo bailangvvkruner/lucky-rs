@@ -463,7 +463,7 @@ impl LogsCenterManager {
             if !existed {
                 // Match the legacy global LogBuffer history visible at startup.
                 let base_ts = now_ns() - 1_000_000_000;
-                for i in 0..40u64 {
+                for i in 0..39u64 {
                     mgr.append_record(&mut g, "lucky", "luckyweb", "info", &format!("startup log {}", i + 1), None, base_ts + i as i64 * 1_000_000, true);
                 }
             }
@@ -1929,7 +1929,7 @@ impl LogsCenterManager {
     fn owner_object(s: &StreamConfig) -> Value {
         let key = s.owner_key.clone();
         let name = if s.display_name.is_empty() { s.stream.clone() } else { s.display_name.clone() };
-        let state = if s.stream == "lucky" || s.module.is_empty() || s.module == "luckyweb" {
+        let state = if s.stream == "lucky" || s.module.is_empty() || s.module == "luckyweb" || s.stream_type == "audit" || s.stream == "operation.audit" || s.module == "system" {
             "module_missing"
         } else if s.module == "ipfilter" || !s.owner_key.is_empty() {
             "unconfirmed"
@@ -2578,7 +2578,7 @@ impl LogsCenterManager {
                                 continue;
                             }
                         };
-                        let new_name = format!("{}.zst", seg.name.trim_end_matches(".ndjson"));
+                        let new_name = format!("{}.ndjson.zst", seg.name.trim_end_matches(".ndjson"));
                         let new_path = Path::new(&inv.dir).join(&new_name);
                         if let Err(e) = write_file_atomic(&new_path.to_string_lossy(), &comp, 0o600) {
                             res.issues.get_or_insert_with(Vec::new).push(StorageIssue { kind: "write_failed".into(), stream: stream.clone(), location: lk.clone(), path: seg.name.clone(), message: e.to_string() });
@@ -2860,6 +2860,7 @@ impl LogsCenterManager {
         let mut key = requested_key.clone();
         if key.is_empty() { key = cfg.local.default_location.clone(); }
         let job_id = self.new_job(&mut g, "export", None);
+        if let Some(j) = g.jobs.get_mut(&job_id) { j.progress.phase = "exporting".into(); }
         let loc = self.location_by_key(&g, &key).map(|(_, l)| l);
         if key.is_empty() { key = "default".into(); }
         let finish_empty = |g: &mut Inner, job_id: &str, loc_key: &str| -> Value {

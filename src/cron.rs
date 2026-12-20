@@ -686,7 +686,7 @@ struct JobOutcome {
 
 pub struct CronRuntime {
     config: Arc<ConfigManager>,
-    _logs: Arc<LogStore>,
+    logs: Arc<LogStore>,
     path: PathBuf,
     data_dir: PathBuf,
     state: Mutex<CronState>,
@@ -764,7 +764,7 @@ impl CronRuntime {
 
         let rt = Arc::new(Self {
             config,
-            _logs: logs,
+            logs,
             path: path.clone(),
             data_dir: data_dir.clone(),
             state: Mutex::new(state),
@@ -1039,8 +1039,11 @@ impl CronRuntime {
 
     fn add_log(&self, content: String) {
         let tz = self.timezone();
-        let mut st = self.state.lock();
-        Self::add_log_with_tz(&mut st, &tz, content);
+        {
+            let mut st = self.state.lock();
+            Self::add_log_with_tz(&mut st, &tz, content.clone());
+        }
+        self.logs.info("cron", content);
     }
 
     fn item_next_run(&self, item: &CronItem, tz: &str, now_utc_ms: i64) -> i64 {
@@ -1254,12 +1257,18 @@ impl CronRuntime {
         let id = st.next_id;
         let name = prepared.name.clone();
         st.items.push(prepared);
-        if !expr.trim().is_empty() {
-            Self::add_log_with_tz(&mut st, &tz, format!("添加计划任务 {} [{}]，ID：{}", name, expr.trim(), id));
+        let log_msg = if !expr.trim().is_empty() {
+            let m = format!("添加计划任务 {} [{}]，ID：{}", name, expr.trim(), id);
+            Self::add_log_with_tz(&mut st, &tz, m.clone());
+            m
         } else {
-            Self::add_log_with_tz(&mut st, &tz, format!("添加计划任务 {}，ID：{}", name, id));
-        }
+            let m = format!("添加计划任务 {}，ID：{}", name, id);
+            Self::add_log_with_tz(&mut st, &tz, m.clone());
+            m
+        };
         self.save_locked(&st);
+        drop(st);
+        self.logs.info("cron", log_msg);
         (200, json!({"ret": 0}))
     }
 
@@ -1282,8 +1291,11 @@ impl CronRuntime {
         let old = st.items[idx].clone();
         let keys: Vec<String> = st.items.iter().map(|x| x.key.clone()).collect();
         let prepared = self.prepare_item(item, Some(&old), &keys);
+        let updated_name = prepared.name.clone();
         st.items[idx] = prepared;
         self.save_locked(&st);
+        drop(st);
+        self.logs.info("cron", format!("更新计划任务 {}", updated_name));
         (200, json!({"ret": 0}))
     }
 
@@ -1294,6 +1306,10 @@ impl CronRuntime {
             let name = st.items[idx].name.clone();
             Self::add_log_with_tz(&mut st, &tz, format!("移除计划任务 {}", name));
             st.items.remove(idx);
+            self.save_locked(&st);
+            drop(st);
+            self.logs.info("cron", format!("移除计划任务 {}", name));
+            return json!({"ret": 0});
         }
         self.save_locked(&st);
         json!({"ret": 0})
@@ -2060,7 +2076,7 @@ impl CronRuntime {
         let start_ms = now_ms();
         let tz = self.timezone();
         let name = snapshot.name.clone();
-        {
+        let trigger_msg = {
             let mut st = self.state.lock();
             let msg = if trigger == "schedule" {
                 let expr = cron_expression_for(&snapshot, local_from_utc_ms(&tz, start_ms)).unwrap_or_default();
@@ -2072,8 +2088,10 @@ impl CronRuntime {
             } else {
                 format!("手动触发计划任务 {}", name)
             };
-            Self::add_log_with_tz(&mut st, &tz, msg);
-        }
+            Self::add_log_with_tz(&mut st, &tz, msg.clone());
+            msg
+        };
+        self.logs.info("cron", trigger_msg);
 
         let all_jobs = snapshot.jobs.clone().unwrap_or_default();
         let run_all = job_index < 0;
@@ -2120,13 +2138,18 @@ impl CronRuntime {
         let elapsed = (end_ms - start_ms) as f64 / 1000.0;
         let result = if errs.is_empty() { "success".to_string() } else { "failed".to_string() };
         let err_str = errs.join("; ");
+        let finish_msg;
         {
             let mut st = self.state.lock();
-            if errs.is_empty() {
-                Self::add_log_with_tz(&mut st, &tz, format!("任务 {} 执行完成，耗时 {:.1} 秒", name, elapsed));
+            finish_msg = if errs.is_empty() {
+                let m = format!("任务 {} 执行完成，耗时 {:.1} 秒", name, elapsed);
+                Self::add_log_with_tz(&mut st, &tz, m.clone());
+                m
             } else {
-                Self::add_log_with_tz(&mut st, &tz, format!("任务 {} 执行失败，耗时 {:.1} 秒：{}", name, elapsed, err_str));
-            }
+                let m = format!("任务 {} 执行失败，耗时 {:.1} 秒：{}", name, elapsed, err_str);
+                Self::add_log_with_tz(&mut st, &tz, m.clone());
+                m
+            };
             if let Some(it) = st.items.iter_mut().find(|x| x.key == key) {
                 it.running = false;
                 it.running_at = 0;
@@ -2145,6 +2168,7 @@ impl CronRuntime {
             }
             self.save_locked(&st);
         }
+        self.logs.info("cron", finish_msg);
     }
 
     async fn scheduler_tick(self: &Arc<Self>) {

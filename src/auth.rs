@@ -224,17 +224,34 @@ impl AuthManager {
     }
 
     pub fn issue_temp_ticket(&self, method: &str, path: &str, query: Value, ttl: i64) -> TempTicket {
+        let ttl = if ttl <= 0 { 300 } else if ttl > 3600 { 3600 } else { ttl };
         let t = TempTicket {
             ticket: random_hex(24),
             method: method.to_uppercase(),
             path: path.to_string(),
             query,
-            expires: Utc::now() + chrono::Duration::seconds(ttl.clamp(5, 300)),
-            max_uses: 16,
+            expires: Utc::now() + chrono::Duration::seconds(ttl),
+            max_uses: 1,
             uses: 0,
         };
         self.temp_tickets.insert(t.ticket.clone(), t.clone());
         t
+    }
+
+    fn normalize_ticket_path(p: &str) -> String {
+        let no_query = p.split('?').next().unwrap_or(p);
+        no_query.strip_prefix("/lucky").unwrap_or(no_query).to_string()
+    }
+
+    pub fn validate_temp_ticket_for(&self, ticket: &str, method: &str, path: &str) -> bool {
+        let now = Utc::now();
+        let ok = if let Some(t) = self.temp_tickets.get(ticket) {
+            t.expires > now
+                && t.method.eq_ignore_ascii_case(method)
+                && Self::normalize_ticket_path(&t.path) == Self::normalize_ticket_path(path)
+        } else { false };
+        self.temp_tickets.remove(ticket);
+        ok
     }
 
     pub fn validate_temp_ticket(&self, ticket: &str) -> bool {
