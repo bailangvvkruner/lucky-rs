@@ -41,6 +41,7 @@ type Server struct {
 	mc        *mcManager
 	luckyid   *luckyIDManager
 	sg        *securityGroupManager
+	lp        *luckypanelManager
 	httpPort  int
 	httpsPort int
 }
@@ -49,7 +50,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage := newStorageManager(cfg.dataDir)
 	ftp := newFTPManager(cfg.dataDir, storage)
 	storage.onChange = ftp.storeItemChanged
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -117,6 +118,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(path, "/lucky/static/") {
 		path = "/static/" + strings.TrimPrefix(path, "/lucky/static/")
+	}
+	if scoped, allowed := s.lp.methodScopedPath(path, r.Method); scoped && !allowed {
+		writePlain(w, http.StatusNotFound, "Are you ok？")
+		return
 	}
 	switch path {
 	case "/frontendcontroll", "/lucky/frontendcontroll":
@@ -243,6 +248,24 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		s.auth.revokeToken(token)
 		writeJSON(w, 200, map[string]any{"msg": "已退出登录", "ret": 0})
 		return
+	case path == "/api/webservice/lightpanel/configtemplate":
+		s.lp.handleConfigTemplate(w, r)
+		return
+	case path == "/api/webservice/luckypanel/navigation-intent":
+		s.lp.handleNavigationIntent(w, r)
+		return
+	case path == "/api/frontend-preferences":
+		s.lp.handleFrontendPreferences(w, r)
+		return
+	case path == "/api/frontend-preferences/directory-pins":
+		s.lp.handleDirectoryPins(w, r)
+		return
+	case path == "/api/loginappearance/preview":
+		s.lp.handleLoginAppearancePreview(w, r)
+		return
+	case path == "/api/lightpanel/v1" || strings.HasPrefix(path, "/api/lightpanel/v1/"):
+		s.lp.handleLightPanel(w, r, path)
+		return
 	case path == "/api/temp-access-tickets" && r.Method == http.MethodPost:
 		s.handleTempAccessTicket(w, r)
 		return
@@ -297,7 +320,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case path == "/api/baseconfigure" && r.Method == http.MethodGet:
 		tmpl := readEmbeddedJSON("baseconfigure.json")
-		tmpl["baseconfigure"] = s.cfg.snapshotBase()
+		snap := s.cfg.snapshotBase()
+		s.lp.enrichBaseSnapshot(snap)
+		tmpl["baseconfigure"] = snap
 		tmpl["ret"] = 0
 		tmpl["snapshotRevision"] = s.cfg.revision
 		writeJSON(w, 200, tmpl)
@@ -311,6 +336,10 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		updates := body
 		if inner, ok := body["baseconfigure"].(map[string]any); ok {
 			updates = inner
+		}
+		if resp := s.lp.validateBaseConfigureUpdates(updates); resp != nil {
+			writeJSON(w, 200, resp)
+			return
 		}
 		s.cfg.updateBase(updates)
 		writeJSON(w, 200, map[string]any{
@@ -367,15 +396,16 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		writeJSON(w, 200, map[string]any{"list": nil, "ret": 0})
 		return
 	case path == "/api/about-content" && r.Method == http.MethodGet:
-		b, _ := embeddedData.ReadFile("data/about_content.json")
-		writeRawJSON(w, 200, b)
+		s.lp.handleAboutContentGet(w, r)
 		return
-	case path == "/api/about-content" && (r.Method == http.MethodPut || r.Method == http.MethodPost):
-		_, _ = readBodyMap(r)
-		writeJSON(w, 200, map[string]any{"msg": "保存成功", "ret": 0})
+	case path == "/api/about-content" && r.Method == http.MethodPut:
+		s.lp.handleAboutContentPut(w, r)
 		return
-	case path == "/api/backgrounds" && r.Method == http.MethodGet:
-		writeJSON(w, 200, map[string]any{"assets": []any{}, "ret": 0})
+	case path == "/api/backgrounds" && (r.Method == http.MethodGet || r.Method == http.MethodPost):
+		s.lp.handleBackgrounds(w, r, path)
+		return
+	case strings.HasPrefix(path, "/api/backgrounds/"):
+		s.lp.handleBackgrounds(w, r, path)
 		return
 	case strings.HasPrefix(path, "/api/oauth/status"):
 		writeJSON(w, 200, map[string]any{"ret": 0, "enabled": false})
@@ -396,10 +426,7 @@ func stringField(m map[string]any, key string) string {
 func (s *Server) handleFrontendControl(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		body := s.cfg.frontendSettings()
-		body["DirectoryPinsSupported"] = true
-		body["ret"] = 0
-		writeJSON(w, 200, body)
+		writeJSON(w, 200, s.lp.frontendControlResponse())
 	case http.MethodPut, http.MethodPost:
 		body, err := readBodyMap(r)
 		if err != nil {
@@ -420,10 +447,7 @@ func (s *Server) handleFrontendControl(w http.ResponseWriter, r *http.Request) {
 		if len(updates) > 0 {
 			s.cfg.updateBase(updates)
 		}
-		resp := s.cfg.frontendSettings()
-		resp["DirectoryPinsSupported"] = true
-		resp["ret"] = 0
-		writeJSON(w, 200, resp)
+		writeJSON(w, 200, s.lp.frontendControlResponse())
 	default:
 		writePlain(w, http.StatusMethodNotAllowed, "method not allowed")
 	}

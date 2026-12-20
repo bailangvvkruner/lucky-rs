@@ -1,0 +1,325 @@
+[
+  {
+    "id": "default",
+    "manifest": {
+      "name": "LuckyPanel 默认主题",
+      "version": "1.0.0",
+      "apiVersion": "v1",
+      "themeApiVersion": "v1",
+      "stylesheet": "theme.css",
+      "features": [
+        "navigation",
+        "localServices",
+        "monitoring",
+        "files",
+        "fileWorkspace",
+        "bookmarks"
+      ],
+      "configSchema": {
+        "backgroundStyle": {
+          "type": "select",
+          "label": "预设背景",
+          "labels": {
+            "en-US": "Preset background",
+            "zh-TW": "預設背景"
+          },
+          "default": "gardenMist",
+          "options": [
+            {
+              "value": "gardenMist",
+              "label": "薄雾",
+              "labels": {
+                "en-US": "Mist",
+                "zh-TW": "薄霧"
+              }
+            },
+            {
+              "value": "gardenFern",
+              "label": "林间",
+              "labels": {
+                "en-US": "Woodland",
+                "zh-TW": "林間"
+              }
+            },
+            {
+              "value": "plain",
+              "label": "素色",
+              "labels": {
+                "en-US": "Solid",
+                "zh-TW": "素色"
+              }
+            },
+            {
+              "value": "pulseSlate",
+              "label": "岩蓝",
+              "labels": {
+                "en-US": "Slate",
+                "zh-TW": "岩藍"
+              }
+            },
+            {
+              "value": "pulseGrid",
+              "label": "网格",
+              "labels": {
+                "en-US": "Grid",
+                "zh-TW": "網格"
+              }
+            }
+          ]
+        },
+        "columns": {
+          "type": "number",
+          "label": "桌面每行卡片数",
+          "labels": {
+            "en-US": "Desktop cards per row",
+            "zh-TW": "桌面每列卡片數"
+          },
+          "default": 3,
+          "minimum": 1,
+          "maximum": 4
+        },
+        "density": {
+          "type": "select",
+          "label": "信息密度",
+          "labels": {
+            "en-US": "List density",
+            "zh-TW": "資訊密度"
+          },
+          "default": "comfortable",
+          "options": [
+            {
+              "value": "comfortable",
+              "label": "舒适",
+              "labels": {
+                "en-US": "Comfortable",
+                "zh-TW": "舒適"
+              }
+            },
+            {
+              "value": "compact",
+              "label": "紧凑",
+              "labels": {
+                "en-US": "Compact",
+                "zh-TW": "緊湊"
+              }
+            }
+          ]
+        },
+        "heading": {
+          "type": "string",
+          "label": "首页标题",
+          "labels": {
+            "en-US": "Home title",
+            "zh-TW": "首頁標題"
+          },
+          "default": ""
+        },
+        "layout": {
+          "type": "select",
+          "label": "默认布局",
+          "labels": {
+            "en-US": "Default layout",
+            "zh-TW": "預設版面"
+          },
+          "default": "cards",
+          "options": [
+            {
+              "value": "cards",
+              "label": "卡片",
+              "labels": {
+                "en-US": "Cards",
+                "zh-TW": "卡片"
+              }
+            },
+            {
+              "value": "list",
+              "label": "列表",
+              "labels": {
+                "en-US": "List",
+                "zh-TW": "清單"
+              }
+            }
+          ]
+        },
+        "localServicesLayout": {
+          "type": "select",
+          "label": "本地服务布局",
+          "labels": {
+            "en-US": "Local services layout",
+            "zh-TW": "本機服務版面"
+          },
+          "default": "inherit",
+          "options": [
+            {
+              "value": "inherit",
+              "label": "使用默认布局",
+              "labels": {
+                "en-US": "Use default layout",
+                "zh-TW": "使用預設版面"
+              }
+            },
+            {
+              "value": "cards",
+              "label": "卡片",
+              "labels": {
+                "en-US": "Cards",
+                "zh-TW": "卡片"
+              }
+            },
+            {
+              "value": "list",
+              "label": "列表",
+              "labels": {
+                "en-US": "List",
+                "zh-TW": "清單"
+              }
+            }
+          ]
+        },
+        "monitoringLayout": {
+          "type": "select",
+          "label": "监控布局",
+          "labels": {
+            "en-US": "Monitoring layout",
+            "zh-TW": "監控版面"
+          },
+          "default": "inherit",
+          "options": [
+            {
+              "value": "inherit",
+              "label": "使用默认布局",
+              "labels": {
+                "en-US": "Use default layout",
+                "zh-TW": "使用預設版面"
+              }
+            },
+            {
+              "value": "cards",
+              "label": "卡片",
+              "labels": {
+                "en-US": "Cards",
+                "zh-TW": "卡片"
+              }
+            },
+            {
+              "value": "list",
+              "label": "列表",
+              "labels": {
+                "en-US": "List",
+                "zh-TW": "清單"
+              }
+            }
+          ]
+        },
+        "navigationLayout": {
+          "type": "select",
+          "label": "导航布局",
+          "labels": {
+            "en-US": "Navigation layout",
+            "zh-TW": "導覽版面"
+          },
+          "default": "inherit",
+          "options": [
+            {
+              "value": "inherit",
+              "label": "使用默认布局",
+              "labels": {
+                "en-US": "Use default layout",
+                "zh-TW": "使用預設版面"
+              }
+            },
+            {
+              "value": "cards",
+              "label": "卡片",
+              "labels": {
+                "en-US": "Cards",
+                "zh-TW": "卡片"
+              }
+            },
+            {
+              "value": "list",
+              "label": "列表",
+              "labels": {
+                "en-US": "List",
+                "zh-TW": "清單"
+              }
+            }
+          ]
+        },
+        "refreshSeconds": {
+          "type": "number",
+          "label": "监控与服务刷新间隔（秒，0 为手动）",
+          "labels": {
+            "en-US": "Monitor and service refresh interval (seconds, 0 for manual)",
+            "zh-TW": "監控與服務重新整理間隔（秒，0 為手動）"
+          },
+          "default": 30,
+          "minimum": 0,
+          "maximum": 600
+        },
+        "searchEngine": {
+          "type": "select",
+          "label": "导航搜索方式",
+          "labels": {
+            "en-US": "Navigation search provider",
+            "zh-TW": "導覽搜尋方式"
+          },
+          "default": "local",
+          "options": [
+            {
+              "value": "local",
+              "label": "搜索本页站点",
+              "labels": {
+                "en-US": "Search this page",
+                "zh-TW": "搜尋本頁網站"
+              }
+            },
+            {
+              "value": "bing",
+              "label": "Bing"
+            },
+            {
+              "value": "baidu",
+              "label": "百度",
+              "labels": {
+                "en-US": "Baidu",
+                "zh-TW": "百度"
+              }
+            },
+            {
+              "value": "google",
+              "label": "Google"
+            }
+          ]
+        },
+        "showDescription": {
+          "type": "boolean",
+          "label": "显示站点描述",
+          "labels": {
+            "en-US": "Show site descriptions",
+            "zh-TW": "顯示網站描述"
+          },
+          "default": true
+        },
+        "showSearch": {
+          "type": "boolean",
+          "label": "显示导航搜索栏",
+          "labels": {
+            "en-US": "Show navigation search",
+            "zh-TW": "顯示導覽搜尋列"
+          },
+          "default": true
+        },
+        "showTime": {
+          "type": "boolean",
+          "label": "显示采样时间",
+          "labels": {
+            "en-US": "Show sample time",
+            "zh-TW": "顯示採樣時間"
+          },
+          "default": true
+        }
+      }
+    }
+  }
+]
