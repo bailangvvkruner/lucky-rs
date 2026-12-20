@@ -2555,6 +2555,50 @@ impl<'a> ApiCtx<'a> {
         let auto_mem = obj.get("AutoRecordMemLimit").and_then(|v| v.as_i64()).unwrap_or(0);
         let edit_rev = obj.get("EditRevision").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let metadata_only = obj.get("MetadataOnly").and_then(|v| v.as_bool()).unwrap_or(false);
+        // Legacy compatibility: simplified PUT {Key,Name,Action,Members:[...]}
+        // updates a dedicated text subrule without requiring EditRevision.
+        if edit_rev.is_empty() && obj.get("SubRuleList").is_none() && obj.get("Members").is_some() {
+            let Some(items) = obj.get("Members").and_then(|v| v.as_array()) else {
+                return self.bind_error("json: cannot unmarshal value into Go struct field Members of type []string");
+            };
+            let mut members: Vec<String> = Vec::new();
+            for it in items {
+                let Some(s) = it.as_str() else {
+                    return self.bind_error("json: cannot unmarshal value into Go struct field Members of type string");
+                };
+                if parse_ip_entry(s).is_err() {
+                    return self.ret_msg_json(&format!("invalid IP or CIDR: {s}"), 7);
+                }
+                members.push(s.trim().to_string());
+            }
+            let mut inner = self.m.inner.lock();
+            let Some(rule_idx) = inner.policy.configuration.rule_list.iter().position(|r| r.key == key) else {
+                return self.ret_msg_json(&format!("RuleNotFoundForKey {key}"), 6);
+            };
+            let rule = &mut inner.policy.configuration.rule_list[rule_idx];
+            let compat_key = "legacymembers001";
+            if let Some(list) = rule.sub_rule_list.as_mut() {
+                list.retain(|s| s.key != compat_key);
+                if list.is_empty() {
+                    rule.sub_rule_list = None;
+                }
+            }
+            if !members.is_empty() {
+                let sub = SubRule {
+                    key: compat_key.into(),
+                    enable: true,
+                    remark: "members".into(),
+                    sub_type: "txt".into(),
+                    long_term_valid: true,
+                    member_source: "manual".into(),
+                    ip_text_sets: members.join("\n"),
+                    ..SubRule::default()
+                };
+                rule.sub_rule_list.get_or_insert_with(Vec::new).push(sub);
+            }
+            self.m.save_locked(&mut inner);
+            return IpfOut::Json(json!({"ret": 0}));
+        }
         let subnet_present = obj.contains_key("SubnetPolicies") && !obj.get("SubnetPolicies").unwrap().is_null();
         let mut subnet_req = SubnetPolicies::default();
         if subnet_present {
@@ -4187,10 +4231,20 @@ impl<'a> ApiCtx<'a> {
     }
 
     fn handle_put_port_trap_conf(&self) -> IpfOut {
-        let raw = match self.parse_json_body() {
+        let mut raw = match self.parse_json_body() {
             Ok(v) => v,
             Err(e) => return self.bind_error_ret1(&e),
         };
+        // Legacy compatibility: earlier deployments posted {"configure": {...}}.
+        if let Some(obj) = raw.as_object() {
+            if !obj.contains_key("Enable") && !obj.contains_key("TCPPorts") {
+                if let Some(inner) = obj.get("configure").or_else(|| obj.get("Configure")) {
+                    if inner.is_object() {
+                        raw = inner.clone();
+                    }
+                }
+            }
+        }
         let cfg: PortTrapConfig = match parse_port_trap_config(&raw) {
             Ok(c) => c,
             Err(e) => return self.bind_error_ret1(&e),

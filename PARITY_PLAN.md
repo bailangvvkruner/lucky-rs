@@ -404,9 +404,31 @@ clean.
 ### T12. IPDB, IPFilter, IngressProtection and SecurityGroups
 - [ ] IPDB items/dbfile/avalidDBFiles/query/configure, update-source/policy/
       runs/tasks download/stream/cancel/check, logs, import/export mmdb.
-- [ ] IPFilter 29 routes: lists/lite, subrule lists/order, rules CRUD, bans/
-      ban-history/export, diagnose, rule-log, collections, member records,
-      portal target, porttrap config/stats/blockedips/logs, auto-record-IP.
+- [x] IPFilter (T13a scoped task; all 29 official routes): lists/lite,
+      subrule lists/order, rules CRUD (revisions/metadataOnly/subnet policy
+      validation), bans/ban-history/export/ban-settings, diagnose, rule-log,
+      collections metadata/bind, member records/summary/remove/bulk/exact,
+      portal target, porttrap config/stats/blockedips/logs, auto-record-IP;
+      IPv4/IPv6/exact/CIDR/range parsing and matching with IPv4-mapped unmap;
+      real proxy gating (globalblacklist always enforced, per-rule
+      blacklist/whitelist, active manual/automatic bans); port-trap TCP
+      listener capture, automatic ban, webhook notification and blocked-IP
+      storage/export/search/clear; LevelDB-compatible `ipfilterdb`/
+      `porttrapdb` plus `lucky_ipfilter.lkcf` LKCF v2 full snapshot with
+      external hot reload and fallback restore; restart persistence.
+      Acceptance: `tests/e2e-ipfilter.mjs` **304/0**, parity `ipfilter`
+      **11/11 matched, 0 diff**, core regression **338/0**, official UI smoke
+      **34/0** including `#/ipfilter` and `#/porttrap`.
+      Known bounds: no `blocked_ips_by_time` per-rule counter exists in
+      restored-go and remains absent; collection-backed subrules are metadata/
+      CRUD only (no member match store in restored-go); port-trap UDP listeners
+      and script execution are not implemented (UDP disabled in restored-go,
+      scripts stored only) while TCP capture/auto-ban/webhook are Rust runtime
+      extensions beyond restored-go's bind-only listener; legacy core-compat
+      payloads `{"configure":{...}}` for porttrapconf and simplified rule PUT
+      with `Members:[...]` (without EditRevision) are accepted alongside the
+      official shapes; IPv4/IPv6 range matching and full LKCF snapshot are
+      deliberate extensions.
 - [ ] IngressProtection runtime: config, blocks/unblock, connections/close,
       endpoints/close, UDP sessions/close, exemptions preview, history/clear,
       manifests/capabilities, recent decisions, ip-groups/close.
@@ -417,6 +439,9 @@ clean.
   official UI pages smoke.
 
 ### T13. NativePasskey, ThirdPartyAuthManager and LuckyID
+- [x] T13a (separate scoped IPFilter task, tracked under T12 above): completed
+      in `src/ipfilter.rs`, `src/ipfilter_store.rs`, `src/api/ipfilter.rs`
+      with `tests/e2e-ipfilter.mjs`; the T13 core items below remain pending.
 - [ ] NativePasskey config/state/entries/domains/users/credentials CRUD,
       enrollment links/status, logs, transfer export/import/preview, bridge
       check, real WebAuthn registration/login verification.
