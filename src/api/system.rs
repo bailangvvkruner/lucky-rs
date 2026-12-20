@@ -218,7 +218,7 @@ pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::Head
         .and_then(|v| v.as_i64())
         .unwrap_or(24);
     let session_obj = state.auth.create_session(&account, hours);
-    state.logs.info("auth", format!("login success for account {account}"));
+    state.logs.info("auth", format!("管理员 {account} 登录成功"));
     let cfg = state.config.snapshot();
     let base = state.config.base_for_api();
     let field = |key: &str| base.get(key).cloned().unwrap_or(Value::Null);
@@ -264,17 +264,18 @@ pub async fn issue_temp_ticket(State(state): State<Arc<AppState>>, body: Bytes) 
     if !b.is_object() {
         return Json(json!({"msg": "无效的请求", "ret": 1})).into_response();
     }
-    let method = b.get("method").and_then(|v| v.as_str()).unwrap_or("GET").to_string();
+    let method_raw = b.get("method").and_then(|v| v.as_str()).unwrap_or("GET");
+    let method = if method_raw.is_empty() { "GET".to_string() } else { method_raw.to_string() };
     let path = b.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
     if path.is_empty() || !path.starts_with('/') {
         return Json(json!({"msg": "无效的临时访问路径", "ret": 1})).into_response();
     }
     let query = b.get("query").cloned().unwrap_or_else(|| json!({}));
-    let ttl = b.get("ttlSeconds").and_then(|v| v.as_f64()).filter(|v| *v > 0.0).map(|v| v as i64).unwrap_or(300);
-    let effective = if ttl <= 0 { 300 } else if ttl > 3600 { 3600 } else { ttl };
+    let raw_ttl = b.get("ttlSeconds").and_then(|v| v.as_i64()).or_else(|| b.get("ttlSeconds").and_then(|v| v.as_f64()).map(|v| v as i64)).unwrap_or(300);
+    let ttl = if raw_ttl <= 0 { 300 } else if raw_ttl > 3600 { 3600 } else { raw_ttl };
     let t = state.auth.issue_temp_ticket(&method, &path, query, ttl);
     Json(json!({
-        "expiresIn": effective,
+        "expiresIn": ttl,
         "ret": 0,
         "ticket": t.ticket,
         "ticketParam": "Lucky-Temp-Access-Ticket"

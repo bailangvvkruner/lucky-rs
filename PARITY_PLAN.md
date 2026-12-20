@@ -276,13 +276,36 @@ clean.
       JSON copy under `backups/`.
 
 ### T7. LogsCenter
-- [ ] Log locations/storage roots, streams CRUD, owner/stream settings, memory
+- [x] Log locations/storage roots, streams CRUD, owner/stream settings, memory
       limits, local file storage, retention/rotation, query filters/pagination,
-      stream WS, export/cleanup, stats/associations, logscenter availability.
-- [ ] Implement `lucky_logscenter.lkcf` compatible config + real files.
-- Acceptance: `tests/e2e-logscenter.mjs` — ingest logs from modules, query,
-  persist to disk, restart, rotate/cleanup, WS stream; official UI LogsCenter
-  page smoke.
+      export/cleanup, stats/associations, storage inventory/operations, backup
+      export/import/download, temp-ticket single use, and logscenter availability.
+      Full dispatch/manager/FS layers in `src/api/logscenter.rs`,
+      `src/logscenter.rs`, `src/logscenter_fs.rs`; module log sources are
+      ingested through the LogStore sink (including cron lifecycle logs) with
+      live append into memory rings + NDJSON/JSON catalog/manifest files.
+- [x] Implemented `lucky_logscenter.lkcf` compatible config + real files
+      (rotated `YYYY-MM-DD.N.ndjson` segments, optional headerless zstd
+      `*.ndjson.zst` via `libzstd.so.1`, manual store/deflate ZIP backups,
+      atomic manifests, seed 39 lucky records, retention scheduler and LKCF
+      hot-reload watcher). Restart restores config, locations, stream settings,
+      histories and disk sequences.
+- [x] Acceptance: `tests/e2e-logscenter.mjs` — **320 passed / 0 failed**
+      covering config validation/save, locations CRUD/validate/migration,
+      stream settings/delete/local-files, module-log ingestion into real files,
+      query pagination/keyword/level/time filters, export/download/temp tickets,
+      storage preview/clear/compress/export + download, retention cleanup,
+      backup export/import roundtrip + invalid zip handling, restart persistence,
+      cron job lifecycle → `cron_module` logs, and external LKCF hot reload.
+      Official parity `logscenter` fixture **5/5 matched, 0 diff**; core
+      regression `tests/e2e.mjs` **338 passed, 0 failed** (Docker skipped, no
+      daemon); official UI smoke **34 passed, 0 failed** including
+      `#/logscenter`. Known limits: backup/storage jobs execute synchronously
+      in-process (job API/cancel/download shapes retained but not persisted
+      across restart); zstd depends on the host `libzstd.so.1`; manual ZIP
+      reader/writer supports store/deflate only (no ZIP64/encryption); archive
+      feature remains reserved while remote/archive config fields are
+      validation/persistence-only, matching restored-go.
 
 ### T8. EventCenter and MessageChannels
 - [ ] Event definitions, automation rules/objects/actions/executions,
@@ -504,8 +527,8 @@ clean.
 - Existing Rust implementations already substantial: auth challenge/openToken,
   Web Service core/proxy/HTTP3/io_uring, 26 DDNS providers, STUN, SSL
   self-signed generation, cron, terminal PTY, real Docker Engine proxy.
-- Known major gaps: ACME issuance, real FTP/WebDAV daemons, full LogsCenter
-  storage/WS, EventCenter automation engine + MessageChannels senders,
+- Known major gaps (post-T0.2 baseline; later tickets close some items): ACME
+  issuance, real FTP/WebDAV daemons, EventCenter automation engine + MessageChannels senders,
   NativePasskey/ThirdPartyAuth/LuckyID engines, IPDB download/update, IPFilter/
   IngressProtection/SecurityGroups runtime enforcement, StorageManagement,
   WOL/PortForward/WebTerminal full official shapes, and many `generic_ok`

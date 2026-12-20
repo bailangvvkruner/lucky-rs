@@ -6,6 +6,8 @@ pub mod cron;
 pub mod ddns;
 pub mod ftp;
 pub mod logs;
+pub mod logscenter;
+pub mod logscenter_fs;
 pub mod metrics;
 pub mod proxy;
 pub mod ssl;

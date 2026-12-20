@@ -16,6 +16,8 @@ pub struct LogEntry {
     pub module: String,
     #[serde(skip)]
     pub seq: u64,
+    #[serde(skip)]
+    pub ts_ns: i64,
 }
 
 pub struct LogStore {
@@ -23,6 +25,7 @@ pub struct LogStore {
     modules: Mutex<HashMap<String, VecDeque<LogEntry>>>,
     max: usize,
     seq: std::sync::atomic::AtomicU64,
+    sink: Mutex<Option<Arc<dyn Fn(&LogEntry, bool) + Send + Sync>>>,
 }
 
 impl LogStore {
@@ -32,7 +35,19 @@ impl LogStore {
             modules: Mutex::new(HashMap::new()),
             max,
             seq: std::sync::atomic::AtomicU64::new(1),
+            sink: Mutex::new(None),
         })
+    }
+
+    pub fn set_sink(&self, sink: Arc<dyn Fn(&LogEntry, bool) + Send + Sync>) {
+        *self.sink.lock() = Some(sink);
+    }
+
+    fn notify(&self, entry: &LogEntry, global: bool) {
+        let sink = self.sink.lock().clone();
+        if let Some(f) = sink {
+            f(entry, global);
+        }
     }
 
     pub fn push(&self, module: &str, level: &str, message: impl Into<String>) {
@@ -43,6 +58,7 @@ impl LogStore {
             message: message.into(),
             module: module.to_string(),
             seq,
+            ts_ns: chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0),
         };
         {
             let mut g = self.global.lock();
@@ -51,12 +67,15 @@ impl LogStore {
             }
             g.push_back(entry.clone());
         }
-        let mut m = self.modules.lock();
-        let q = m.entry(module.to_string()).or_default();
-        if q.len() >= self.max {
-            q.pop_front();
+        {
+            let mut m = self.modules.lock();
+            let q = m.entry(module.to_string()).or_default();
+            if q.len() >= self.max {
+                q.pop_front();
+            }
+            q.push_back(entry.clone());
         }
-        q.push_back(entry);
+        self.notify(&entry, true);
     }
 
     /// Append to a module's log queue without adding a global startup log entry.
@@ -68,13 +87,17 @@ impl LogStore {
             message: message.into(),
             module: module.to_string(),
             seq,
+            ts_ns: chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0),
         };
-        let mut m = self.modules.lock();
-        let q = m.entry(module.to_string()).or_default();
-        if q.len() >= self.max {
-            q.pop_front();
+        {
+            let mut m = self.modules.lock();
+            let q = m.entry(module.to_string()).or_default();
+            if q.len() >= self.max {
+                q.pop_front();
+            }
+            q.push_back(entry.clone());
         }
-        q.push_back(entry);
+        self.notify(&entry, false);
     }
 
     pub fn info(&self, module: &str, msg: impl Into<String>) {

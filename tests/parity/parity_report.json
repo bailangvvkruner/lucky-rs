@@ -173,8 +173,8 @@
     {
       "module": "logscenter",
       "endpoints": 5,
-      "matched": 0,
-      "diff": 5,
+      "matched": 5,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -8154,380 +8154,77 @@
     {
       "module": "logscenter",
       "path": "/api/logscenter/config",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 9,
-        "extraKeys": 5,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "config.Archive",
-          "kind": "missing-in-rust",
-          "official": {
-            "CompressAfterDays": 7,
-            "DefaultRetentionDays": 90,
-            "DeleteLocalAfterUpload": false,
-            "Enabled": false,
-            "ExternalBackend": "webdav",
-            "ExternalEnabled": false,
-            "ExternalEndpoint": "",
-            "KeepLocalAfterUploadDays": 7,
-            "UploadRetryMax": 3
-          }
-        },
-        {
-          "path": "config.ConfigVersion",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "config.Export",
-          "kind": "missing-in-rust",
-          "official": {
-            "ExportTimeoutSeconds": 300,
-            "MaxConcurrentExports": 2,
-            "MaxExportRangeDays": 31,
-            "MaxExportRecords": 200000,
-            "MaxExportSizeMB": 256
-          }
-        },
-        {
-          "path": "config.Local",
-          "kind": "missing-in-rust",
-          "official": {
-            "CleanupMaxDurationSeconds": 0,
-            "CleanupMaxFilesPerRun": 200,
-            "DefaultLocation": "default",
-            "Enabled": true,
-            "Locations": [
-              {
-                "CleanupTargetSizeMB": 450,
-                "DefaultRetentionDays": 30,
-                "DropPolicy": "drop_oldest",
-                "Enabled": false,
-                "ExactTotalEnabled": true,
-                "ExactTotalMaxFiles": 200,
-                "FlushBytesKB": 64,
-                "FlushIntervalSeconds": 1,
-                "IdleCloseAfterSeconds": 60,
-                "Key": "default",
-                "MaxFileSizeMB": 10,
-                "MaxOpenWriters": 64,
-                "MaxQueueBytesMB": 32,
-                "MaxQueueBytesPerStreamMB": 8,
-                "MaxQueueRecords": 1000,
-                "MaxQueueRecordsPerStream": 1000,
-                "MaxRecordsPerFile": 100000,
-                "MaxTotalSizeMB": 512,
-                "MinFreeSpaceMB": 256,
-                "Name": "Default",
-                "QueryEnabled": true,
-                "Root": "logs",
-                "WriterBufferSizeKB": 16
-              }
-            ],
-            "RetentionCheckIntervalHours": 6,
-            "RetentionCheckJitterMinutes": 30,
-            "ShutdownDrainTimeoutSeconds": 10,
-            "ShutdownFinalSync": true
-          }
-        },
-        {
-          "path": "config.Memory",
-          "kind": "missing-in-rust",
-          "official": {
-            "DefaultMaxEntries": 256,
-            "Enabled": true,
-            "MaxFieldsBytes": 16384,
-            "MaxLineBytes": 32768,
-            "MaxMessageBytes": 8192
-          }
-        },
-        {
-          "path": "config.Query",
-          "kind": "missing-in-rust",
-          "official": {
-            "DefaultRecentLimit": 100,
-            "IncludeArchiveInQuery": true,
-            "KeywordMaxLength": 128,
-            "MaxQueryLimit": 1000,
-            "MaxScanFiles": 200
-          }
-        },
-        {
-          "path": "config.Remote",
-          "kind": "missing-in-rust",
-          "official": {
-            "Enabled": false,
-            "Endpoint": "",
-            "QueryEnabled": false,
-            "Type": "loki"
-          }
-        },
-        {
-          "path": "config.TimeZone",
-          "kind": "missing-in-rust",
-          "official": "local"
-        },
-        {
-          "path": "config.compression",
-          "kind": "missing-in-official",
-          "rust": "none"
-        },
-        {
-          "path": "config.defaultLocation",
-          "kind": "missing-in-official",
-          "rust": ""
-        },
-        {
-          "path": "config.enabled",
-          "kind": "missing-in-official",
-          "rust": true
-        },
-        {
-          "path": "config.includeDataInBackup",
-          "kind": "missing-in-official",
-          "rust": true
-        },
-        {
-          "path": "config.retentionDays",
-          "kind": "missing-in-official",
-          "rust": 7
-        },
-        {
-          "path": "locationQuerySupported",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 14
-    },
-    {
-      "module": "logscenter",
-      "path": "/api/logscenter/stats",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 2,
-        "arrayLengthDiffs": 1
-      },
-      "diffs": [
-        {
-          "path": "stats.locations",
-          "kind": "array-length",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "stats.memoryRecords",
-          "kind": "value",
-          "official": 42,
-          "rust": 2
-        },
-        {
-          "path": "stats.streamsTotal",
-          "kind": "value",
-          "official": 20,
-          "rust": 0
-        }
-      ],
-      "diffCount": 3
-    },
-    {
-      "module": "logscenter",
-      "path": "/api/logscenter/storage",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 6,
-        "extraKeys": 3,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
-      },
-      "diffs": [
-        {
-          "path": "associations",
-          "kind": "missing-in-rust",
-          "official": {}
-        },
-        {
-          "path": "items",
-          "kind": "array-length",
-          "official": 20,
-          "rust": 0
-        },
-        {
-          "path": "jobs",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "locationQuerySupported",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "locations",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "operations",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 25
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 20
-        },
-        {
-          "path": "updatedAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 10
-    },
-    {
-      "module": "logscenter",
-      "path": "/api/logscenter/locations",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
-        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "defaultLocation",
-          "kind": "value",
-          "official": "default",
-          "rust": ""
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "CleanupTargetSizeMB": 450,
-              "DefaultRetentionDays": 30,
-              "DropPolicy": "drop_oldest",
-              "Enabled": false,
-              "ExactTotalEnabled": true,
-              "ExactTotalMaxFiles": 200,
-              "FlushBytesKB": 64,
-              "FlushIntervalSeconds": 1,
-              "IdleCloseAfterSeconds": 60,
-              "Key": "default",
-              "MaxFileSizeMB": 10,
-              "MaxOpenWriters": 64,
-              "MaxQueueBytesMB": 32,
-              "MaxQueueBytesPerStreamMB": 8,
-              "MaxQueueRecords": 1000,
-              "MaxQueueRecordsPerStream": 1000,
-              "MaxRecordsPerFile": 100000,
-              "MaxTotalSizeMB": 512,
-              "MinFreeSpaceMB": 256,
-              "Name": "Default",
-              "QueryEnabled": true,
-              "Root": "logs",
-              "WriterBufferSizeKB": 16
-            }
-          ]
-        },
-        {
-          "path": "locations",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "pathContext",
-          "kind": "missing-in-rust",
-          "official": {
-            "basePath": "<path>",
-            "browsePath": "<path>",
-            "isRelative": true,
-            "resolvedPath": "<path>"
-          }
-        },
-        {
-          "path": "sealedCompressionSupported",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "logscenter",
-      "path": "/api/logscenter/streams",
-      "matched": false,
+      "path": "/api/logscenter/stats",
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 2,
-        "valueDiffs": 2,
-        "arrayLengthDiffs": 1
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "catalog",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "array-length",
-          "official": 20,
-          "rust": 0
-        },
-        {
-          "path": "pageSize",
-          "kind": "value",
-          "official": 20,
-          "rust": 200
-        },
-        {
-          "path": "streams",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "total",
-          "kind": "value",
-          "official": 20,
-          "rust": 0
-        }
-      ],
-      "diffCount": 5
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "logscenter",
+      "path": "/api/logscenter/storage",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "logscenter",
+      "path": "/api/logscenter/locations",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "logscenter",
+      "path": "/api/logscenter/streams",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "nativepasskey",
