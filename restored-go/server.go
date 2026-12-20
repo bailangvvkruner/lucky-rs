@@ -24,29 +24,30 @@ import (
 )
 
 type Server struct {
-	cfg       *ConfigManager
-	auth      *AuthManager
-	webDir    string
-	logs      *LogBuffer
-	tickets   *ticketStore
-	wol       *wolManager
-	icons     *iconManager
-	ssl       *sslManager
-	webdav    *webdavManager
-	storage   *storageManager
-	ftp       *ftpManager
-	cron      *cronManager
-	pf        *pfManager
-	stun      *stunManager
-	ipdb      *ipdbManager
-	mc        *mcManager
-	luckyid   *luckyIDManager
-	sg        *securityGroupManager
-	lp        *luckypanelManager
-	tpa       *tpaManager
-	rp        *reverseproxyManager
-	httpPort  int
-	httpsPort int
+	cfg         *ConfigManager
+	auth        *AuthManager
+	webDir      string
+	logs        *LogBuffer
+	tickets     *ticketStore
+	wol         *wolManager
+	icons       *iconManager
+	ssl         *sslManager
+	webdav      *webdavManager
+	storage     *storageManager
+	ftp         *ftpManager
+	cron        *cronManager
+	pf          *pfManager
+	stun        *stunManager
+	ipdb        *ipdbManager
+	mc          *mcManager
+	luckyid     *luckyIDManager
+	sg          *securityGroupManager
+	lp          *luckypanelManager
+	tpa         *tpaManager
+	rp          *reverseproxyManager
+	webterminal *webTerminalManager
+	httpPort    int
+	httpsPort   int
 }
 
 func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBuffer, httpPort, httpsPort int) *Server {
@@ -55,7 +56,10 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage.onChange = ftp.storeItemChanged
 	ssl := newSSLManager(cfg.dataDir)
 	rp := newReverseproxyManager(cfg.dataDir, ssl, logs)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	tickets := newTicketStore()
+	wm := newWebTerminalManager(cfg.dataDir)
+	webterminalTickets = tickets
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), webterminal: wm, httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -157,6 +161,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.HasPrefix(path, "/api/webterminal/") && s.webterminal != nil && s.webterminal.handlePublic(w, r, path) {
+		return
+	}
 	if path == "/api/status/ws" {
 		s.handleStatusWS(w, r)
 		return
@@ -431,8 +438,8 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 	case path == "/api/update/task" && r.Method == http.MethodGet:
 		writeJSON(w, 200, map[string]any{"ret": 0, "revision": time.Now().UnixMilli(), "sources": []string{"upload", "url"}, "task": nil})
 		return
-	case path == "/api/webterminal/sessions" && r.Method == http.MethodGet:
-		writeJSON(w, 200, map[string]any{"list": nil, "ret": 0})
+	case path == "/api/webterminal" || strings.HasPrefix(path, "/api/webterminal/"):
+		s.webterminal.handle(w, r, path)
 		return
 	case path == "/api/ipdb/items" && r.Method == http.MethodGet:
 		writeJSON(w, 200, map[string]any{"list": nil, "ret": 0})
