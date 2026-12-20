@@ -514,7 +514,8 @@ func rpIsSubRouteAction(a string) bool {
 	switch a {
 	case "logs", "lastlogs", "corazalogs", "accessdetail", "edit-snapshot", "config", "group",
 		"backend-errors", "cache", "backend-pool", "dynamic-target-port", "group-subrule-order",
-		"httpserver", "disconnect", "subrulegrouporderupdate", "frontRulesDisplayModeChange":
+		"httpserver", "disconnect", "subrulegrouporderupdate", "frontRulesDisplayModeChange",
+		"files", "downloadfolder", "updatefolder":
 		return true
 	}
 	return false
@@ -590,6 +591,9 @@ func (m *reverseproxyManager) handleRuleSubRoute(w http.ResponseWriter, r *http.
 	}
 	subKey := rest[0]
 	action := rest[1]
+	if m.handleG25RuleSubroute(w, r, ruleKey, subKey, rest) {
+		return
+	}
 	switch action {
 	case "logs":
 		m.handleSubLogs(w, r, ruleKey, subKey, false)

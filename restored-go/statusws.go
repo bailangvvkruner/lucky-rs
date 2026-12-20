@@ -189,16 +189,16 @@ func pbMessage(dst []byte, field int, msg []byte) []byte {
 }
 
 type statusSample struct {
-	Time            int64
-	SystemCPU       float32
-	ProcessCPU      float32
-	TotalMem        uint64
-	UsedMem         uint64
-	NetInTransfer   uint64
-	NetOutTransfer  uint64
-	NetInSpeed      uint64
-	NetOutSpeed     uint64
-	ProcessUsedMem  uint64
+	Time           int64
+	SystemCPU      float32
+	ProcessCPU     float32
+	TotalMem       uint64
+	UsedMem        uint64
+	NetInTransfer  uint64
+	NetOutTransfer uint64
+	NetInSpeed     uint64
+	NetOutSpeed    uint64
+	ProcessUsedMem uint64
 }
 
 func encodeStatusHistorySample(s statusSample) []byte {
@@ -231,6 +231,7 @@ type statusSnapshot struct {
 	NetOutSpeed    uint64
 	HandleCount    uint64
 	NumGC          uint64
+	NumForcedGC    uint32
 	HeapInuse      uint64
 	RunTime        string
 	QueryTime      string
@@ -280,13 +281,13 @@ func boolToUint(b bool) uint64 {
 // ---- metrics collection ----
 
 type sysMetricsSampler struct {
-	startTime time.Time
-	lastTotal uint64
-	lastIdle  uint64
-	lastAt    time.Time
-	history   []statusSample
-	lastCPU   float32
-	lastNetIn uint64
+	startTime  time.Time
+	lastTotal  uint64
+	lastIdle   uint64
+	lastAt     time.Time
+	history    []statusSample
+	lastCPU    float32
+	lastNetIn  uint64
 	lastNetOut uint64
 }
 
@@ -453,6 +454,7 @@ func (s *sysMetricsSampler) snapshot() statusSnapshot {
 		NetOutSpeed:    outSpeed,
 		HandleCount:    countOpenFDs(),
 		NumGC:          uint64(ms.NumGC),
+		NumForcedGC:    ms.NumForcedGC,
 		HeapInuse:      ms.HeapInuse,
 		RunTime:        time.Since(s.startTime).Truncate(time.Second).String(),
 		QueryTime:      now.Format("2006-01-02 15:04:05"),

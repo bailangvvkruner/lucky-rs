@@ -130,6 +130,7 @@ type reverseproxyManager struct {
 	dailySamples    []map[string]any
 	webauthSessions []map[string]any
 	discoveryJob    map[string]any
+	g25TipRead      bool
 
 	listeners map[string]*rpListener
 	runtime   *rpRuntime
@@ -913,6 +914,9 @@ func (m *reverseproxyManager) handle(w http.ResponseWriter, r *http.Request, pat
 	segs := strings.Split(rest, "/")
 	if len(segs) == 0 {
 		rpNotFound(w)
+		return
+	}
+	if m.handleG25TopLevel(w, r, segs) {
 		return
 	}
 	switch segs[0] {

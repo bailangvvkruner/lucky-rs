@@ -1179,6 +1179,9 @@ func (m *reverseproxyManager) handleStatisticsRoute(w http.ResponseWriter, r *ht
 		rpNotFound(w)
 		return
 	}
+	if m.handleStatisticsExtension(w, r, segs) {
+		return
+	}
 	sub := segs[1]
 	switch sub {
 	case "summary":

@@ -2312,11 +2312,28 @@ func (m *ipdbManager) handleDownloadTaskSub(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, 200, map[string]any{"code": "task_not_found", "ret": 1})
 		return
 	}
+	id := rest
+	if r.Method == http.MethodGet {
+		m.mu.Lock()
+		var found *ipdbDownloadTask
+		for _, t := range m.downloads {
+			if t.ID == id {
+				found = t
+				break
+			}
+		}
+		m.mu.Unlock()
+		if found == nil {
+			writeJSON(w, 200, map[string]any{"code": "task_not_found", "ret": 1})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ret": 0, "task": found})
+		return
+	}
 	if r.Method != http.MethodDelete {
 		writePlain(w, http.StatusNotFound, "Are you ok？")
 		return
 	}
-	id := rest
 	m.mu.Lock()
 	idx := -1
 	for i, t := range m.downloads {

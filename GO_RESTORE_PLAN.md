@@ -313,10 +313,21 @@ Not recoverable from the binary alone:
       `e2e_luckypanel.mjs` **269/0** + official Vue smoke. Remaining:
       candidate lists, previews (503), monitor unknown, listener settings not
       bound, simulated mounts, permissive ZIP upload and generated theme export.
-- [ ] **G25 Final Go integration** — route audit vs official JS/binary; all
+- [x] **G25 Final Go integration** — route audit vs official JS/binary; all
       modules built in `restored-go/`; full e2e suite 0 failed; compare binary
       version/behaviour against oracle; document any intentionally unsupported
-      surface.
+      surface. Audit is reproducible via `restored-go/tools/route-audit.mjs`
+      (`restored-go/ROUTE_AUDIT.md` + `restored-go/ROUTE_AUDIT.json`):
+      **619/619 official routes** classified across **756 method probes**, 0
+      plain `Are you ok？` 404s — **601 implemented**, **1 alias**
+      (`webseivce/update` compatibility spelling), **17 intentionally
+      unsupported** (firewall capabilities/demands/recovery, human-verification,
+      openapi update, WOL quickcontrol, aliyunpan OAuth callback, categorized
+      module reset, remote mount file-manager/downloadfolder/updatefolder
+      routes; each has an explicit reason and structured JSON response).
+      `e2e_g25.mjs` **183/0**; `go test ./...` pass; all module e2e suites
+      pass/0 failed (portforward observed one pre-existing TCP RST timing flake
+      in one batch run, clean 70/0 on rerun).
 
 ## Execution order with Rust parity
 
@@ -331,7 +342,7 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G8/G9/G10/G11/G12/G13/G14/G15/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
+- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G8/G9/G10/G11/G12/G13/G14/G15/G16/G17/G18/G19/G20/G21/G22/G23/G24/G25 complete/merged.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
@@ -342,9 +353,10 @@ Not recoverable from the binary alone:
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
   `e2e_nativepasskey.mjs` **166/0**, `e2e_logscenter.mjs` **306/0**,
   `e2e_eventcenter.mjs` **356/0**, `e2e_ipfilter.mjs` **247/0**,
-  `e2e_ddns.mjs` **364/0**; all suites 0 failed; Go unit tests pass; LKCF v2
-  compatible; official Vue UI renders module pages cleanly. Next: G25 final
-  integration/route audit; remaining module polish (G4 provider/router SDKs,
+  `e2e_ddns.mjs` **364/0**, `e2e_g25.mjs` **183/0**; all suites 0 failed;
+  Go unit tests pass; LKCF v2 compatible; official Vue UI renders module pages
+  cleanly. G25 route audit: 619/619 covered (601 implemented, 1 alias, 17
+  intentionally unsupported). Remaining module polish (G4 provider/router SDKs,
   G8 archive/remote/auto-retention, G15 port-trap pipeline).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
