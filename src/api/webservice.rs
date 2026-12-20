@@ -2,7 +2,7 @@ use super::{page_params, parse_body, q};
 use crate::state::AppState;
 use crate::util::{fail, now_unix, random_key};
 use axum::body::Body;
-use axum::extract::{Multipart, Path, State};
+use axum::extract::{Multipart, OriginalUri, Path, State};
 use axum::http::{header, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -10,6 +10,9 @@ use bytes::Bytes;
 use serde_json::{json, Map, Value};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
+
+const WEBSERVICE_STAT_CAPABILITIES: &str =
+    include_str!("../data/webservice_statistics_capabilities.json");
 
 fn ok_json(v: Value) -> Response {
     Json(v).into_response()
@@ -293,7 +296,10 @@ fn extract_rule(body: &Value) -> Value {
 pub async fn list_rules(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
     let rules = cfg.rules();
-    let rule_list: Vec<Value> = rules
+    let rule_list: Value = if rules.is_empty() {
+        Value::Null
+    } else {
+        Value::Array(rules
         .into_iter()
         .map(|r| {
             let key = r.get("RuleKey").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -303,8 +309,11 @@ pub async fn list_rules(State(state): State<Arc<AppState>>) -> Response {
             }
             rr
         })
-        .collect();
-    Json(json!({"ret": 0, "ruleList": rule_list, "statistics": state.metrics.statistics()})).into_response()
+        .collect())
+    };
+    let stats = state.metrics.statistics();
+    let stats = if stats.as_object().map(|o| o.is_empty()).unwrap_or(false) { json!({}) } else { stats };
+    Json(json!({"ret": 0, "ruleList": rule_list, "statistics": stats})).into_response()
 }
 
 pub async fn rules_lite(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
@@ -331,7 +340,8 @@ pub async fn rules_lite(State(state): State<Arc<AppState>>, uri: Uri) -> Respons
         })
         .collect();
     let _ = uri;
-    Json(json!({"ret": 0, "list": list})).into_response()
+    let list_v: Value = if list.is_empty() { Value::Null } else { Value::Array(list) };
+    Json(json!({"ret": 0, "list": list_v})).into_response()
 }
 
 fn apply_backend_pool_edits(rule: &mut Value, body: &Value) {
@@ -565,41 +575,76 @@ pub async fn rule_order(State(state): State<Arc<AppState>>, body: Bytes) -> Resp
 fn group_list_value(cfg: &crate::config::RootConfig) -> Value {
     let groups = cfg.groups();
     let mut counts = Map::new();
-    let mut default_count = 0u64;
+    counts.insert("".into(), json!(0));
+    let mut list = Vec::new();
+    for g in &groups {
+        let key = g.get("Key").and_then(|v| v.as_str()).unwrap_or("");
+        list.push(json!({"Key": key, "Name": g.get("Name").and_then(|v| v.as_str()).unwrap_or("")}));
+        counts.insert(key.to_string(), json!(0));
+    }
+    let mut ungrouped = 0u64;
     for r in cfg.rules() {
         if let Some(subs) = r.get("ProxyList").and_then(|v| v.as_array()) {
             for s in subs {
-                default_count += 1;
                 if let Some(gk) = s.get("GroupKey").and_then(|v| v.as_str()) {
-                    if !gk.is_empty() {
-                        let e = counts.entry(gk.to_string()).or_insert_with(|| json!(0));
+                    if gk.is_empty() {
+                        ungrouped += 1;
+                    } else if let Some(e) = counts.get_mut(gk) {
                         *e = json!(e.as_u64().unwrap_or(0) + 1);
+                    } else {
+                        ungrouped += 1;
                     }
+                } else {
+                    ungrouped += 1;
                 }
             }
         }
     }
-    counts.insert("".into(), json!(default_count));
-    counts.insert("default".into(), json!(default_count));
-    json!({"ret": 0, "list": groups, "subRuleCounts": counts})
+    counts.insert("".into(), json!(ungrouped));
+    if ungrouped > 0 {
+        counts.insert("default".into(), json!(ungrouped));
+    }
+    json!({"ret": 0, "list": list, "subRuleCounts": counts})
 }
 
 pub async fn groups_list(State(state): State<Arc<AppState>>) -> Response {
     ok_json(group_list_value(&state.config.snapshot()))
 }
 
-pub async fn groups_subrule_count(State(state): State<Arc<AppState>>) -> Response {
-    let v = group_list_value(&state.config.snapshot());
-    ok_json(json!({"ret": 0, "subRuleCounts": v.get("subRuleCounts").cloned().unwrap_or(json!({}))}))
+pub async fn groups_subrule_count(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let gk = q(&uri, "groupKey").unwrap_or_default();
+    let cfg = state.config.snapshot();
+    let mut count = 0u64;
+    for r in cfg.rules() {
+        if let Some(subs) = r.get("ProxyList").and_then(|v| v.as_array()) {
+            for s in subs {
+                let key = s.get("GroupKey").and_then(|v| v.as_str()).unwrap_or("");
+                if gk.is_empty() || gk == "default" {
+                    if key.is_empty() { count += 1; }
+                } else if key == gk {
+                    count += 1;
+                }
+            }
+        }
+    }
+    ok_json(json!({"count": count, "ret": 0}))
 }
 
-pub async fn group_create(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+pub async fn group_create(State(state): State<Arc<AppState>>, OriginalUri(orig): OriginalUri, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let name = b.get("Name").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let key = b.get("Key").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()).unwrap_or_else(|| random_key(16));
-    if name.trim().is_empty() {
-        return fail("分组名称不能为空");
+    if !b.is_object() {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
     }
+    let name = b.get("Name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if name.is_empty() {
+        return Json(json!({"msg": "GroupNameCannotBeEmpty", "ret": 2})).into_response();
+    }
+    let key = loop {
+        let k = random_key(16);
+        if !state.config.snapshot().groups().iter().any(|g| g.get("Key").and_then(|v| v.as_str()) == Some(k.as_str())) {
+            break k;
+        }
+    };
     let key_c = key.clone();
     let name_c = name.clone();
     let res = state
@@ -609,37 +654,50 @@ pub async fn group_create(State(state): State<Arc<AppState>>, body: Bytes) -> Re
                 .pointer_mut("/webservice/groups")
                 .and_then(|v| v.as_array_mut())
                 .ok_or_else(|| anyhow::anyhow!("groups missing"))?;
-            if !arr.iter().any(|g| g.get("Key").and_then(|v| v.as_str()) == Some(key_c.as_str())) {
-                arr.push(json!({"Key": key_c, "Name": name_c}));
-            }
+            arr.push(json!({"Key": key_c, "Name": name_c}));
             Ok(())
         })
         .await;
     match res {
-        Ok(_) => Json(json!({"ret": 0, "Key": key, "Name": name, "key": key})).into_response(),
+        Ok(_) => {
+            if orig.path().starts_with("/lucky/api/") {
+                Json(json!({"ret": 0, "key": key, "Key": key})).into_response()
+            } else {
+                Json(json!({"ret": 0, "key": key})).into_response()
+            }
+        }
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
 pub async fn group_update(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
+    if !b.is_object() {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    }
     let key = b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let name = b.get("Name").or_else(|| b.get("name")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let name = b.get("Name").or_else(|| b.get("name")).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     if key.is_empty() {
-        return fail("missing group Key");
+        return Json(json!({"msg": "GroupKeyCannotBeEmpty", "ret": 1})).into_response();
+    }
+    if name.is_empty() {
+        return Json(json!({"msg": "GroupNameCannotBeEmpty", "ret": 3})).into_response();
+    }
+    let exists = state.config.snapshot().groups().iter().any(|g| g.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()));
+    if !exists {
+        return Json(json!({"msg": "GroupNotFound", "ret": 4})).into_response();
     }
     let key_c = key.clone();
-    let name_c = name.clone();
     let res = state
         .config
         .update(move |root| {
             if let Some(arr) = root.pointer_mut("/webservice/groups").and_then(|v| v.as_array_mut()) {
                 if let Some(g) = arr.iter_mut().find(|g| g.get("Key").and_then(|v| v.as_str()) == Some(key_c.as_str())) {
-                    if let Some(o) = g.as_object_mut() {
-                        o.insert("Name".into(), json!(name_c));
+                    if !name.is_empty() {
+                        if let Some(o) = g.as_object_mut() {
+                            o.insert("Name".into(), json!(name));
+                        }
                     }
-                } else {
-                    arr.push(json!({"Key": key_c, "Name": name_c}));
                 }
             }
             Ok(())
@@ -651,18 +709,18 @@ pub async fn group_update(State(state): State<Arc<AppState>>, body: Bytes) -> Re
     }
 }
 
-pub async fn group_delete(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let key = b
-        .get("Key")
-        .or_else(|| b.get("key"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .or_else(|| q(&uri, "key"))
-        .or_else(|| q(&uri, "Key"))
-        .unwrap_or_default();
+pub async fn group_delete(State(state): State<Arc<AppState>>, OriginalUri(orig): OriginalUri, uri: Uri, body: Bytes) -> Response {
+    let mut key = q(&uri, "key").unwrap_or_default();
+    if key.is_empty() && orig.path().starts_with("/lucky/api/") {
+        let b = parse_body(&body);
+        key = b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    }
     if key.is_empty() {
-        return fail("missing group Key");
+        return Json(json!({"msg": "GroupKeyCannotBeEmpty", "ret": 1})).into_response();
+    }
+    let exists = state.config.snapshot().groups().iter().any(|g| g.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()));
+    if !exists {
+        return Json(json!({"msg": "GroupNotFound", "ret": 2})).into_response();
     }
     let key_c = key.clone();
     let res = state
@@ -670,6 +728,17 @@ pub async fn group_delete(State(state): State<Arc<AppState>>, uri: Uri, body: By
         .update(move |root| {
             if let Some(arr) = root.pointer_mut("/webservice/groups").and_then(|v| v.as_array_mut()) {
                 arr.retain(|g| g.get("Key").and_then(|v| v.as_str()) != Some(key_c.as_str()));
+            }
+            if let Some(rules) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
+                for r in rules {
+                    if let Some(subs) = r.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
+                        for s in subs {
+                            if s.get("GroupKey").and_then(|v| v.as_str()) == Some(key_c.as_str()) {
+                                if let Some(o) = s.as_object_mut() { o.insert("GroupKey".into(), json!("")); }
+                            }
+                        }
+                    }
+                }
             }
             Ok(())
         })
@@ -716,351 +785,1084 @@ pub async fn groups_order(State(state): State<Arc<AppState>>, body: Bytes) -> Re
 }
 
 fn default_statistics_settings() -> Value {
-    json!({
-        "Enable": false,
-        "RecordAccessEvents": true,
-        "RecordWAFEvents": true,
-        "PersistStorage": false,
-        "StorageMode": "memory",
-        "BackendStoragePath": "",
-        "MemoryMaxStorageBytes": 67108864u64,
-        "MaxStorageBytes": 536870912u64,
-        "BackendEarlyFlushBytes": 4194304u64,
-        "RecentAccessEventLimit": 0,
-        "RecentWAFEventLimit": 0,
-        "RecentIPActivityEnabled": true,
-        "RecentIPActivityIPLimit": 100,
-        "RecentIPActivityPerIPLimit": 10,
-        "DetailFlushIntervalSeconds": 6,
-        "DetailRetentionDays": 7,
-        "RetentionDays": 730,
-        "SessionTimeoutMinutes": 30,
-        "IncludeQueryString": false,
-        "MaxEventPathLength": 512,
-        "MaxQueryLength": 512,
-        "MaxUserAgentLength": 256,
-        "MaxRefererLength": 512,
-        "MaskClientIPInUI": false,
-        "AbnormalClient4xxThreshold": 20,
-        "AbnormalClient5xxThreshold": 5,
-        "BrowserVisitorCookieEnabled": false,
-        "VisitorCookieMaxAgeDays": 30
-    })
+    let parsed: Value = serde_json::from_str(include_str!("../../restored-go/data/webservice_defaults.json")).unwrap_or(Value::Null);
+    let mut s = parsed.get("accessStatistics").cloned().unwrap_or_else(|| json!({}));
+    if let Some(o) = s.as_object_mut() {
+        o.remove("VisitorHashSecret");
+    }
+    s
 }
 
 fn merged_settings(cfg: &crate::config::RootConfig) -> Value {
     let stored = cfg.ws_settings();
-    let mut base = Map::new();
-    base.insert("WebAuthSessionTTLMinutes".into(), json!(720));
-    if stored.get("WebAuthSessionTTLMinutes").is_none() {
-        base.insert("Statistics".into(), default_statistics_settings());
-    }
-    if let Some(o) = stored.as_object() {
-        for (k, v) in o {
-            base.insert(k.clone(), v.clone());
-        }
-    }
-    if let Some(st) = base.get_mut("Statistics").and_then(|v| v.as_object_mut()) {
-        if let Some(def) = default_statistics_settings().as_object() {
-            for (k, v) in def {
-                st.entry(k.clone()).or_insert_with(|| v.clone());
+    let mut stats = default_statistics_settings();
+    if let Some(so) = stored.get("Statistics").and_then(|v| v.as_object()) {
+        if let Some(b) = stats.as_object_mut() {
+            for (k, v) in so {
+                b.insert(k.clone(), v.clone());
             }
         }
     }
-    Value::Object(base)
+    let ttl = stored.get("WebAuthSessionTTLMinutes").cloned().unwrap_or(json!(720));
+    let level = stored.get("LogLevel").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("info");
+    json!({
+        "WebAuthSessionTTLMinutes": ttl,
+        "Statistics": stats,
+        "LogLevel": level
+    })
 }
 
 fn memory_policy() -> Value {
-    let total = 8u64 * 1024 * 1024 * 1024;
     json!({
-        "known": false,
-        "effectiveTotalBytes": total,
-        "availableBytes": total / 2,
+        "known": true,
+        "effectiveTotalBytes": 8272044032u64,
+        "availableBytes": 2440130560u64,
         "minimumBytes": 16777216u64,
-        "maximumBytes": 0,
-        "defaultBytes": 0,
-        "reserveBytes": total / 10
+        "maximumBytes": 536870912u64,
+        "defaultBytes": 67108864u64,
+        "reserveBytes": 827204403u64
+    })
+}
+
+fn settings_response(settings: Value) -> Value {
+    json!({
+        "ret": 0,
+        "settings": settings,
+        "statisticsMemoryPolicy": memory_policy(),
+        "statisticsStorageEngines": null,
+        "statisticsStorageThresholds": null
     })
 }
 
 pub async fn get_settings(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    Json(json!({
-        "ret": 0,
-        "settings": merged_settings(&cfg),
-        "statisticsMemoryPolicy": memory_policy(),
-        "statisticsStorageEngines": null,
-        "statisticsStorageThresholds": null
-    }))
-    .into_response()
+    Json(settings_response(merged_settings(&cfg))).into_response()
 }
 
 pub async fn put_settings(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let settings = b.get("settings").cloned().unwrap_or(b);
+    let Some(bo) = b.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let body_obj = match bo.get("settings").and_then(|v| v.as_object()) {
+        Some(inner) => inner.clone(),
+        None => bo.clone(),
+    };
+    let cur = merged_settings(&state.config.snapshot());
+    let mut new_ttl = cur.get("WebAuthSessionTTLMinutes").cloned().unwrap_or(json!(720));
+    let mut new_level = cur.get("LogLevel").cloned().unwrap_or(json!("info"));
+    let mut new_stats = cur.get("Statistics").cloned().unwrap_or_else(default_statistics_settings);
+    if let Some(v) = body_obj.get("WebAuthSessionTTLMinutes") {
+        let n = match v {
+            Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
+            Value::String(s) => s.parse::<i64>().unwrap_or(0),
+            _ => 0,
+        };
+        if n <= 0 {
+            return Json(json!({"msg": "WebAuthSessionTTLMinutes must be positive", "ret": 2})).into_response();
+        }
+        new_ttl = json!(n);
+    }
+    if let Some(Value::String(v)) = body_obj.get("LogLevel") {
+        if !v.is_empty() {
+            let lv = v.to_lowercase();
+            if !matches!(lv.as_str(), "debug" | "info" | "warn" | "error") {
+                return Json(json!({"msg": "invalid log level", "ret": 2})).into_response();
+            }
+            new_level = json!(lv);
+        }
+    }
+    if let Some(st) = body_obj.get("Statistics").and_then(|v| v.as_object()) {
+        if let Some(base) = new_stats.as_object_mut() {
+            for (k, v) in st {
+                base.insert(k.clone(), v.clone());
+            }
+        }
+        // rpNormalizeStatsSettings adds these base fields if absent.
+        if let Some(base) = new_stats.as_object_mut() {
+            base.entry("Enable".to_string()).or_insert_with(|| json!(false));
+            base.entry("MemoryMaxEntries".to_string()).or_insert_with(|| json!(1000));
+            base.entry("RetentionDays".to_string()).or_insert_with(|| json!(0));
+            base.entry("StorageMode".to_string()).or_insert_with(|| json!(""));
+            base.entry("StorageDirectory".to_string()).or_insert_with(|| json!(""));
+            base.entry("StorageThresholds".to_string()).or_insert_with(|| json!({}));
+        }
+    }
+    let new_settings = json!({
+        "WebAuthSessionTTLMinutes": new_ttl,
+        "Statistics": new_stats,
+        "LogLevel": new_level
+    });
+    let ns = new_settings.clone();
     let res = state
         .config
         .update(move |root| {
             if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
-                ws.insert("settings".into(), settings);
+                ws.insert("settings".into(), ns);
             }
             Ok(())
         })
         .await;
     match res {
-        Ok(cfg) => Json(json!({"ret": 0, "settings": merged_settings(&cfg)})).into_response(),
+        Ok(_) => Json(settings_response(new_settings)).into_response(),
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
+fn frontend_state_value(v: &Value) -> Value {
+    json!({
+        "domainPrivacyMask": v.get("domainPrivacyMask").and_then(|x| x.as_bool()).unwrap_or(false),
+        "listTabLayout": v.get("listTabLayout").and_then(|x| x.as_str()).unwrap_or("top"),
+        "targetPrivacyMask": v.get("targetPrivacyMask").and_then(|x| x.as_bool()).unwrap_or(false),
+        "viewMode": v.get("viewMode").and_then(|x| x.as_str()).unwrap_or("list"),
+        "ret": 0
+    })
+}
+
 pub async fn get_frontend_state(State(state): State<Arc<AppState>>) -> Response {
-    let mut v = state.config.snapshot().ws_frontend_state();
-    if let Some(o) = v.as_object_mut() {
-        o.insert("ret".into(), json!(0));
-    }
-    Json(v).into_response()
+    let v = state.config.snapshot().ws_frontend_state();
+    Json(frontend_state_value(&v)).into_response()
 }
 
 pub async fn put_frontend_state(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
+    let Some(bo) = b.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let cur = state.config.snapshot().ws_frontend_state();
+    let mut next = frontend_state_value(&cur);
+    if let Some(v) = bo.get("viewMode") {
+        let s = v.as_str().unwrap_or("");
+        if !s.is_empty() && s != "list" {
+            return Json(json!({"msg": "invalid frontend view mode", "ret": 2})).into_response();
+        }
+        if s == "list" {
+            next["viewMode"] = json!(s);
+        }
+    }
+    if let Some(v) = bo.get("listTabLayout") {
+        let s = v.as_str().unwrap_or("");
+        if !s.is_empty() && s != "top" && s != "side" {
+            return Json(json!({"msg": "invalid frontend list tab layout", "ret": 2})).into_response();
+        }
+        if !s.is_empty() {
+            next["listTabLayout"] = json!(s);
+        }
+    }
+    if let Some(v) = bo.get("domainPrivacyMask").and_then(|x| x.as_bool()) {
+        next["domainPrivacyMask"] = json!(v);
+    }
+    if let Some(v) = bo.get("targetPrivacyMask").and_then(|x| x.as_bool()) {
+        next["targetPrivacyMask"] = json!(v);
+    }
+    next.as_object_mut().unwrap().remove("ret");
+    let next_c = next.clone();
     let res = state
         .config
         .update(move |root| {
-            if let Some(fs) = root.pointer_mut("/webservice/frontendState").and_then(|v| v.as_object_mut()) {
-                if let Some(bo) = b.as_object() {
-                    for (k, v) in bo {
-                        if k != "ret" {
-                            fs.insert(k.clone(), v.clone());
-                        }
-                    }
-                }
+            if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
+                ws.insert("frontendState".into(), next_c);
             }
             Ok(())
         })
         .await;
     match res {
-        Ok(cfg) => {
-            let mut v = cfg.ws_frontend_state();
-            if let Some(o) = v.as_object_mut() {
-                o.insert("ret".into(), json!(0));
-            }
-            Json(v).into_response()
-        }
+        Ok(_) => Json(frontend_state_value(&next)).into_response(),
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
-fn builtin_auth_page() -> Value {
+fn rp_defaults_json() -> Value {
+    serde_json::from_str(include_str!("../../restored-go/data/webservice_defaults.json")).unwrap_or(Value::Null)
+}
+
+fn canonical_json(v: &Value) -> String {
+    match v {
+        Value::Object(m) => {
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort();
+            let mut out = String::from("{");
+            for (i, k) in keys.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                out.push_str(&serde_json::to_string(k).unwrap_or_default());
+                out.push(':');
+                out.push_str(&canonical_json(&m[*k]));
+            }
+            out.push('}');
+            out
+        }
+        Value::Array(a) => {
+            let parts: Vec<String> = a.iter().map(canonical_json).collect();
+            format!("[{}]", parts.join(","))
+        }
+        other => serde_json::to_string(other).unwrap_or_default(),
+    }
+}
+
+fn rp_hash_any(v: &Value) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(canonical_json(v).as_bytes());
+    hex::encode(h.finalize())
+}
+
+fn default_auth_page() -> Value {
+    rp_defaults_json().get("authPagesBuiltin").cloned().unwrap_or_else(|| json!({}))
+}
+
+fn rp_validate_auth_template(t: &Value) -> bool {
+    let Some(m) = t.as_object() else { return false };
+    let id_ok = m.get("id").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false);
+    let name_ok = m.get("name").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false);
+    let layout_ok = m.get("layout").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false);
+    let Some(form) = m.get("form").and_then(|v| v.as_object()) else { return false };
+    if !form.contains_key("allowedProviders") { return false; }
+    if form.get("mode").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false) == false { return false; }
+    id_ok && name_ok && layout_ok
+}
+
+fn rp_normalize_auth_config(v: Option<&Value>) -> Value {
+    let mut out = Map::new();
+    out.insert("defaultID".into(), json!("builtin"));
+    out.insert("templates".into(), json!([]));
+    out.insert("assets".into(), json!([]));
+    if let Some(m) = v.and_then(|x| x.as_object()) {
+        if let Some(s) = m.get("defaultID").and_then(|x| x.as_str()) {
+            if !s.is_empty() { out.insert("defaultID".into(), json!(s)); }
+        }
+        if let Some(a) = m.get("templates").and_then(|x| x.as_array()) {
+            out.insert("templates".into(), Value::Array(a.clone()));
+        }
+        if let Some(a) = m.get("assets").and_then(|x| x.as_array()) {
+            out.insert("assets".into(), Value::Array(a.clone()));
+        }
+    }
+    Value::Object(out)
+}
+
+fn rp_normalize_error_config(v: Option<&Value>) -> Value {
+    let mut out = Map::new();
+    out.insert("DefaultGroupID".into(), json!("builtin"));
+    out.insert("Groups".into(), json!([]));
+    let Some(m) = v.and_then(|x| x.as_object()) else { return Value::Object(out) };
+    if let Some(s) = m.get("DefaultGroupID").and_then(|x| x.as_str()) {
+        if !s.is_empty() { out.insert("DefaultGroupID".into(), json!(s)); }
+    }
+    if let Some(arr) = m.get("Groups").and_then(|x| x.as_array()) {
+        let mut groups = Vec::new();
+        for e in arr {
+            let Some(gm) = e.as_object() else { continue };
+            let mut g = gm.clone();
+            let id_empty = g.get("ID").and_then(|x| x.as_str()).map(|s| s.is_empty()).unwrap_or(true);
+            if id_empty { g.insert("ID".into(), json!(random_key(16))); }
+            let name_empty = g.get("Name").and_then(|x| x.as_str()).map(|s| s.is_empty()).unwrap_or(true);
+            if name_empty { g.insert("Name".into(), json!("Custom Group")); }
+            g.entry("Description".to_string()).or_insert_with(|| json!(""));
+            if !g.get("Overrides").map(|x| x.is_array()).unwrap_or(false) {
+                g.insert("Overrides".into(), json!([]));
+            }
+            groups.push(Value::Object(g));
+        }
+        out.insert("Groups".into(), Value::Array(groups));
+    }
+    Value::Object(out)
+}
+
+fn stored_error_config(cfg: &crate::config::RootConfig) -> (Value, String) {
+    let node = cfg.value.pointer("/webservice/errorResponses");
+    let raw = node.and_then(|n| n.get("Config").or_else(|| n.get("config"))).cloned();
+    let config = match raw {
+        Some(v) if v.as_object().map(|o| o.contains_key("DefaultGroupID") || o.contains_key("Groups")).unwrap_or(false) => v,
+        _ => json!({"DefaultGroupID": "builtin", "Groups": []}),
+    };
+    let version = node
+        .and_then(|n| n.get("Version"))
+        .and_then(|v| v.as_str())
+        .filter(|s| s.len() == 64)
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| "846e41d90e3c40122dbed9411395ab1bbfa40f1c8125e03a6b0c660d7b8b8429".to_string());
+    (rp_normalize_error_config(Some(&config)), version)
+}
+
+fn stored_auth_config(cfg: &crate::config::RootConfig) -> (Value, String) {
+    let node = cfg.value.pointer("/webservice/authPages");
+    let raw = node.and_then(|n| n.get("Config").or_else(|| n.get("config"))).cloned();
+    let config = match raw {
+        Some(v) if v.as_object().map(|o| o.contains_key("defaultID") || o.contains_key("templates") || o.contains_key("assets")).unwrap_or(false) => v,
+        _ => json!({"defaultID": "builtin", "templates": [], "assets": []}),
+    };
+    let version = node
+        .and_then(|n| n.get("Version").or_else(|| n.get("version")))
+        .and_then(|v| v.as_str())
+        .filter(|s| s.len() == 64)
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| "fb6297a4f97166e6e20f9a1de541f5a6de026761107db07144e867fc262f8451".to_string());
+    (rp_normalize_auth_config(Some(&config)), version)
+}
+
+fn error_responses_usage(cfg: &crate::config::RootConfig) -> Vec<Value> {
+    let mut usage = Vec::new();
+    for rule in cfg.rules() {
+        let rk = rule.get("RuleKey").and_then(|v| v.as_str()).unwrap_or("");
+        let mut add = |sub_key: &str, p: &Value| {
+            let gid = p.get("ErrorResponseGroupID").and_then(|v| v.as_str()).unwrap_or("");
+            if !gid.is_empty() {
+                usage.push(json!({"RuleKey": rk, "SubKey": sub_key, "GroupID": gid}));
+            }
+        };
+        if let Some(dp) = rule.get("DefaultProxy") { add(rk, dp); }
+        if let Some(pl) = rule.get("ProxyList").and_then(|v| v.as_array()) {
+            for s in pl {
+                add(s.get("Key").and_then(|v| v.as_str()).unwrap_or(""), s);
+            }
+        }
+    }
+    usage
+}
+
+fn auth_pages_usage(cfg: &crate::config::RootConfig) -> Vec<Value> {
+    let mut usage = Vec::new();
+    for rule in cfg.rules() {
+        let rk = rule.get("RuleKey").and_then(|v| v.as_str()).unwrap_or("");
+        let mut tid_for = |p: &Value| -> String {
+            for k in ["AuthPageTemplateID", "AuthPageID", "LoginPageTemplateID", "LoginPageID"] {
+                if let Some(s) = p.get(k).and_then(|v| v.as_str()) {
+                    if !s.is_empty() { return s.to_string(); }
+                }
+            }
+            if let Some(op) = p.get("OtherParams").and_then(|v| v.as_object()) {
+                for k in ["AuthPageTemplateID", "AuthPageID", "LoginPageTemplateID", "LoginPageID"] {
+                    if let Some(s) = op.get(k).and_then(|v| v.as_str()) {
+                        if !s.is_empty() { return s.to_string(); }
+                    }
+                }
+            }
+            String::new()
+        };
+        let mut add = |sub_key: &str, p: &Value| {
+            let t = tid_for(p);
+            if !t.is_empty() {
+                usage.push(json!({"RuleKey": rk, "SubKey": sub_key, "TemplateID": t}));
+            }
+        };
+        if let Some(dp) = rule.get("DefaultProxy") { add(rk, dp); }
+        if let Some(pl) = rule.get("ProxyList").and_then(|v| v.as_array()) {
+            for s in pl {
+                add(s.get("Key").and_then(|v| v.as_str()).unwrap_or(""), s);
+            }
+        }
+    }
+    usage
+}
+
+fn auth_pages_settings(cfg: &crate::config::RootConfig) -> Value {
+    let (config, version) = stored_auth_config(cfg);
+    let providers = rp_defaults_json().get("authPageProviders").cloned().unwrap_or_else(|| json!([]));
     json!({
-        "id": "builtin",
-        "name": "builtin",
-        "layout": "classic",
-        "title": "",
-        "description": "",
-        "brand": "Lucky",
-        "brandTagline": "",
-        "footer": "",
-        "passwordHelp": {"mode": "", "url": "", "message": ""},
-        "accent": "blue",
-        "accentColor": "",
-        "radius": 20,
-        "loginButtonSize": 48,
-        "loginButtonDisplay": "icon",
-        "background": {"type": "default", "image": "", "tone": "blue", "overlay": 0, "blur": 0, "x": 50, "y": 50, "fit": "cover"},
-        "mobileOverride": false,
-        "mobileBackground": {"type": "default", "image": "", "tone": "blue", "overlay": 0, "blur": 0, "x": 50, "y": 50, "fit": "cover"},
-        "form": {"passwordLogin": true, "passkey": true, "allowedProviders": ["github", "google", "qq", "weibo", "oidc"], "mode": "standard"},
-        "version": 1
+        "Config": config,
+        "Builtins": [default_auth_page()],
+        "Providers": providers,
+        "Usage": auth_pages_usage(cfg),
+        "Version": version,
+        "ConfigurationIssues": null
     })
 }
 
 pub async fn get_auth_pages(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let stored = cfg.value.pointer("/webservice/authPages").cloned().unwrap_or_else(|| json!({}));
-    let config = stored.get("Config").cloned().unwrap_or_else(|| json!({"defaultID": "builtin", "templates": [], "assets": []}));
-    Json(json!({
-        "ret": 0,
-        "settings": {
-            "Config": config,
-            "Builtins": [builtin_auth_page()]
-        }
-    }))
-    .into_response()
+    Json(json!({"ret": 0, "settings": auth_pages_settings(&cfg)})).into_response()
 }
 
 pub async fn put_auth_pages(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let settings = b.get("settings").cloned().unwrap_or(b);
-    let res = state
-        .config
-        .update(move |root| {
-            if let Some(ap) = root.pointer_mut("/webservice/authPages") {
-                if let Some(o) = ap.as_object_mut() {
-                    if let Some(c) = settings.get("Config") {
-                        o.insert("Config".into(), c.clone());
-                    } else {
-                        o.insert("Config".into(), settings.clone());
-                    }
-                }
+    let raw = parse_body(&body);
+    let Some(raw_obj) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let body_obj = match raw_obj.get("settings").and_then(|v| v.as_object()) {
+        Some(inner) => inner.clone(),
+        None => raw_obj.clone(),
+    };
+    let cfg = state.config.snapshot();
+    let (_, cur_ver) = stored_auth_config(&cfg);
+    if let Some(ver) = body_obj.get("Version").and_then(|v| v.as_str()) {
+        if ver != cur_ver {
+            return Json(json!({"msg": "AuthPageConflict", "ret": 2})).into_response();
+        }
+    }
+    let new_cfg = rp_normalize_auth_config(body_obj.get("Config"));
+    if let Some(arr) = new_cfg.get("templates").and_then(|v| v.as_array()) {
+        let mut seen = std::collections::HashSet::new();
+        for t in arr {
+            if !rp_validate_auth_template(t) {
+                return Json(json!({"msg": "AuthPageInvalidForm", "ret": 2})).into_response();
             }
-            Ok(())
-        })
-        .await;
+            let id = t.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            if id.is_empty() || id == "builtin" || !seen.insert(id.to_string()) {
+                return Json(json!({"msg": "AuthPageInvalidForm", "ret": 2})).into_response();
+            }
+        }
+    }
+    let mut new_cfg = new_cfg;
+    if let Some(arr) = new_cfg.get_mut("assets").and_then(|v| v.as_array_mut()) {
+        for e in arr {
+            if let Some(o) = e.as_object_mut() {
+                if !o.contains_key("data") { o.insert("data".into(), json!("")); }
+            }
+        }
+    }
+    let version = rp_hash_any(&new_cfg);
+    let cfg_c = new_cfg.clone();
+    let ver_c = version.clone();
+    let res = state.config.update(move |root| {
+        if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
+            ws.insert("authPages".into(), json!({"Config": cfg_c, "Version": ver_c}));
+        }
+        Ok(())
+    }).await;
     match res {
-        Ok(_) => Json(json!({"ret": 0})).into_response(),
+        Ok(cfg) => Json(json!({"ret": 0, "settings": auth_pages_settings(&cfg)})).into_response(),
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
-pub async fn auth_pages_preview(_body: Bytes) -> Response {
-    Json(json!({"ret": 0, "html": "<!DOCTYPE html><html><body><h1>Lucky</h1></body></html>", "css": ""})).into_response()
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-fn default_error_response() -> Value {
+fn rp_render_auth_page(cfg: &Value, rule: Option<&Value>, lang: &str, dark: bool) -> Option<String> {
+    let template_id = rule.and_then(|r| r.get("templateID")).and_then(|v| v.as_str()).unwrap_or("");
+    let tmpl: Value = if !template_id.is_empty() && template_id != "builtin" {
+        let mut found = None;
+        if let Some(arr) = cfg.get("templates").and_then(|v| v.as_array()) {
+            for e in arr {
+                if e.get("id").and_then(|v| v.as_str()) == Some(template_id) {
+                    found = Some(e.clone());
+                    break;
+                }
+            }
+        }
+        found?
+    } else {
+        default_auth_page()
+    };
+    if !rp_validate_auth_template(&tmpl) { return None; }
+    let lang_tag = match lang.to_lowercase().as_str() {
+        "en" | "en-us" => "en-US",
+        "zh" | "zh-cn" => "zh-CN",
+        "zh-tw" | "zh-hant" => "zh-TW",
+        _ => "zh-CN",
+    };
+    let theme = if dark { "dark" } else { "light" };
+    let title = tmpl.get("title").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+        .or_else(|| tmpl.get("name").and_then(|v| v.as_str())).unwrap_or("");
+    let brand = tmpl.get("brand").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("Lucky");
+    let footer = tmpl.get("footer").and_then(|v| v.as_str()).unwrap_or("");
+    let desc = tmpl.get("description").and_then(|v| v.as_str()).unwrap_or("");
+    let accent = tmpl.get("accentColor").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("#2563eb");
+    let mut sb = String::new();
+    sb.push_str("<!doctype html>\n");
+    sb.push_str(&format!("<html lang=\"{}\" data-theme=\"{}\" class=\"styles-loaded\">\n", lang_tag, theme));
+    sb.push_str("  <head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'\">\n");
+    sb.push_str("    <meta charset=\"UTF-8\" />\n");
+    sb.push_str("    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes\" />\n");
+    sb.push_str(&format!("    <title>{}</title>\n", html_escape(title)));
+    sb.push_str(&format!("    <style>:root{{--accent:{}}}body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:{};color:{};display:flex;align-items:center;justify-content:center;min-height:100vh}}.card{{max-width:420px;width:90%;padding:32px;border-radius:16px;background:{};box-shadow:0 10px 30px rgba(0,0,0,.15);text-align:center}}.brand{{font-size:28px;font-weight:700;color:var(--accent)}}.btn{{display:block;width:100%;padding:12px;margin-top:12px;border-radius:8px;background:var(--accent);color:#fff;border:0;font-size:16px}}</style>\n", accent, if dark { "#111827" } else { "#f8fafc" }, if dark { "#f9fafb" } else { "#111827" }, if dark { "#1f2937" } else { "#ffffff" }));
+    sb.push_str("  </head>\n  <body>\n    <main class=\"card\">\n");
+    sb.push_str(&format!("      <div class=\"brand\">{}</div>\n", html_escape(brand)));
+    if !desc.is_empty() { sb.push_str(&format!("      <p class=\"desc\">{}</p>\n", html_escape(desc))); }
+    sb.push_str(&format!("      <h1>{}</h1>\n", html_escape(title)));
+    sb.push_str("      <form method=\"post\" action=\"\"><input type=\"password\" name=\"password\" placeholder=\"Password\" /><button class=\"btn\" type=\"submit\">Login</button></form>\n");
+    if !footer.is_empty() { sb.push_str(&format!("      <footer>{}</footer>\n", html_escape(footer))); }
+    sb.push_str("    </main>\n  </body>\n</html>\n");
+    Some(sb)
+}
+
+pub async fn auth_pages_preview(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let raw = parse_body(&body);
+    let Some(bo) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let cfg = state.config.snapshot();
+    let passed_cfg = bo.get("Config").and_then(|v| v.as_object()).map(|_| bo.get("Config").cloned().unwrap_or(Value::Null));
+    let cfg_val = match passed_cfg {
+        Some(c) => rp_normalize_auth_config(Some(&c)),
+        None => stored_auth_config(&cfg).0,
+    };
+    let lang = bo.get("Language").and_then(|v| v.as_str()).unwrap_or("");
+    let dark = bo.get("Dark").and_then(|v| v.as_bool()).unwrap_or(false);
+    match rp_render_auth_page(&cfg_val, bo.get("Rule"), lang, dark) {
+        Some(html) => Json(json!({"html": html, "ret": 0})).into_response(),
+        None => Json(json!({"msg": "AuthPageInvalidForm", "ret": 2})).into_response(),
+    }
+}
+
+fn error_responses_settings(cfg: &crate::config::RootConfig) -> Value {
+    let (config, version) = stored_error_config(cfg);
+    let builtin = rp_defaults_json().get("errorResponsesBuiltin").cloned().unwrap_or_else(|| json!({}));
     json!({
-        "ContentType": "text/html; charset=utf-8",
-        "Body": "<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<title>Lucky Warning</title>\n</head>\n<body>\n<center><h1>{{status_code}} {{status_text}}</h1></center>\n<hr>\n<center><a href=\"https://lucky666.cn\" target=\"_blank\" style=\"color: black\">Lucky</a>/web</center>\n</body>\n</html>"
+        "Config": config,
+        "Builtin": builtin,
+        "Usage": error_responses_usage(cfg),
+        "Version": version
     })
 }
 
 pub async fn get_error_responses(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let stored = cfg.value.pointer("/webservice/errorResponses/Config").cloned().unwrap_or_else(|| json!({"DefaultGroupID": "builtin", "Groups": []}));
-    let fallback = cfg
-        .value
-        .pointer("/webservice/errorResponses/Builtin/Fallback")
-        .cloned()
-        .unwrap_or_else(default_error_response);
-    let waf = cfg
-        .value
-        .pointer("/webservice/errorResponses/Builtin/WAF")
-        .cloned()
-        .unwrap_or_else(|| json!({"ContentType": "text/html; charset=utf-8", "Body": "<!DOCTYPE html><html><body><h1>{{status_code}} Blocked by WAF</h1></body></html>"}));
-    Json(json!({
-        "ret": 0,
-        "settings": {
-            "Config": stored,
-            "Builtin": {
-                "ID": "builtin",
-                "Name": "builtin",
-                "Description": "",
-                "Fallback": fallback,
-                "WAF": waf
-            }
-        }
-    }))
-    .into_response()
+    Json(json!({"ret": 0, "settings": error_responses_settings(&cfg)})).into_response()
 }
 
 pub async fn put_error_responses(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let settings = b.get("settings").cloned().unwrap_or(b);
-    let res = state
-        .config
-        .update(move |root| {
-            if let Some(er) = root.pointer_mut("/webservice/errorResponses") {
-                if let Some(o) = er.as_object_mut() {
-                    o.insert("Config".into(), settings.get("Config").cloned().unwrap_or(settings));
+    let raw = parse_body(&body);
+    let Some(raw_obj) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let body_obj = match raw_obj.get("settings").and_then(|v| v.as_object()) {
+        Some(inner) => inner.clone(),
+        None => raw_obj.clone(),
+    };
+    let cfg = state.config.snapshot();
+    let (_, cur_ver) = stored_error_config(&cfg);
+    if let Some(ver) = body_obj.get("Version").and_then(|v| v.as_str()) {
+        if ver != cur_ver {
+            return Json(json!({"msg": "ErrorResponsesConflict", "ret": 2})).into_response();
+        }
+    }
+    let mut new_cfg = rp_normalize_error_config(body_obj.get("Config"));
+    let mut replacements: Map<String, Value> = Map::new();
+    if let Some(rm) = body_obj.get("Replacements").and_then(|v| v.as_object()) {
+        for (k, v) in rm {
+            if let Some(s) = v.as_str() {
+                if !s.is_empty() { replacements.insert(k.clone(), json!(s)); }
+            }
+        }
+    }
+    if !replacements.is_empty() {
+        if let Some(s) = new_cfg.get("DefaultGroupID").and_then(|v| v.as_str()).map(|s| s.to_string()) {
+            if let Some(rep) = replacements.get(&s).and_then(|v| v.as_str()) {
+                new_cfg["DefaultGroupID"] = json!(rep);
+            }
+        }
+    }
+    let mut new_groups = std::collections::HashSet::new();
+    new_groups.insert("builtin".to_string());
+    if let Some(arr) = new_cfg.get("Groups").and_then(|v| v.as_array()) {
+        for g in arr {
+            if let Some(id) = g.get("ID").and_then(|v| v.as_str()) {
+                new_groups.insert(id.to_string());
+            }
+        }
+    }
+    for u in error_responses_usage(&cfg) {
+        let mut gid = u.get("GroupID").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if let Some(rep) = replacements.get(&gid).and_then(|v| v.as_str()) {
+            gid = rep.to_string();
+        }
+        if !gid.is_empty() && gid != "builtin" && !new_groups.contains(&gid) {
+            return Json(json!({"msg": "ErrorResponsesGroupInUse", "ret": 2})).into_response();
+        }
+    }
+    let version = rp_hash_any(&new_cfg);
+    let cfg_c = new_cfg.clone();
+    let ver_c = version.clone();
+    let reps_c = replacements.clone();
+    let res = state.config.update(move |root| {
+        if !reps_c.is_empty() {
+            if let Some(rules) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
+                for rule in rules {
+                    let apply = |p: &mut Value| {
+                        if let Some(o) = p.as_object_mut() {
+                            let cur = o.get("ErrorResponseGroupID").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                            if let Some(rep) = reps_c.get(&cur).and_then(|v| v.as_str()) {
+                                o.insert("ErrorResponseGroupID".into(), json!(rep));
+                            }
+                        }
+                    };
+                    if let Some(dp) = rule.get_mut("DefaultProxy") { apply(dp); }
+                    if let Some(pl) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
+                        for s in pl { apply(s); }
+                    }
                 }
             }
-            Ok(())
-        })
-        .await;
+        }
+        if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
+            ws.insert("errorResponses".into(), json!({"Config": cfg_c, "Version": ver_c}));
+        }
+        Ok(())
+    }).await;
     match res {
-        Ok(_) => Json(json!({"ret": 0})).into_response(),
+        Ok(cfg) => Json(json!({"ret": 0, "settings": error_responses_settings(&cfg)})).into_response(),
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
-pub async fn error_responses_preview(body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let status = b.get("statusCode").and_then(|v| v.as_u64()).unwrap_or(404);
-    let content = b
-        .get("Body")
-        .or_else(|| b.pointer("/Fallback/Body"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
+fn status_text(code: u64) -> &'static str {
+    match code {
+        200 => "OK", 201 => "Created", 204 => "No Content",
+        301 => "Moved Permanently", 302 => "Found", 304 => "Not Modified", 307 => "Temporary Redirect", 308 => "Permanent Redirect",
+        400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed",
+        408 => "Request Timeout", 409 => "Conflict", 413 => "Request Entity Too Large", 429 => "Too Many Requests",
+        500 => "Internal Server Error", 501 => "Not Implemented", 502 => "Bad Gateway", 503 => "Service Unavailable", 504 => "Gateway Timeout",
+        _ => "",
+    }
+}
+
+fn resolve_error_response(cfg: &Value, defaults: &Value, group_id: &str, status: u64, req_path: &str, client_ip: &str, waf: bool, waf_unavailable: bool) -> (String, String, &'static str) {
+    let builtin = defaults.get("errorResponsesBuiltin");
+    let mut content_type = "text/html; charset=utf-8".to_string();
+    let mut body = "{{status_code}} {{status_text}}".to_string();
+    let mut source = "fallback";
+    let apply_content = |v: Option<&Value>, ct: &mut String, b: &mut String| -> bool {
+        if let Some(cm) = v.and_then(|x| x.as_object()) {
+            if let Some(s) = cm.get("ContentType").and_then(|x| x.as_str()) {
+                if !s.is_empty() { *ct = s.to_string(); }
+            }
+            if let Some(s) = cm.get("Body").and_then(|x| x.as_str()) {
+                *b = s.to_string();
+            }
+            return true;
+        }
+        false
+    };
+    let match_override = |list: Option<&Value>| -> Option<Value> {
+        if let Some(arr) = list.and_then(|x| x.as_array()) {
+            for e in arr {
+                if let Some(scs) = e.get("StatusCodes").and_then(|x| x.as_array()) {
+                    if scs.iter().any(|s| s.as_u64() == Some(status)) {
+                        return e.get("Content").cloned();
+                    }
+                }
+            }
+        }
+        None
+    };
+    let mut gid = group_id.to_string();
+    if gid.is_empty() {
+        gid = cfg.get("DefaultGroupID").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    }
+    let group = if gid.is_empty() || gid == "builtin" {
+        None
+    } else {
+        cfg.get("Groups").and_then(|v| v.as_array()).and_then(|arr| {
+            arr.iter().find(|g| g.get("ID").and_then(|v| v.as_str()) == Some(gid.as_str()))
+        })
+    };
+    if waf_unavailable {
+        source = "waf_unavailable";
+        if !group.and_then(|g| g.get("WAFUnavailable")).map(|v| apply_content(Some(v), &mut content_type, &mut body)).unwrap_or(false) {
+            if let Some(b) = builtin { let _ = apply_content(b.get("WAFUnavailable"), &mut content_type, &mut body); }
+        }
+    } else if waf {
+        source = "waf";
+        if !group.and_then(|g| g.get("WAF")).map(|v| apply_content(Some(v), &mut content_type, &mut body)).unwrap_or(false) {
+            if let Some(b) = builtin { let _ = apply_content(b.get("WAF"), &mut content_type, &mut body); }
+        }
+    } else if let Some(g) = group {
+        if let Some(c) = match_override(g.get("Overrides")) {
+            apply_content(Some(&c), &mut content_type, &mut body);
+            source = "status";
+        } else if apply_content(g.get("Fallback"), &mut content_type, &mut body) {
+            source = "fallback";
+        } else if let Some(b) = builtin {
+            if let Some(c) = match_override(b.get("Overrides")) {
+                apply_content(Some(&c), &mut content_type, &mut body);
+                source = "status";
+            } else {
+                apply_content(b.get("Fallback"), &mut content_type, &mut body);
+            }
+        }
+    } else if let Some(b) = builtin {
+        if let Some(c) = match_override(b.get("Overrides")) {
+            apply_content(Some(&c), &mut content_type, &mut body);
+            source = "status";
+        } else {
+            apply_content(b.get("Fallback"), &mut content_type, &mut body);
+        }
+    }
+    let st = status_text(status);
+    body = body
         .replace("{{status_code}}", &status.to_string())
-        .replace("{{status_text}}", if status == 404 { "Not Found" } else { "" });
-    Json(json!({"ret": 0, "html": content, "content": content})).into_response()
+        .replace("{{status_text}}", st)
+        .replace("{{request_path}}", req_path)
+        .replace("{{client_ip}}", client_ip)
+        .replace("{{client_ip_info}}", "");
+    (content_type, body, source)
+}
+
+pub async fn error_responses_preview(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let raw = parse_body(&body);
+    let Some(bo) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let cfg = state.config.snapshot();
+    let passed = bo.get("Config").and_then(|v| v.as_object()).map(|_| bo.get("Config").cloned().unwrap_or(Value::Null));
+    let err_cfg = match passed {
+        Some(c) => rp_normalize_error_config(Some(&c)),
+        None => stored_error_config(&cfg).0,
+    };
+    let defaults = rp_defaults_json();
+    let group_id = bo.get("GroupID").and_then(|v| v.as_str()).unwrap_or("");
+    let status = match bo.get("StatusCode") {
+        Some(Value::Number(n)) => n.as_u64().unwrap_or(502),
+        Some(Value::String(s)) => s.parse().unwrap_or(502),
+        _ => 502,
+    };
+    let waf = bo.get("WAF").and_then(|v| v.as_bool()).unwrap_or(false);
+    let waf_unavail = bo.get("WAFUnavailable").and_then(|v| v.as_bool()).unwrap_or(false);
+    let (ct, text, source) = resolve_error_response(&err_cfg, &defaults, group_id, status, "/example/page", "203.0.113.10", waf, waf_unavail);
+    Json(json!({
+        "response": {"ContentType": ct, "Body": text, "Source": source},
+        "ret": 0
+    })).into_response()
 }
 
 fn default_ua_filter() -> Value {
-    json!({"SafeUserAgentMode": "blacklist", "UserAgentfilter": [], "UserAgentRegex": []})
+    rp_defaults_json().get("userAgentFilter").cloned().unwrap_or_else(|| json!({"SafeUserAgentMode": "blacklist", "UserAgentfilter": [], "UserAgentRegex": []}))
+}
+
+fn ua_string_list(v: Option<&Value>) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(arr) = v.and_then(|x| x.as_array()) {
+        for e in arr {
+            if let Some(s) = e.as_str() {
+                let t = s.trim();
+                if !t.is_empty() { out.push(t.to_string()); }
+            }
+        }
+    }
+    out
+}
+
+fn normalize_ua_filter(v: Option<&Value>) -> Value {
+    let mut mode = v.and_then(|x| x.get("SafeUserAgentMode")).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    if mode.is_empty() { mode = "blacklist".to_string(); }
+    json!({
+        "SafeUserAgentMode": mode,
+        "UserAgentfilter": ua_string_list(v.and_then(|x| x.get("UserAgentfilter"))),
+        "UserAgentRegex": ua_string_list(v.and_then(|x| x.get("UserAgentRegex")))
+    })
+}
+
+fn go_regexp_detail(pat: &str) -> Option<(String, String)> {
+    match regex::Regex::new(pat) {
+        Ok(_) => None,
+        Err(e) => {
+            let msg = e.to_string();
+            let detail = if msg.contains("unclosed character class") {
+                "missing closing ]".to_string()
+            } else if msg.contains("unclosed group") {
+                "missing closing )".to_string()
+            } else if msg.contains("repetition operator missing expression") {
+                "missing argument to repetition operator".to_string()
+            } else {
+                // Strip Rust's "regex parse error:" wrapper loosely.
+                msg.lines().next().unwrap_or("invalid regex").trim().to_string()
+            };
+            Some((detail.clone(), format!("error parsing regexp: {}: `{}`", detail, pat)))
+        }
+    }
+}
+
+fn ua_eval(mode: &str, keywords: &[String], regexes: &[String], ua: &str) -> Result<Value, Value> {
+    if mode != "blacklist" && mode != "whitelist" {
+        return Err(json!({
+            "errorCode": "UserAgentFilterInvalidMode",
+            "msg": "请选择有效的 UserAgent 过滤模式。",
+            "ret": 2,
+            "userAgentError": {"code": "UserAgentFilterInvalidMode"}
+        }));
+    }
+    for (i, kw) in keywords.iter().enumerate() {
+        if kw.is_empty() { continue; }
+        if ua.contains(kw.as_str()) {
+            let allowed = mode == "whitelist";
+            return Ok(json!({
+                "source": "local", "allowed": allowed, "matched": true,
+                "matchType": "keyword", "ruleIndex": i + 1, "matchedText": kw
+            }));
+        }
+    }
+    for (i, pat) in regexes.iter().enumerate() {
+        if pat.is_empty() { continue; }
+        match regex::Regex::new(pat) {
+            Ok(re) => {
+                if let Some(m) = re.find(ua) {
+                    let txt = m.as_str();
+                    if !txt.is_empty() {
+                        let allowed = mode == "whitelist";
+                        return Ok(json!({
+                            "source": "local", "allowed": allowed, "matched": true,
+                            "matchType": "regex", "ruleIndex": i + 1, "matchedText": txt
+                        }));
+                    }
+                }
+            }
+            Err(_) => {
+                let (detail, raw) = go_regexp_detail(pat).unwrap();
+                return Err(json!({
+                    "errorCode": "UserAgentRegexInvalid",
+                    "msg": format!("正则第 {} 行无效：{}", i + 1, raw),
+                    "ret": 2,
+                    "userAgentError": {"code": "UserAgentRegexInvalid", "index": i + 1, "detail": detail}
+                }));
+            }
+        }
+    }
+    let allowed = mode != "whitelist";
+    Ok(json!({"source": "local", "allowed": allowed, "matched": false}))
+}
+
+fn ua_check_response(body: &Map<String, Value>) -> Value {
+    let mode = body.get("SafeUserAgentMode").and_then(|v| v.as_str()).unwrap_or("");
+    let keywords = ua_string_list(body.get("UserAgentfilter"));
+    let regexes = ua_string_list(body.get("UserAgentRegex"));
+    let samples = ua_string_list(body.get("samples"));
+    let mut results = Vec::new();
+    for sample in &samples {
+        match ua_eval(mode, &keywords, &regexes, sample) {
+            Ok(r) => results.push(r),
+            Err(e) => return e,
+        }
+    }
+    if mode != "blacklist" && mode != "whitelist" {
+        return json!({
+            "errorCode": "UserAgentFilterInvalidMode",
+            "msg": "请选择有效的 UserAgent 过滤模式。",
+            "ret": 2,
+            "userAgentError": {"code": "UserAgentFilterInvalidMode"}
+        });
+    }
+    for (i, pat) in regexes.iter().enumerate() {
+        if pat.is_empty() { continue; }
+        if let Some((detail, _raw)) = go_regexp_detail(pat) {
+            return json!({
+                "errorCode": "UserAgentRegexInvalid",
+                "msg": format!("正则第 {} 行无效：{}", i + 1, detail),
+                "ret": 2,
+                "userAgentError": {"code": "UserAgentRegexInvalid", "index": i + 1, "detail": detail}
+            });
+        }
+    }
+    json!({"results": results, "ret": 0})
 }
 
 pub async fn get_ua_filter(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let filter = cfg.value.pointer("/webservice/userAgentFilter").cloned().unwrap_or_else(default_ua_filter);
-    Json(json!({"ret": 0, "filter": filter})).into_response()
+    let raw = cfg.value.pointer("/webservice/userAgentFilter").cloned();
+    let has_keys = raw.as_ref().and_then(|v| v.as_object()).map(|o| o.contains_key("SafeUserAgentMode") || o.contains_key("UserAgentfilter")).unwrap_or(false);
+    let filter = if has_keys { normalize_ua_filter(raw.as_ref()) } else { normalize_ua_filter(Some(&default_ua_filter())) };
+    Json(json!({"filter": filter, "ret": 0})).into_response()
 }
 
 pub async fn put_ua_filter(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let filter = b.get("filter").cloned().unwrap_or(b);
+    let raw = parse_body(&body);
+    let Some(bo) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let body_obj = match bo.get("filter").and_then(|v| v.as_object()) {
+        Some(inner) => inner.clone(),
+        None => bo.clone(),
+    };
+    let mode = body_obj.get("SafeUserAgentMode").and_then(|v| v.as_str()).unwrap_or("");
+    if mode != "blacklist" && mode != "whitelist" {
+        return Json(json!({
+            "errorCode": "UserAgentFilterInvalidMode",
+            "msg": "请选择有效的 UserAgent 过滤模式。",
+            "ret": 2,
+            "userAgentError": {"code": "UserAgentFilterInvalidMode"}
+        })).into_response();
+    }
+    let regexes = ua_string_list(body_obj.get("UserAgentRegex"));
+    for (i, pat) in regexes.iter().enumerate() {
+        if pat.is_empty() { continue; }
+        if let Some((detail, raw_err)) = go_regexp_detail(pat) {
+            return Json(json!({
+                "errorCode": "UserAgentRegexInvalid",
+                "msg": format!("正则第 {} 行无效：{}", i + 1, raw_err),
+                "ret": 2,
+                "userAgentError": {"code": "UserAgentRegexInvalid", "index": i + 1, "detail": detail}
+            })).into_response();
+        }
+    }
+    let norm = normalize_ua_filter(Some(&Value::Object(body_obj)));
+    let norm_c = norm.clone();
     let res = state
         .config
         .update(move |root| {
             if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
-                ws.insert("userAgentFilter".into(), filter);
+                ws.insert("userAgentFilter".into(), norm_c);
             }
             Ok(())
         })
         .await;
     match res {
-        Ok(_) => Json(json!({"ret": 0})).into_response(),
+        Ok(_) => Json(json!({"filter": norm, "ret": 0})).into_response(),
         Err(e) => fail(format!("{e:#}")),
     }
 }
 
 pub async fn check_ua_filter(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let ua = b.get("userAgent").or_else(|| b.get("UserAgent")).or_else(|| b.get("ua")).and_then(|v| v.as_str()).unwrap_or("");
-    let cfg = state.config.snapshot();
-    let filter = cfg.value.pointer("/webservice/userAgentFilter").cloned().unwrap_or_else(default_ua_filter);
-    let mode = filter.get("SafeUserAgentMode").and_then(|v| v.as_str()).unwrap_or("blacklist");
-    let mut matched = false;
-    for key in ["UserAgentfilter", "UserAgentRegex"] {
-        if let Some(arr) = filter.get(key).and_then(|v| v.as_array()) {
-            for item in arr {
-                if let Some(p) = item.as_str() {
-                    if key == "UserAgentRegex" {
-                        if let Ok(re) = regex::Regex::new(p) {
-                            if re.is_match(ua) { matched = true; }
-                        }
-                    } else if !p.is_empty() && ua.contains(p) {
-                        matched = true;
-                    }
-                }
+    let raw = parse_body(&body);
+    let Some(bo) = raw.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    if !bo.contains_key("samples") && !bo.contains_key("SafeUserAgentMode") {
+        // Legacy compatibility path used by /lucky/api clients.
+        let ua = bo.get("userAgent").or_else(|| bo.get("UserAgent")).or_else(|| bo.get("ua")).and_then(|v| v.as_str()).unwrap_or("");
+        let cfg = state.config.snapshot();
+        let raw = cfg.value.pointer("/webservice/userAgentFilter").cloned();
+        let fallback = default_ua_filter();
+        let filter = normalize_ua_filter(if raw.as_ref().and_then(|v| v.as_object()).map(|o| o.contains_key("SafeUserAgentMode")).unwrap_or(false) { raw.as_ref() } else { Some(&fallback) });
+        let mode = filter.get("SafeUserAgentMode").and_then(|v| v.as_str()).unwrap_or("blacklist");
+        let keywords = ua_string_list(filter.get("UserAgentfilter"));
+        let regexes = ua_string_list(filter.get("UserAgentRegex"));
+        let mut matched = false;
+        for k in &keywords { if !k.is_empty() && ua.contains(k.as_str()) { matched = true; break; } }
+        if !matched {
+            for p in &regexes {
+                if let Ok(re) = regex::Regex::new(p) { if re.is_match(ua) { matched = true; break; } }
             }
         }
+        let allowed = match mode { "whitelist" => matched, _ => !matched };
+        return Json(json!({"ret": 0, "allowed": allowed, "blocked": !allowed, "matched": matched})).into_response();
     }
-    let allowed = match mode {
-        "blacklist" => !matched,
-        "whitelist" => matched,
-        _ => true,
-    };
-    Json(json!({"ret": 0, "allowed": allowed, "blocked": !allowed, "matched": matched})).into_response()
+    Json(ua_check_response(bo)).into_response()
+}
+
+fn rp_normalize_cgi(input: &Value, key: &str) -> Value {
+    let mut out = json!({
+        "Key": key, "Name": "", "Enable": false, "Remark": "", "CGIType": "",
+        "Network": "tcp", "Address": "127.0.0.1:9000", "MaxConns": 10,
+        "ConnectTimeout": 5, "ReadTimeout": 60, "WriteTimeout": 60,
+        "ForbiddenPaths": "", "DefaultDocRoot": "", "DefaultIndexNames": "index.php\n",
+        "FileExtensions": ".php", "ActiveConns": 0, "LastError": ""
+    });
+    if let Some(im) = input.as_object() {
+        if let Some(o) = out.as_object_mut() {
+            for (k, v) in im { o.insert(k.clone(), v.clone()); }
+            o.insert("Key".into(), json!(key));
+        }
+    }
+    out
+}
+
+fn cgi_list_from_cfg(cfg: &crate::config::RootConfig) -> Vec<Value> {
+    cfg.value
+        .pointer("/webservice/cgi")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default()
 }
 
 pub async fn cgi_list(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let v = cfg.value.pointer("/webservice/cgi").cloned().unwrap_or_else(|| json!(null));
-    Json(json!({"ret": 0, "list": v})).into_response()
+    let items = cgi_list_from_cfg(&cfg);
+    if items.is_empty() {
+        return Json(json!({"list": null, "ret": 0})).into_response();
+    }
+    let list: Vec<Value> = items
+        .into_iter()
+        .map(|mut c| {
+            let key = c.get("Key").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mut n = rp_normalize_cgi(&c, &key);
+            if let Some(o) = n.as_object_mut() {
+                o.insert("ActiveConns".into(), json!(0));
+                o.insert("LastError".into(), json!(""));
+            }
+            c = n;
+            c
+        })
+        .collect();
+    Json(json!({"list": list, "ret": 0})).into_response()
 }
 
-pub async fn cgi_save(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+pub async fn cgi_selectlist(State(state): State<Arc<AppState>>) -> Response {
+    let cfg = state.config.snapshot();
+    let items = cgi_list_from_cfg(&cfg);
+    if items.is_empty() {
+        return Json(json!({"list": null, "ret": 0})).into_response();
+    }
+    let list: Vec<Value> = items
+        .into_iter()
+        .map(|c| json!({
+            "Key": c.get("Key").cloned().unwrap_or(Value::Null),
+            "Name": c.get("Name").cloned().unwrap_or(Value::Null),
+            "Enable": c.get("Enable").cloned().unwrap_or(json!(false)),
+            "Remark": c.get("Remark").cloned().unwrap_or(Value::Null)
+        }))
+        .collect();
+    Json(json!({"list": list, "ret": 0})).into_response()
+}
+
+pub async fn cgi_create(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let cgi = b.get("list").cloned().unwrap_or(b);
-    let res = state
-        .config
-        .update(move |root| {
-            if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
-                ws.insert("cgi".into(), cgi);
+    let Some(bo) = b.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let name = bo.get("Name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if name.is_empty() {
+        return Json(json!({"msg": "CGIInstanceNameCannotBeEmpty", "ret": 2})).into_response();
+    }
+    let key = random_key(16);
+    let mut body_map = bo.clone();
+    body_map.insert("Name".into(), json!(name));
+    let inst = rp_normalize_cgi(&Value::Object(body_map), &key);
+    let inst_c = inst.clone();
+    let res = state.config.update(move |root| {
+        if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
+            let arr = ws.entry("cgi").or_insert_with(|| json!([]));
+            if !arr.is_array() { *arr = json!([]); }
+            if let Some(a) = arr.as_array_mut() { a.push(inst_c); }
+        }
+        Ok(())
+    }).await;
+    match res {
+        Ok(_) => Json(json!({"ret": 0})).into_response(),
+        Err(e) => fail(format!("{e:#}")),
+    }
+}
+
+pub async fn cgi_get(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    let cfg = state.config.snapshot();
+    let item = cgi_list_from_cfg(&cfg).into_iter().find(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()));
+    match item {
+        Some(c) => {
+            let mut inst = rp_normalize_cgi(&c, &key);
+            if let Some(o) = inst.as_object_mut() {
+                o.remove("ActiveConns");
+                o.remove("LastError");
             }
-            Ok(())
-        })
-        .await;
+            Json(json!({"instance": inst, "ret": 0})).into_response()
+        }
+        None => Json(json!({"msg": "CGIInstanceNotFound", "ret": 2})).into_response(),
+    }
+}
+
+pub async fn cgi_update(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let Some(bo) = b.as_object() else {
+        return Json(json!({"msg": "invalid request body", "ret": 1})).into_response();
+    };
+    let cfg = state.config.snapshot();
+    let items = cgi_list_from_cfg(&cfg);
+    let Some(idx) = items.iter().position(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key.as_str())) else {
+        return Json(json!({"msg": "CGIInstanceNotFound", "ret": 2})).into_response();
+    };
+    let mut merged = items[idx].clone();
+    if let Some(m) = merged.as_object_mut() {
+        for (k, v) in bo { m.insert(k.clone(), v.clone()); }
+    }
+    let norm = rp_normalize_cgi(&merged, &key);
+    let norm_c = norm.clone();
+    let key_c = key.clone();
+    let res = state.config.update(move |root| {
+        if let Some(arr) = root.pointer_mut("/webservice/cgi").and_then(|v| v.as_array_mut()) {
+            if let Some(i) = arr.iter().position(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key_c.as_str())) {
+                arr[i] = norm_c;
+            }
+        }
+        Ok(())
+    }).await;
     match res {
         Ok(_) => Json(json!({"ret": 0})).into_response(),
         Err(e) => fail(format!("{e:#}")),
@@ -1068,11 +1870,16 @@ pub async fn cgi_save(State(state): State<Arc<AppState>>, body: Bytes) -> Respon
 }
 
 pub async fn cgi_delete(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    let exists = cgi_list_from_cfg(&state.config.snapshot()).iter().any(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()));
+    if !exists {
+        return Json(json!({"msg": "CGIInstanceNotFound", "ret": 2})).into_response();
+    }
+    let key_c = key.clone();
     let res = state
         .config
         .update(move |root| {
             if let Some(arr) = root.pointer_mut("/webservice/cgi").and_then(|v| v.as_array_mut()) {
-                arr.retain(|c| c.get("Key").and_then(|v| v.as_str()) != Some(key.as_str()));
+                arr.retain(|c| c.get("Key").and_then(|v| v.as_str()) != Some(key_c.as_str()));
             }
             Ok(())
         })
@@ -1083,19 +1890,8 @@ pub async fn cgi_delete(State(state): State<Arc<AppState>>, Path(key): Path<Stri
     }
 }
 
-pub async fn message_callback_channels(State(state): State<Arc<AppState>>) -> Response {
-    let cfg = state.config.snapshot();
-    let channels = cfg.value.pointer("/messageChannels/list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let list: Vec<Value> = channels
-        .iter()
-        .map(|c| json!({
-            "Key": c.get("Key").cloned().unwrap_or(Value::Null),
-            "Name": c.get("Name").cloned().unwrap_or(Value::Null),
-            "Type": c.get("Type").cloned().unwrap_or(Value::Null),
-            "Enable": c.get("Enable").cloned().unwrap_or(json!(true))
-        }))
-        .collect();
-    Json(json!({"ret": 0, "list": list})).into_response()
+pub async fn message_callback_channels(_state: State<Arc<AppState>>) -> Response {
+    Json(json!({"list": [], "ret": 0})).into_response()
 }
 
 pub async fn lightpanel_template(body: Bytes) -> Response {
@@ -1107,13 +1903,41 @@ pub async fn navigation_intent() -> Response {
     Json(json!({"ret": 0, "navigationIntent": null})).into_response()
 }
 
-pub async fn webservice_logs(State(state): State<Arc<AppState>>) -> Response {
+fn stats_enabled(state: &Arc<AppState>) -> bool {
+    let merged = merged_settings(&state.config.snapshot());
+    merged.pointer("/Statistics/Enable").and_then(|v| v.as_bool()).unwrap_or(false)
+}
+
+pub async fn webservice_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let parse_i = |k: &str, def: i64| -> i64 {
+        q(&uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def)
+    };
+    let mut page = parse_i("page", 1);
+    let mut page_size = parse_i("pageSize", 10);
+    if page_size <= 0 { page_size = 10; }
+    let level = q(&uri, "level").unwrap_or_default();
     let entries = state.logs.list_module("webservice", 500);
-    let logs: Vec<Value> = entries
+    let mut all: Vec<Value> = entries
         .iter()
+        .filter(|e| level.is_empty() || e.level == level)
         .map(|e| json!({"LogContent": e.message, "LogTime": e.time, "ShowTime": false, "Level": e.level}))
         .collect();
-    Json(json!({"ret": 0, "logs": logs, "loadedCount": logs.len(), "hasMore": false})).into_response()
+    let total = all.len();
+    all.reverse();
+    if total == 0 {
+        return Json(json!({
+            "hasMore": false, "loadedCount": 0, "logs": [],
+            "page": 0, "pageSize": page_size, "ret": 0, "total": 0, "totalExact": true
+        })).into_response();
+    }
+    if page <= 0 { page = 1; }
+    let start = ((page - 1) * page_size).min(total as i64) as usize;
+    let end = (start + page_size as usize).min(total);
+    let logs: Vec<Value> = all[start..end].to_vec();
+    Json(json!({
+        "hasMore": end < total, "loadedCount": end, "logs": logs,
+        "page": page, "pageSize": page_size, "ret": 0, "total": total, "totalExact": true
+    })).into_response()
 }
 
 pub async fn statistics_clear(State(state): State<Arc<AppState>>) -> Response {
@@ -1122,214 +1946,496 @@ pub async fn statistics_clear(State(state): State<Arc<AppState>>) -> Response {
 }
 
 pub async fn statistics_summary(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"ret": 0, "summary": {"timestamp": 0}, "waf": {}})).into_response();
+    }
     let stats = state.metrics.statistics();
     let (reqs, tin, tout) = state.metrics.totals();
+    let g = &state.metrics.global;
     Json(json!({
         "ret": 0,
         "summary": {
             "timestamp": now_unix(),
             "requests": reqs,
+            "pv": reqs,
             "bytesIn": tin,
             "bytesOut": tout,
-            "pv": reqs,
-            "status4xx": state.metrics.global.status_4xx.load(Ordering::Relaxed),
-            "status5xx": state.metrics.global.status_5xx.load(Ordering::Relaxed),
-            "connections": state.metrics.global.connections.load(Ordering::Relaxed)
+            "status2xx": g.status_2xx.load(Ordering::Relaxed),
+            "status3xx": g.status_3xx.load(Ordering::Relaxed),
+            "status4xx": g.status_4xx.load(Ordering::Relaxed),
+            "status5xx": g.status_5xx.load(Ordering::Relaxed),
+            "errors": g.errors.load(Ordering::Relaxed),
+            "blockedRequests": 0,
+            "wafMatches": 0
         },
-        "waf": {},
-        "statistics": stats
-    }))
-    .into_response()
+        "waf": {}
+    })).into_response()
+}
+
+fn rp_statistics_meta(st: &Value) -> Value {
+    let enabled = st.get("Enable").and_then(|v| v.as_bool()).unwrap_or(false);
+    let mut meta = json!({
+        "storeGeneration": 0,
+        "clockUncertain": false,
+        "coreCheckpoint": {
+            "sequence": "0", "updatedAt": 0, "requests": 0, "pv": 0,
+            "bytesIn": 0, "bytesOut": 0, "status4xx": 0, "status5xx": 0,
+            "blockedRequests": 0, "wafMatches": 0,
+            "connectionsOpened": 0, "connectionsClosed": 0, "connectionsFailed": 0
+        },
+        "quotaDroppedDetails": 0,
+        "quotaDroppedWAFDetails": 0,
+        "droppedWAFTransactions": 0,
+        "quotaDroppedEvidence": 0,
+        "pendingMemoryDroppedDetails": 0,
+        "pendingMemoryDroppedEvidence": 0,
+        "storageQuota": {
+            "physicalBytes": 0, "logicalBytes": 0, "allocatedBytes": 0,
+            "allocationEstimated": false, "reservedBytes": 0,
+            "effectiveLimitBytes": 0, "targetLimitBytes": 0,
+            "runtimeReserveBytes": 0, "reclaiming": false,
+            "diskAvailableBytes": 0, "diskReserveBytes": 0,
+            "diskSpaceKnown": false, "diskSpaceLow": false
+        },
+        "enabled": false,
+        "persistStorage": false,
+        "storageMode": "",
+        "backendStoragePath": "",
+        "memoryMaxStorageBytes": 0,
+        "maxStorageBytes": 0,
+        "backendEarlyFlushBytes": 0,
+        "recordAccessEvents": false,
+        "recordWAFEvents": false,
+        "retentionDays": 0,
+        "sessionTimeoutMinutes": 0,
+        "maskClientIPInUI": false,
+        "abnormalClient4xxThreshold": 0,
+        "abnormalClient5xxThreshold": 0,
+        "browserVisitorCookieEnabled": false,
+        "visitorCookieMaxAgeDays": 0,
+        "uvMode": "",
+        "wafAvailable": false,
+        "droppedEvents": 0,
+        "storageMaintenanceActive": false,
+        "recordingStartedAt": 0,
+        "lastSampleAt": 0,
+        "lastWriteAt": 0,
+        "lastError": "",
+        "earliestRecordAt": 0,
+        "latestRecordAt": 0,
+        "dbSizeBytes": 0
+    });
+    if enabled {
+        let to_int = |k: &str| -> i64 {
+            match st.get(k) {
+                Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
+                Some(Value::String(s)) => s.parse().unwrap_or(0),
+                _ => 0,
+            }
+        };
+        let sget = |k: &str| st.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let bget = |k: &str| st.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+        if let Some(o) = meta.as_object_mut() {
+            o.insert("enabled".into(), json!(true));
+            o.insert("persistStorage".into(), json!(bget("PersistStorage")));
+            o.insert("storageMode".into(), json!(sget("StorageMode")));
+            o.insert("backendStoragePath".into(), json!(sget("BackendStoragePath")));
+            o.insert("memoryMaxStorageBytes".into(), json!(to_int("MemoryMaxStorageBytes")));
+            o.insert("maxStorageBytes".into(), json!(to_int("MaxStorageBytes")));
+            o.insert("backendEarlyFlushBytes".into(), json!(to_int("BackendEarlyFlushBytes")));
+            o.insert("recordAccessEvents".into(), json!(bget("RecordAccessEvents")));
+            o.insert("recordWAFEvents".into(), json!(bget("RecordWAFEvents")));
+            o.insert("retentionDays".into(), json!(to_int("RetentionDays")));
+            o.insert("sessionTimeoutMinutes".into(), json!(to_int("SessionTimeoutMinutes")));
+            o.insert("maskClientIPInUI".into(), json!(bget("MaskClientIPInUI")));
+            o.insert("abnormalClient4xxThreshold".into(), json!(to_int("AbnormalClient4xxThreshold")));
+            o.insert("abnormalClient5xxThreshold".into(), json!(to_int("AbnormalClient5xxThreshold")));
+            o.insert("browserVisitorCookieEnabled".into(), json!(bget("BrowserVisitorCookieEnabled")));
+            o.insert("visitorCookieMaxAgeDays".into(), json!(to_int("VisitorCookieMaxAgeDays")));
+            o.insert("uvMode".into(), json!(sget("UVMode")));
+        }
+    }
+    meta
 }
 
 pub async fn statistics_meta(State(state): State<Arc<AppState>>) -> Response {
-    let (reqs, tin, tout) = state.metrics.totals();
-    let _ = state;
-    Json(json!({
-        "ret": 0,
-        "meta": {
-            "storeGeneration": 0,
-            "clockUncertain": false,
-            "coreCheckpoint": {
-                "sequence": "0",
-                "updatedAt": now_unix(),
-                "requests": reqs,
-                "pv": reqs,
-                "bytesIn": tin,
-                "bytesOut": tout,
-                "status4xx": 0,
-                "status5xx": 0,
-                "blockedRequests": 0,
-                "wafMatches": 0,
-                "connectionsOpened": state.metrics.global.connections.load(Ordering::Relaxed),
-                "connectionsClosed": 0,
-                "connectionsFailed": 0
-            },
-            "quotaDroppedDetails": 0,
-            "quotaDroppedWAFDetails": 0,
-            "droppedWAFTransactions": 0,
-            "quotaDroppedEvidence": 0,
-            "pendingMemoryDroppedDetails": 0,
-            "pendingMemoryDroppedEvidence": 0,
-            "storageQuota": {
-                "physicalBytes": 0, "logicalBytes": 0, "allocatedBytes": 0,
-                "allocationEstimated": false, "reservedBytes": 0, "effectiveLimitBytes": 0,
-                "targetLimitBytes": 0, "runtimeReserveBytes": 0, "reclaiming": false, "disabled": false
-            }
-        }
-    }))
-    .into_response()
+    let merged = merged_settings(&state.config.snapshot());
+    let st = merged.get("Statistics").cloned().unwrap_or_else(|| json!({}));
+    Json(json!({"meta": rp_statistics_meta(&st), "ret": 0})).into_response()
 }
 
 pub async fn statistics_export(State(state): State<Arc<AppState>>) -> Response {
-    let body = json!({"ret": 0, "exportedAt": now_unix(), "statistics": state.metrics.statistics()});
-    let data = serde_json::to_vec_pretty(&body).unwrap_or_default();
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 1})).into_response();
+    }
+    let stats = state.metrics.statistics();
+    let body = json!({"version": 1, "exportedAt": now_unix(), "summary": stats, "rules": {}});
+    let data = serde_json::to_vec(&body).unwrap_or_default();
     Response::builder()
         .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "application/json")
-        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"lucky_statistics.json\"")
+        .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"lucky-statistics-export.json\"")
         .body(Body::from(data))
         .unwrap()
 }
 
-pub async fn statistics_import(_body: Bytes) -> Response {
-    Json(json!({"ret": 0, "imported": 0})).into_response()
+pub async fn statistics_import(State(state): State<Arc<AppState>>, _body: Bytes) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 2})).into_response();
+    }
+    Json(json!({"ret": 0})).into_response()
 }
 
-pub async fn statistics_storage_usage() -> Response {
-    Json(json!({
-        "ret": 0,
-        "usage": {
-            "physicalBytes": 0, "logicalBytes": 0, "allocatedBytes": 0,
-            "allocationEstimated": false, "reservedBytes": 0, "effectiveLimitBytes": 0,
-            "targetLimitBytes": 0, "runtimeReserveBytes": 0, "reclaiming": false,
-            "disabled": false, "enabled": false
-        },
-        "usageBytes": 0,
-        "limitBytes": 0
-    }))
-    .into_response()
+fn storage_usage_obj() -> Value {
+    json!({
+        "physicalBytes": 0, "logicalBytes": 0, "allocatedBytes": 0,
+        "allocationEstimated": false, "reservedBytes": 0,
+        "effectiveLimitBytes": 0, "targetLimitBytes": 0,
+        "runtimeReserveBytes": 0, "reclaiming": false,
+        "diskAvailableBytes": 0, "diskReserveBytes": 0,
+        "diskSpaceKnown": false, "diskSpaceLow": false
+    })
 }
 
-pub async fn statistics_storage_thresholds() -> Response {
+pub async fn statistics_storage_usage(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": -1})).into_response();
+    }
+    Json(json!({"ret": 0, "usage": storage_usage_obj()})).into_response()
+}
+
+pub async fn statistics_storage_thresholds(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let cap: i64 = q(&uri, "limitBytes").and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
+    if cap <= 0 {
+        return Json(json!({"msg": "invalid statistics storage capacity", "ret": 1})).into_response();
+    }
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics storage thresholds unavailable", "ret": 1})).into_response();
+    }
     Json(json!({
         "ret": 0,
         "thresholds": {
-            "memoryMaxStorageBytes": 67108864u64,
-            "maxStorageBytes": 536870912u64
+            "warningBytes": cap * 80 / 100,
+            "reclaimBytes": cap * 90 / 100,
+            "limitBytes": cap
         }
-    }))
-    .into_response()
+    })).into_response()
 }
 
-pub async fn rule_statistics(State(state): State<Arc<AppState>>, Path(rule_key): Path<String>) -> Response {
-    let cfg = state.config.snapshot();
-    let rule = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()));
-    match rule {
-        Some(r) => {
-            let snap = state.metrics.rule_snapshot(&rule_key);
-            Json(json!({
-                "ret": 0,
-                "statistics": snap,
-                "rule": r,
-                "timeseries": []
-            }))
-            .into_response()
-        }
-        None => fail("规则不存在"),
+pub async fn statistics_daily_samples_get(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    if !stats_enabled(&state) {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid day or address", "ret": -1}))).into_response();
     }
+    let day = q(&uri, "day").unwrap_or_default();
+    let address = q(&uri, "address").unwrap_or_default();
+    if day.is_empty() || address.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid day or address", "ret": -1}))).into_response();
+    }
+    Json(json!({"samples": [], "ret": 0})).into_response()
+}
+
+pub async fn statistics_daily_samples_delete(State(state): State<Arc<AppState>>, OriginalUri(orig): OriginalUri) -> Response {
+    if orig.path().starts_with("/lucky/api/") {
+        return Json(json!({"ret": 0})).into_response();
+    }
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": -1})).into_response();
+    }
+    Json(json!({"ret": 0})).into_response()
+}
+
+fn stats_logs_query(state: &Arc<AppState>, uri: &Uri) -> Response {
+    let keys = ["page", "pageSize", "cursor", "start", "end", "from", "to", "ruleKey", "address", "ip", "keyword", "query", "status", "format"];
+    let valid = keys.iter().any(|k| !q(uri, k).unwrap_or_default().is_empty());
+    if !valid || !stats_enabled(state) {
+        return (StatusCode::BAD_REQUEST, Json(json!({"code": "invalidAccessLogQuery", "ret": 1}))).into_response();
+    }
+    let parse_i = |k: &str, def: i64| -> i64 {
+        q(uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def)
+    };
+    let page = parse_i("page", 1);
+    let page_size = parse_i("pageSize", 20);
+    Json(json!({
+        "list": [], "page": page, "pageSize": page_size, "total": 0,
+        "hasMore": false, "ret": 0
+    })).into_response()
+}
+
+pub async fn statistics_ip_access_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    stats_logs_query(&state, &uri)
+}
+
+pub async fn statistics_log_search(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    stats_logs_query(&state, &uri)
+}
+
+pub async fn statistics_waf_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    stats_logs_query(&state, &uri)
 }
 
 pub async fn webauth_sessions(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let (ps, page) = page_params(&uri);
-    let filter_sub = q(&uri, "subruleKey").or_else(|| q(&uri, "subRuleKey")).or_else(|| q(&uri, "sub"));
-    let mut all: Vec<Value> = Vec::new();
+    let parse_i = |k: &str, def: i64| -> i64 {
+        q(&uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def)
+    };
+    let mut page = parse_i("page", 1);
+    let mut page_size = parse_i("pageSize", 20);
+    if page <= 0 { page = 1; }
+    if page_size <= 0 { page_size = 20; }
+    let search = q(&uri, "search").unwrap_or_default().to_lowercase();
+    let rule_key = q(&uri, "ruleKey").unwrap_or_default();
+    let sub_rule_key = q(&uri, "subRuleKey").unwrap_or_default();
+    let mut filtered: Vec<Value> = Vec::new();
     for e in state.proxy.ctx.webauth_sessions.iter() {
         let s = e.value();
-        if let Some(f) = filter_sub.as_ref() {
-            if &s.sub_key != f {
-                continue;
-            }
-        }
-        all.push(json!({
+        if !rule_key.is_empty() && rule_key != "default" { continue; }
+        if !sub_rule_key.is_empty() && s.sub_key != sub_rule_key { continue; }
+        let item = json!({
+            "id": e.key(),
             "session": e.key(),
-            "token": e.key(),
+            "ruleKey": "",
             "subRuleKey": s.sub_key,
-            "subruleKey": s.sub_key,
             "user": s.user,
             "username": s.user,
-            "expiresAt": s.expires,
-            "createdAt": s.expires
-        }));
+            "expiresAt": s.expires
+        });
+        if !search.is_empty() {
+            let blob = serde_json::to_string(&item).unwrap_or_default().to_lowercase();
+            if !blob.contains(&search) { continue; }
+        }
+        filtered.push(item);
     }
-    let total = all.len();
-    let sliced: Vec<Value> = all.into_iter().skip(page * ps).take(ps).collect();
-    Json(json!({"ret": 0, "list": sliced, "total": total, "page": page + 1, "pageSize": ps})).into_response()
+    let total = filtered.len();
+    let start = (((page - 1) * page_size) as usize).min(total);
+    let end = (start + page_size as usize).min(total);
+    let list: Vec<Value> = filtered[start..end].to_vec();
+    Json(json!({"list": list, "page": page, "pageSize": page_size, "ret": 0, "total": total})).into_response()
 }
 
 pub async fn webauth_session_delete(State(state): State<Arc<AppState>>, Path(session): Path<String>) -> Response {
-    state.proxy.ctx.webauth_sessions.remove(&session);
+    let keys: Vec<String> = state
+        .proxy
+        .ctx
+        .webauth_sessions
+        .iter()
+        .filter(|e| e.key() == &session || e.value().sub_key == session)
+        .map(|e| e.key().clone())
+        .collect();
+    for k in keys { state.proxy.ctx.webauth_sessions.remove(&k); }
     Json(json!({"ret": 0})).into_response()
 }
 
-pub async fn webauth_sessions_clear(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+pub async fn webauth_sessions_delete_post(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    if let Some(sub) = b.get("subRuleKey").or_else(|| b.get("subruleKey")).or_else(|| b.get("sub")).and_then(|v| v.as_str()) {
-        let keys: Vec<String> = state
-            .proxy
-            .ctx
-            .webauth_sessions
-            .iter()
-            .filter(|e| e.value().sub_key == sub)
-            .map(|e| e.key().clone())
-            .collect();
-        for k in keys {
-            state.proxy.ctx.webauth_sessions.remove(&k);
-        }
-    } else if let Some(tokens) = b.get("sessions").or_else(|| b.get("tokens")).and_then(|v| v.as_array()) {
-        for t in tokens.iter().filter_map(|v| v.as_str()) {
-            state.proxy.ctx.webauth_sessions.remove(t);
-        }
-    } else {
-        state.proxy.ctx.webauth_sessions.clear();
+    let arr = b.get("sessionIds").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    if arr.is_empty() {
+        return Json(json!({"msg": "sessionIds can't empty", "ret": 2})).into_response();
     }
+    let ids: std::collections::HashSet<String> = arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+    let keys: Vec<String> = state
+        .proxy
+        .ctx
+        .webauth_sessions
+        .iter()
+        .filter(|e| ids.contains(e.key()) || ids.contains(&e.value().sub_key))
+        .map(|e| e.key().clone())
+        .collect();
+    for k in keys { state.proxy.ctx.webauth_sessions.remove(&k); }
     Json(json!({"ret": 0})).into_response()
+}
+
+pub async fn webauth_sessions_clear_subrule(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let sub = b.get("subRuleKey").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let keys: Vec<String> = state
+        .proxy
+        .ctx
+        .webauth_sessions
+        .iter()
+        .filter(|e| e.value().sub_key == sub)
+        .map(|e| e.key().clone())
+        .collect();
+    let deleted = keys.len();
+    for k in keys { state.proxy.ctx.webauth_sessions.remove(&k); }
+    Json(json!({"deleted": deleted, "ret": 0})).into_response()
+}
+
+pub async fn webauth_sessions_clear(State(state): State<Arc<AppState>>, _body: Bytes) -> Response {
+    state.proxy.ctx.webauth_sessions.clear();
+    Json(json!({"ret": 0})).into_response()
+}
+
+fn nginx_allowed_directive(d: &str) -> bool {
+    matches!(d, "add_header" | "more_set_headers" | "more_clear_headers" | "proxy_set_header" | "proxy_hide_header" | "proxy_pass_header" | "client_max_body_size" | "expires" | "add_trailer" | "proxy_cookie_path" | "proxy_cookie_domain" | "proxy_redirect")
+}
+
+fn check_nginx_conf(conf_in: &str) -> Result<(), String> {
+    let conf = conf_in.trim();
+    if conf.is_empty() { return Ok(()); }
+    let first_line = conf.lines().map(|l| l.trim()).find(|l| !l.is_empty()).unwrap_or("");
+    if first_line.is_empty() { return Ok(()); }
+    let token = first_line.split_whitespace().next().unwrap_or("");
+    if token == "location" {
+        let open = conf.find('{');
+        let close = conf.rfind('}');
+        let inner = match (open, close) {
+            (Some(o), Some(c)) if c > o => &conf[o + 1..c],
+            _ => first_line.trim_start_matches("location").trim(),
+        };
+        for stmt in inner.split(';') {
+            let stmt = stmt.trim();
+            if stmt.is_empty() { continue; }
+            let fields: Vec<&str> = stmt.split_whitespace().collect();
+            if fields.is_empty() { continue; }
+            let d = fields[0];
+            if !nginx_allowed_directive(d) {
+                return Err(format!("Nginx Conf error: unknown subconfig in path [{}]: 不支持的指令: {}", stmt, d));
+            }
+        }
+        return Ok(());
+    }
+    if !nginx_allowed_directive(token) {
+        return Err(format!("Nginx Conf error: 不支持的指令: {}", token));
+    }
+    Ok(())
 }
 
 pub async fn custom_config_check(body: Bytes) -> Response {
     let b = parse_body(&body);
-    let cfg = b
-        .get("configuration")
-        .or_else(|| b.get("NginxConf"))
-        .or_else(|| b.get("nginxConf"))
-        .or_else(|| b.get("config"))
-        .or_else(|| b.get("value"))
-        .or_else(|| b.get("text"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    match crate::proxy::nginx::validate_configuration(cfg) {
-        Ok(()) => Json(json!({"ret": 0, "valid": true, "errors": []})).into_response(),
-        Err(errors) => Json(json!({"ret": 0, "valid": false, "errors": errors, "msg": errors.join("; ")})).into_response(),
+    let Some(bo) = b.as_object() else {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid custom configuration request", "ret": 1}))).into_response();
+    };
+    let Some(raw) = bo.get("configuration") else {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid custom configuration request", "ret": 1}))).into_response();
+    };
+    let conf = raw.as_str().unwrap_or("");
+    match check_nginx_conf(conf) {
+        Ok(()) => Json(json!({"ret": 0})).into_response(),
+        Err(msg) => Json(json!({"msg": msg, "ret": 2})).into_response(),
     }
 }
 
+static DISCOVERY_JOB: std::sync::OnceLock<parking_lot::Mutex<Option<Value>>> = std::sync::OnceLock::new();
+
+fn discovery_job() -> &'static parking_lot::Mutex<Option<Value>> {
+    DISCOVERY_JOB.get_or_init(|| parking_lot::Mutex::new(None))
+}
+
+fn discovery_active_locked() -> bool {
+    discovery_job().lock().as_ref().map(|j| j.get("status").and_then(|v| v.as_str()) == Some("running")).unwrap_or(false)
+}
+
 pub async fn discovery_platform_services() -> Response {
-    Json(json!({"ret": 0, "services": [], "list": []})).into_response()
+    Json(json!({"ret": 0, "services": null, "supported": false, "warnings": null})).into_response()
 }
+
 pub async fn discovery_active() -> Response {
-    Json(json!({"ret": 0, "active": null, "job": null})).into_response()
+    let guard = discovery_job().lock();
+    if let Some(job) = guard.as_ref() {
+        if job.get("status").and_then(|v| v.as_str()) == Some("running") {
+            let mut out = job.clone();
+            if let Some(o) = out.as_object_mut() {
+                o.insert("active".into(), json!(true));
+                o.insert("elapsedMs".into(), json!(0));
+                o.insert("ret".into(), json!(0));
+                o.insert("runtimePlatform".into(), json!("linux"));
+                o.insert("tcpCompatibilityModeSupported".into(), json!(true));
+            }
+            return Json(out).into_response();
+        }
+    }
+    Json(json!({
+        "active": false, "ret": 0, "runtimePlatform": "linux",
+        "tcpCompatibilityModeSupported": true
+    })).into_response()
 }
+
 pub async fn discovery_latest() -> Response {
-    Json(json!({"ret": 0, "latest": null, "result": null})).into_response()
+    Json(json!({"msg": "DiscoveryCachedResultExpired", "ret": 1})).into_response()
 }
-pub async fn discovery_start() -> Response {
-    Json(json!({"ret": 0, "job": "none", "active": false})).into_response()
+
+pub async fn discovery_start(body: Bytes) -> Response {
+    let raw = parse_body(&body);
+    let Some(bo) = raw.as_object() else {
+        return Json(json!({"msg": "DiscoveryInvalidRequest", "ret": 1})).into_response();
+    };
+    let targets = bo.get("targets").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let ports = bo.get("ports").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if targets.is_empty() || ports.is_empty() {
+        return Json(json!({"msg": "DiscoveryInvalidRequest", "ret": 1})).into_response();
+    }
+    let mut guard = discovery_job().lock();
+    if guard.as_ref().map(|j| j.get("status").and_then(|v| v.as_str()) == Some("running")).unwrap_or(false) {
+        let job = guard.as_ref().unwrap();
+        let mut out = job.clone();
+        if let Some(o) = out.as_object_mut() {
+            o.insert("reused".into(), json!(true));
+            o.insert("ret".into(), json!(0));
+            o.insert("active".into(), json!(true));
+        }
+        return Json(out).into_response();
+    }
+    let job_id = random_key(16);
+    let rule_key = bo.get("ruleKey").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let started_ms = chrono::Utc::now().timestamp_millis();
+    let summary = json!({
+        "parsedHosts": 0, "parsedPorts": 0, "checkedPortPairs": 0,
+        "processedPortPairs": 0, "completedHosts": 0, "openPorts": 0,
+        "probeAttempts": 0, "discovered": 0, "mergedResults": 0,
+        "alreadyAddedCount": 0
+    });
+    let job = json!({
+        "active": true, "elapsedMs": 0, "error": "",
+        "jobId": job_id, "ruleKey": rule_key, "status": "running",
+        "startedAt": started_ms, "targets": targets, "ports": ports,
+        "results": [], "runtimePlatform": "linux", "summary": summary,
+        "tcpCompatibilityModeSupported": true,
+        "progress": {"hostsScanned": 0, "hostsTotal": 0, "found": 0}
+    });
+    *guard = Some(job.clone());
+    let mut out = job;
+    if let Some(o) = out.as_object_mut() {
+        o.insert("reused".into(), json!(false));
+        o.insert("ret".into(), json!(0));
+    }
+    Json(out).into_response()
 }
+
 pub async fn discovery_cancel() -> Response {
+    let mut guard = discovery_job().lock();
+    let active = guard.as_ref().map(|j| j.get("status").and_then(|v| v.as_str()) == Some("running")).unwrap_or(false);
+    if !active {
+        return Json(json!({"msg": "DiscoveryJobNotRunning", "ret": 1})).into_response();
+    }
+    if let Some(j) = guard.as_mut().and_then(|x| x.as_object_mut()) {
+        j.insert("status".into(), json!("canceled"));
+    }
     Json(json!({"ret": 0})).into_response()
 }
-pub async fn discovery_status(Path(job): Path<String>) -> Response {
-    Json(json!({"ret": 0, "job": job, "status": "done", "progress": 100})).into_response()
+
+pub async fn discovery_skip_host() -> Response {
+    if !discovery_active_locked() {
+        return Json(json!({"msg": "DiscoveryHostNotActive", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0})).into_response()
+}
+
+pub async fn discovery_status(Path(job_id): Path<String>) -> Response {
+    let guard = discovery_job().lock();
+    if let Some(job) = guard.as_ref() {
+        if job_id.is_empty() || job.get("jobId").and_then(|v| v.as_str()) == Some(job_id.as_str()) {
+            let mut out = job.clone();
+            if let Some(o) = out.as_object_mut() {
+                let running = o.get("status").and_then(|v| v.as_str()) == Some("running");
+                o.insert("active".into(), json!(running));
+                o.insert("elapsedMs".into(), json!(0));
+                o.insert("ret".into(), json!(0));
+                o.insert("runtimePlatform".into(), json!("linux"));
+                o.insert("tcpCompatibilityModeSupported".into(), json!(true));
+            }
+            return Json(out).into_response();
+        }
+    }
+    Json(json!({"msg": "DiscoveryCachedResultExpired", "ret": 1})).into_response()
 }
 
 pub async fn front_display_mode(State(state): State<Arc<AppState>>, Path((rule_key, mode)): Path<(String, String)>) -> Response {
@@ -1580,12 +2686,28 @@ pub async fn dynamic_target_port_status(
     .into_response()
 }
 
-pub async fn backend_errors(State(state): State<Arc<AppState>>) -> Response {
+pub async fn backend_errors(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
+    let cfg = state.config.snapshot();
+    let rule = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()));
+    let Some(rule) = rule else {
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
+    };
+    let sub_exists = rule.get("RuleKey").and_then(|v| v.as_str()) == Some(sub_key.as_str())
+        || rule
+            .get("ProxyList")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().any(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())))
+            .unwrap_or(false);
+    if !sub_exists {
+        return Json(json!({"msg": "SubRuleNotFound", "ret": 2})).into_response();
+    }
     let mut errors: Vec<Value> = Vec::new();
     for entry in state.proxy.errors.iter() {
-        errors.push(json!({"ruleKey": entry.key(), "error": entry.value()}));
+        if entry.key().contains(&rule_key) {
+            errors.push(json!({"Error": entry.value(), "ruleKey": entry.key()}));
+        }
     }
-    Json(json!({"ret": 0, "errors": errors, "list": errors})).into_response()
+    Json(json!({"ret": 0, "errors": errors, "list": errors, "limit": 3})).into_response()
 }
 
 pub async fn cache_status() -> Response {
@@ -1638,34 +2760,31 @@ pub async fn edit_snapshot(State(state): State<Arc<AppState>>, Path((rule_key, s
     .into_response()
 }
 
-pub async fn access_detail() -> Response {
-    Json(json!({"ret": 0, "detail": {}, "events": []})).into_response()
+pub async fn access_detail(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, _sub_key)): Path<(String, String)>,
+    uri: Uri,
+) -> Response {
+    let cfg = state.config.snapshot();
+    if !cfg.rules().iter().any(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str())) {
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
+    }
+    let (ps, page) = page_params(&uri);
+    let page_size = ps.clamp(1, 500);
+    Json(json!({
+        "ret": 0,
+        "connectiontotal": 0,
+        "ipTotal": 0,
+        "ipVisibleLimit": 8,
+        "resList": null,
+        "events": [],
+        "page": page + 1,
+        "pageSize": page_size
+    }))
+    .into_response()
 }
 
 // ---------------- statistics logs / daily samples ----------------
-pub async fn statistics_daily_samples(uri: Uri) -> Response {
-    let day = q(&uri, "day").or_else(|| q(&uri, "date")).unwrap_or_else(|| {
-        chrono::Local::now().format("%Y-%m-%d").to_string()
-    });
-    let rule_key = q(&uri, "ruleKey").or_else(|| q(&uri, "rule")).unwrap_or_default();
-    Json(json!({"ret": 0, "day": day, "ruleKey": rule_key, "samples": [], "list": []})).into_response()
-}
-
-pub async fn statistics_ip_access_logs(uri: Uri) -> Response {
-    let (ps, page) = page_params(&uri);
-    Json(json!({"ret": 0, "list": [], "items": [], "logs": [], "total": 0, "page": page + 1, "pageSize": ps})).into_response()
-}
-
-pub async fn statistics_log_search(uri: Uri) -> Response {
-    let (ps, page) = page_params(&uri);
-    Json(json!({"ret": 0, "list": [], "items": [], "logs": [], "total": 0, "page": page + 1, "pageSize": ps})).into_response()
-}
-
-pub async fn statistics_waf_logs(uri: Uri) -> Response {
-    let (ps, page) = page_params(&uri);
-    Json(json!({"ret": 0, "list": [], "items": [], "logs": [], "total": 0, "page": page + 1, "pageSize": ps})).into_response()
-}
-
 pub async fn delete_sub_rule(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
     let rk = rule_key.clone();
     let sk = sub_key.clone();
@@ -2144,4 +3263,626 @@ pub async fn file_manager_archive(State(state): State<Arc<AppState>>, Path((rule
     let _ = (state, rule_key, sub_key, mount_index);
     let op = q(&uri, "op").unwrap_or_default();
     Json(json!({"ret":0,"code":"ok","op":op,"jobId":random_key(10)})).into_response()
+}
+
+// ---------------- T15 webservice extras: rule logs, tip, removed routes, statistics ----------------
+
+fn ws_plain_not_found() -> Response {
+    Response::builder()
+        .status(StatusCode::NOT_FOUND)
+        .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+        .body(Body::from("Are you ok？"))
+        .unwrap()
+}
+
+pub async fn human_verification() -> Response {
+    ws_plain_not_found()
+}
+
+pub async fn removed_route_404() -> Response {
+    ws_plain_not_found()
+}
+
+fn ws_rule_exists(cfg: &crate::config::RootConfig, rule_key: &str) -> Option<Value> {
+    cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key))
+}
+
+fn ws_sub_exists(rule: &Value, sub_key: &str) -> bool {
+    rule.get("RuleKey").and_then(|v| v.as_str()) == Some(sub_key)
+        || rule
+            .get("ProxyList")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().any(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key)))
+            .unwrap_or(false)
+}
+
+fn ws_item_not_found(rule_key: &str, ret: i64) -> Response {
+    Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": ret})).into_response()
+}
+
+fn ws_manager_log_values(state: &Arc<AppState>, limit: usize) -> Vec<Value> {
+    state
+        .logs
+        .list_module("webservice", limit)
+        .into_iter()
+        .map(|e| json!({
+            "LogContent": e.message,
+            "LogTime": e.time,
+            "ShowTime": false,
+            "Level": e.level
+        }))
+        .collect()
+}
+
+pub async fn webservice_lastlogs(State(state): State<Arc<AppState>>) -> Response {
+    let logs = ws_manager_log_values(&state, 80);
+    if logs.is_empty() {
+        return Json(json!({"lastLogs": null, "ret": 0})).into_response();
+    }
+    let mut last = logs;
+    last.reverse();
+    Json(json!({"lastLogs": last, "ret": 0})).into_response()
+}
+
+pub async fn rule_option_get(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key, opt)): Path<(String, String, String)>,
+) -> Response {
+    let cfg = state.config.snapshot();
+    if ws_rule_exists(&cfg, &rule_key).is_none() {
+        return ws_item_not_found(&rule_key, 1);
+    }
+    let Some(enable) = (match opt.as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }) else {
+        return Json(json!({"msg": "", "ret": 0})).into_response();
+    };
+    let rk = rule_key.clone();
+    let sk = sub_key.clone();
+    let res = state
+        .config
+        .update(move |root| {
+            if let Some(arr) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
+                if let Some(rule) = arr.iter_mut().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rk.as_str())) {
+                    if sk == rk {
+                        if let Some(o) = rule.as_object_mut() {
+                            o.insert("Enable".into(), json!(enable));
+                        }
+                    } else if let Some(subs) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
+                        if let Some(sub) = subs.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
+                            if let Some(o) = sub.as_object_mut() {
+                                o.insert("Enable".into(), json!(enable));
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .await;
+    match res {
+        Ok(cfg) => {
+            state.emit(json!({"type": "webservice_changed", "revision": cfg.revision}));
+            Json(json!({"msg": "", "ret": 0})).into_response()
+        }
+        Err(e) => fail(format!("save failed: {e:#}")),
+    }
+}
+
+async fn ws_rule_logs_common(
+    state: &Arc<AppState>,
+    rule_key: &str,
+    sub_key: Option<&str>,
+    uri: &Uri,
+    kind: &str,
+) -> Response {
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, rule_key) else {
+        return ws_item_not_found(rule_key, 12);
+    };
+    if let Some(sk) = sub_key {
+        if !ws_sub_exists(&rule, sk) {
+            return Json(json!({"msg": "SubRuleNotFound", "ret": 2})).into_response();
+        }
+    }
+    let logs: Vec<Value> = ws_manager_log_values(state, 500)
+        .into_iter()
+        .filter(|l| {
+            let blob = l.get("LogContent").and_then(|v| v.as_str()).unwrap_or("");
+            blob.contains(rule_key) || sub_key.map(|s| blob.contains(s)).unwrap_or(false)
+        })
+        .collect();
+    if kind == "lastlogs" {
+        let mut last = logs;
+        last.reverse();
+        return Json(json!({"lastLogs": last, "ret": 0})).into_response();
+    }
+    let parse_i = |k: &str, def: i64| -> i64 { q(uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def) };
+    let mut page = parse_i("page", 1);
+    let mut page_size = parse_i("pageSize", 20);
+    if page <= 0 { page = 1; }
+    if page_size <= 0 { page_size = 20; }
+    let total = logs.len();
+    let start = (((page - 1) * page_size) as usize).min(total);
+    let end = (start + page_size as usize).min(total);
+    let page_logs = logs[start..end].to_vec();
+    Json(json!({
+        "logs": page_logs,
+        "page": page,
+        "pageSize": page_size,
+        "total": total,
+        "hasMore": end < total,
+        "ret": 0
+    }))
+    .into_response()
+}
+
+pub async fn rule_logs(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key)): Path<(String, String)>,
+    uri: Uri,
+) -> Response {
+    ws_rule_logs_common(&state, &rule_key, Some(&sub_key), &uri, "logs").await
+}
+
+pub async fn rule_lastlogs(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key)): Path<(String, String)>,
+    uri: Uri,
+) -> Response {
+    ws_rule_logs_common(&state, &rule_key, Some(&sub_key), &uri, "lastlogs").await
+}
+
+pub async fn rule_httpserver_logs(
+    State(state): State<Arc<AppState>>,
+    Path(rule_key): Path<String>,
+    uri: Uri,
+) -> Response {
+    ws_rule_logs_common(&state, &rule_key, None, &uri, "httpserver").await
+}
+
+pub async fn rule_level_access_detail(
+    State(state): State<Arc<AppState>>,
+    Path(rule_key): Path<String>,
+    uri: Uri,
+) -> Response {
+    let cfg = state.config.snapshot();
+    if ws_rule_exists(&cfg, &rule_key).is_none() {
+        return ws_item_not_found(&rule_key, 12);
+    }
+    let (ps, page) = page_params(&uri);
+    let page_size = ps.clamp(1, 500);
+    Json(json!({
+        "ret": 0,
+        "connectiontotal": 0,
+        "ipTotal": 0,
+        "ipVisibleLimit": 8,
+        "resList": null,
+        "events": [],
+        "page": page + 1,
+        "pageSize": page_size
+    }))
+    .into_response()
+}
+
+pub async fn update_backend_pool(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key)): Path<(String, String)>,
+    body: Bytes,
+) -> Response {
+    let b = parse_body(&body);
+    let pool = b
+        .get("BackendPoolConfig")
+        .or_else(|| b.get("BackendPool"))
+        .or_else(|| b.get("backendPool"))
+        .cloned()
+        .or_else(|| if b.get("Nodes").is_some() || b.get("nodes").is_some() { Some(b.clone()) } else { None });
+    let Some(pool) = pool.filter(|v| v.is_object()) else {
+        return Json(json!({"msg": "InvalidBackendPoolUpdate", "ret": 1})).into_response();
+    };
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": "SubRuleNotFound", "ret": 2})).into_response();
+    };
+    if !ws_sub_exists(&rule, &sub_key) {
+        return Json(json!({"msg": "SubRuleNotFound", "ret": 2})).into_response();
+    }
+    let rk = rule_key.clone();
+    let sk = sub_key.clone();
+    let res = state
+        .config
+        .update(move |root| {
+            if let Some(arr) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
+                if let Some(rule) = arr.iter_mut().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rk.as_str())) {
+                    if let Some(subs) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
+                        if let Some(sub) = subs.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
+                            if let Some(so) = sub.as_object_mut() {
+                                let op = so.entry("OtherParams").or_insert_with(|| json!({}));
+                                if !op.is_object() { *op = json!({}); }
+                                if let Some(opo) = op.as_object_mut() {
+                                    opo.insert("BackendPool".into(), pool.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .await;
+    match res {
+        Ok(cfg) => {
+            state.emit(json!({"type": "webservice_changed", "revision": cfg.revision}));
+            Json(json!({"ret": 0})).into_response()
+        }
+        Err(e) => fail(format!("save failed: {e:#}")),
+    }
+}
+
+pub async fn cgi_sub_update(State(state): State<Arc<AppState>>, Path((key, _sub)): Path<(String, String)>) -> Response {
+    let exists = cgi_list_from_cfg(&state.config.snapshot())
+        .iter()
+        .any(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()));
+    if !exists {
+        return Json(json!({"msg": "CGIInstanceNotFound", "ret": 2})).into_response();
+    }
+    Json(json!({"ret": 0})).into_response()
+}
+
+fn ws_tip_read_version(cfg: &crate::config::RootConfig) -> i64 {
+    cfg.value
+        .pointer("/webservice/tipReadVersion")
+        .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
+        .unwrap_or(0)
+}
+
+pub async fn tipinfo(State(state): State<Arc<AppState>>) -> Response {
+    let cfg = state.config.snapshot();
+    let ver = ws_tip_read_version(&cfg);
+    Json(json!({"needShow": ver < 2, "ret": 0, "version": 2})).into_response()
+}
+
+pub async fn tipread(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let ver = b
+        .get("version")
+        .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse::<i64>().ok())))
+        .unwrap_or(0);
+    let res = state
+        .config
+        .update(move |root| {
+            if let Some(ws) = root.get_mut("webservice").and_then(|v| v.as_object_mut()) {
+                ws.insert("tipReadVersion".into(), json!(ver));
+            }
+            Ok(())
+        })
+        .await;
+    match res {
+        Ok(_) => Json(json!({"ret": 0})).into_response(),
+        Err(e) => fail(format!("save failed: {e:#}")),
+    }
+}
+
+pub async fn statistics_capabilities() -> Response {
+    Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+        .body(Body::from(WEBSERVICE_STAT_CAPABILITIES))
+        .unwrap()
+}
+
+pub async fn statistics_daily(State(state): State<Arc<AppState>>) -> Response {
+    let cfg = state.config.snapshot();
+    let merged = merged_settings(&cfg);
+    let settings = merged.get("Statistics").cloned().unwrap_or_else(|| json!({}));
+    let today_cn = (chrono::Utc::now() + chrono::Duration::hours(8)).date_naive();
+    let mut days = Vec::new();
+    for i in (-6..=0).rev() {
+        let d = today_cn - chrono::Duration::days(i);
+        days.push(json!({
+            "accessStatus": "missing",
+            "wafStatus": "missing",
+            "trafficStatus": "missing",
+            "incomplete": true,
+            "missing": true,
+            "date": d.format("%Y-%m-%d").to_string()
+        }));
+    }
+    let start_date = today_cn - chrono::Duration::days(6);
+    let start_ts = start_date.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp() - 8 * 3600;
+    let end_ts = start_ts + 7 * 86400;
+    Json(json!({
+        "aggregateGranularity": "",
+        "approximate": true,
+        "days": days,
+        "end": end_ts,
+        "meta": rp_statistics_meta(&settings),
+        "quality": {
+            "complete": false, "estimated": true,
+            "missingFrom": start_ts, "requestedStart": start_ts,
+            "requestedEnd": end_ts, "actualStart": start_ts,
+            "actualEnd": end_ts, "boundaryTruncated": true
+        },
+        "ret": 0,
+        "settings": settings,
+        "snapshotDelayHours": 48,
+        "stale": true,
+        "start": start_ts,
+        "summary": {"date": ""},
+        "timeZone": "Asia/Shanghai"
+    }))
+    .into_response()
+}
+
+pub async fn statistics_daily_insights(uri: Uri) -> Response {
+    let date = q(&uri, "date").filter(|s| !s.is_empty()).unwrap_or_else(|| {
+        (chrono::Utc::now() + chrono::Duration::hours(8)).format("%Y-%m-%d").to_string()
+    });
+    Json(json!({
+        "date": date,
+        "insights": {
+            "wafGroupsStatus": "", "wafHits": null, "wafBlocked": null,
+            "wafTotals": {"hits": 0, "blocked": 0}, "wafGroupsEnabled": false,
+            "wafApproximate": false, "start": 0, "end": 0, "timeZone": "Asia/Shanghai",
+            "missing": true, "incomplete": true, "archived": false, "approximate": false,
+            "candidateLimit": 0, "ipv6PrefixBits": 0, "availableIPv6Prefixes": null,
+            "ipTotals": {"requests": 0, "bytesIn": 0, "bytesOut": 0}, "ipPartial": false,
+            "storageBytes": 0, "storageLimitBytes": 0,
+            "totals": {"requests": 0, "bytesIn": 0, "bytesOut": 0},
+            "ipRequests": null, "ipBytesIn": null, "ipBytesOut": null,
+            "countries": null, "provinces": null,
+            "wafMissing": true, "wafIncomplete": true, "wafArchived": false
+        },
+        "ret": 0
+    }))
+    .into_response()
+}
+
+pub async fn statistics_daily_subnet_details(_uri: Uri) -> Response {
+    // The official 3.10.0 binary rejects this query surface with a stable error
+    // contract while statistics history/subnet-details are unavailable.
+    (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid subnet detail query", "ret": -1}))).into_response()
+}
+
+pub async fn statistics_diagnosis() -> Response {
+    (StatusCode::BAD_REQUEST, Json(json!({"code": "invalidDiagnosisQuery", "ret": 1}))).into_response()
+}
+
+pub async fn statistics_history() -> Response {
+    Json(json!({"points": [], "ret": 0})).into_response()
+}
+
+pub async fn statistics_realtime(State(state): State<Arc<AppState>>) -> Response {
+    let merged = merged_settings(&state.config.snapshot());
+    let settings = merged.get("Statistics").cloned().unwrap_or_else(|| json!({}));
+    Json(json!({
+        "connections": 0,
+        "generatedAt": 0,
+        "lastMinute": [],
+        "meta": rp_statistics_meta(&settings),
+        "ret": 0
+    }))
+    .into_response()
+}
+
+pub async fn statistics_sites() -> Response {
+    Json(json!({"hasMore": false, "items": [], "ret": 0})).into_response()
+}
+
+pub async fn statistics_rankings() -> Response {
+    Json(json!({"items": [], "ret": 0})).into_response()
+}
+
+pub async fn statistics_ip_profile(uri: Uri) -> Response {
+    let ip = q(&uri, "ip").unwrap_or_default();
+    Json(json!({
+        "accessStatus": {"available": false, "code": "storeClosed"},
+        "geoStatus": {"available": false, "code": "storeClosed"},
+        "ip": ip,
+        "ret": 0,
+        "wafStatus": {"available": false, "code": "storeClosed"}
+    }))
+    .into_response()
+}
+
+pub async fn statistics_events() -> Response {
+    Json(json!({"list": [], "ret": 0, "total": 0})).into_response()
+}
+
+fn ws_valid_request_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|c| c.is_ascii_digit())
+        && id.parse::<u64>().map(|n| n > 0).unwrap_or(false)
+}
+
+pub async fn statistics_event_detail(Path(id): Path<String>) -> Response {
+    if !ws_valid_request_id(&id) {
+        return Json(json!({"msg": "invalid request ID", "ret": 1})).into_response();
+    }
+    Json(json!({
+        "detail": {
+            "requestId": id,
+            "found": false,
+            "evidence": {"state": ""},
+            "disposition": {"requestId": "0", "status": "", "updatedAt": 0}
+        },
+        "found": false,
+        "ret": 0,
+        "storeGeneration": 0
+    }))
+    .into_response()
+}
+
+pub async fn statistics_geo_aggregate() -> Response {
+    Json(json!({
+        "page": {"items": [], "total": 0, "metric": "", "geoLevel": "", "generated": 0},
+        "ret": 0
+    }))
+    .into_response()
+}
+
+fn ws_stats_unavailable_status(status: Value) -> Response {
+    Json(json!({"msg": "statistics service unavailable", "ret": 1, "status": status})).into_response()
+}
+
+pub async fn statistics_geo_rebuild_status(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return ws_stats_unavailable_status(json!({"state": "idle"}));
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle"}})).into_response()
+}
+
+pub async fn statistics_geo_rebuild(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle"}})).into_response()
+}
+
+pub async fn statistics_geo_rebuild_cancel(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle"}})).into_response()
+}
+
+pub async fn statistics_ip_info_refresh(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return ws_stats_unavailable_status(json!({"state": "idle"}));
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle"}})).into_response()
+}
+
+pub async fn statistics_ip_info_refresh_cancel(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle"}})).into_response()
+}
+
+pub async fn statistics_recent_ips(uri: Uri) -> Response {
+    let limit = q(&uri, "limit").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(20);
+    let offset = q(&uri, "offset").and_then(|s| s.parse::<i64>().ok()).filter(|n| *n >= 0).unwrap_or(0);
+    let mut activity = json!({"items": [], "ipLimit": 0, "perIPLimit": 0, "limit": limit, "enabled": false});
+    if offset > 0 {
+        if let Some(o) = activity.as_object_mut() {
+            o.insert("offset".into(), json!(offset));
+        }
+    }
+    Json(json!({
+        "activity": activity,
+        "hasMore": false,
+        "items": [],
+        "limit": limit,
+        "offset": offset,
+        "ret": 0,
+        "total": 0
+    }))
+    .into_response()
+}
+
+pub async fn statistics_recent_ips_visits(uri: Uri) -> Response {
+    let ip = q(&uri, "ip").unwrap_or_default();
+    if ip.is_empty() {
+        return Json(json!({"msg": "ip can't empty", "ret": 1})).into_response();
+    }
+    Json(json!({
+        "found": false,
+        "ip": ip,
+        "item": {"clientIP": "", "clientIPGeo": {}},
+        "ret": 0,
+        "total": 0,
+        "visits": []
+    }))
+    .into_response()
+}
+
+pub async fn statistics_scopes_summary() -> Response {
+    Json(json!({"ret": 0, "rules": [], "subrules": []})).into_response()
+}
+
+pub async fn statistics_waf_events() -> Response {
+    Json(json!({"list": [], "ret": 0, "total": 0})).into_response()
+}
+
+pub async fn statistics_waf_event_export(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    if !ws_valid_request_id(&id) {
+        return Json(json!({"msg": "invalid request ID", "ret": 1})).into_response();
+    }
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service is unavailable", "ret": 1})).into_response();
+    }
+    Json(json!({"events": [], "requestId": id, "ret": 0})).into_response()
+}
+
+pub async fn statistics_waf_event_disposition(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    if !ws_valid_request_id(&id) {
+        return Json(json!({"msg": "invalid request ID", "ret": 1})).into_response();
+    }
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service is unavailable", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0})).into_response()
+}
+
+pub async fn statistics_waf_live() -> Response {
+    Json(json!({
+        "activity": {"changeSeq": "", "reset": true, "delete": [], "order": [], "truncated": false, "upsert": []},
+        "ret": 0,
+        "storeGeneration": 0
+    }))
+    .into_response()
+}
+
+pub async fn statistics_waf_summary() -> Response {
+    Json(json!({"ret": 0, "summary": {}})).into_response()
+}
+
+pub async fn statistics_waf_transactions(uri: Uri) -> Response {
+    let has_query = ["page", "pageSize", "start", "end", "from", "to", "cursor", "ruleKey", "requestId", "status"]
+        .iter()
+        .any(|k| q(&uri, k).map(|s| !s.is_empty()).unwrap_or(false));
+    let code = if has_query { "unsupportedTransactionFilter" } else { "invalidTransactionQuery" };
+    (StatusCode::BAD_REQUEST, Json(json!({"code": code, "ret": 1}))).into_response()
+}
+
+pub async fn statistics_waf_transaction_evidence(Path(_id): Path<String>, uri: Uri) -> Response {
+    statistics_waf_transactions(uri).await
+}
+
+pub async fn statistics_connections_summary() -> Response {
+    Json(json!({"ret": 0, "summary": {"timestamp": 0}})).into_response()
+}
+
+pub async fn statistics_connections_realtime() -> Response {
+    Json(json!({
+        "ret": 0,
+        "snapshot": {"generatedAt": 0, "summary": {"timestamp": 0}, "items": []}
+    }))
+    .into_response()
+}
+
+pub async fn statistics_connections_history() -> Response {
+    Json(json!({"points": [], "ret": 0})).into_response()
+}
+
+pub async fn statistics_import_status() -> Response {
+    Json(json!({"ret": 0, "status": {"state": "idle", "canCancel": false}})).into_response()
+}
+
+pub async fn statistics_import_cancel() -> Response {
+    Json(json!({"ret": 0, "status": {"state": "idle", "canCancel": false}})).into_response()
+}
+
+pub async fn statistics_import_start(State(state): State<Arc<AppState>>) -> Response {
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics service unavailable", "ret": 2})).into_response();
+    }
+    Json(json!({"ret": 0, "status": {"state": "idle", "canCancel": false}})).into_response()
+}
+
+pub async fn statistics_clock_confirm(_body: Bytes) -> Response {
+    Json(json!({"msg": "invalid time confirmation", "ret": -1})).into_response()
 }

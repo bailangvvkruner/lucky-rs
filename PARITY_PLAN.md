@@ -317,18 +317,36 @@ clean.
   official UI WebTerminal page smoke (CDP).
 
 ### T15. IconLib, LuckyPanel/LightPanel and remaining modules
-- [~] IconLib complete (sources CRUD/enable/delete, local+HTTP HTML/JSON
+- [x] IconLib complete (sources CRUD/enable/delete, local+HTTP HTML/JSON
       browse, icon proxy/content-type/cache, logs pagination, persistence;
       `tests/e2e-iconlib.mjs` **51/0**, parity iconlib **2/2**, official
-      route set incl. `/iconlib/sources/{key}/enable/{enabled}`). Remaining:
-      LuckyPanel config/navigation intent; LightPanel configtemplate; message
-      callback channels; `/api/webservice` extras (discovery, statistics,
-      webauth sessions, CGI, logs, frontend state).
-- [ ] Audit every official route not covered above and classify implemented /
-      intentionally unsupported / removed; no silent `generic_ok` on primary
-      routes.
-- Acceptance: `tests/e2e-misc.mjs` + route coverage report shows all official
-  module routes either covered or explicitly documented.
+      route set incl. `/iconlib/sources/{key}/enable/{enabled}`).
+- [x] LuckyPanel/LightPanel and T15 `/api/webservice` scope complete:
+      configtemplate, navigation-intent, `/api/lightpanel/v1/*` panels/images/
+      themes/backgrounds/about-content/frontend-preferences/loginappearance,
+      plus `/api/webservice` discovery, statistics (capabilities/daily/geo/
+      import/waf/connections/recent-ips/events), webauth sessions, CGI, rule
+      logs/backend-errors/backend-pool, tipinfo/tipread, frontend-state,
+      settings, user-agent-filter and removed-route plain 404s. Restart
+      persistence is covered for backend state. `tests/e2e-misc.mjs`:
+      **404 passed / 0 failed**; parity luckypanel fixture **2/2 matched**.
+      Message channels/eventcenter full parity remains deferred to T8 and
+      WebTerminal is tracked under T14; the T15 message-callback-channels
+      surface is covered.
+- [x] Official route audit regenerated in `tests/parity/route_inventory.json`
+      and `tests/parity/ROUTE_INVENTORY.md`: 619 official backend routes ->
+      427 implemented with dedicated handlers, 35 classified `generic_stub`
+      (documented secondary/control compatibility stubs; no T15 primary route
+      uses `generic_ok`/`generic_list_ok`), 35 wildcard-covered, 55 deferred
+      (messagechannels -> T8, webterminal -> T14), 3 intentionally
+      unsupported/removed oracle-404 routes, and 64 remaining gaps explicitly
+      listed by module. 568 Rust routes total (500 matched directly, 35
+      wildcard-covered, 119 missing documented, 38 extra Rust routes).
+- Acceptance: `tests/e2e-misc.mjs` **404/0**; parity luckypanel **2/2**;
+      core regression `tests/e2e.mjs` **338/0** with Docker skipped via
+      `DOCKER_HOST=unix:///tmp/no-docker.sock`; official UI smoke **34/0**.
+      Route coverage report shows all official module routes either covered or
+      explicitly documented.
 
 ### T16. Official Vue console full UI acceptance
 - [ ] `/lucky/official/` login and all module pages/routes render with real

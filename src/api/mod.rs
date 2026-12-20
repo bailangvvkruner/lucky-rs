@@ -1,4 +1,6 @@
 pub mod iconlib;
+pub mod luckypanel;
+pub mod luckypanel_lp;
 pub mod modules;
 pub mod system;
 pub mod webservice;
@@ -9,7 +11,7 @@ use axum::extract::{Request, State};
 use axum::http::{header, HeaderValue, Method, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, patch, post, put};
+use axum::routing::{any, delete, get, patch, post, put};
 use axum::{Json, Router};
 use bytes::Bytes;
 use serde_json::{json, Value};
@@ -102,12 +104,12 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/update/online/readme", get(system::update_status).post(system::update_status).delete(system::update_status))
         .route("/update/online/sources", get(system::update_status).post(system::update_status))
         .route("/update/storage", get(system::update_status))
-        .route("/about-content", get(system::about_content).put(system::about_content))
-        .route("/backgrounds", get(system::backgrounds_list).post(system::backgrounds_upload))
-        .route("/backgrounds/{key}", get(system::background_get).delete(system::background_delete))
-        .route("/frontend-preferences", get(system::frontend_preferences).put(system::frontend_preferences))
-        .route("/frontend-preferences/directory-pins", get(system::directory_pins).put(system::directory_pins).patch(system::directory_pins))
-        .route("/loginappearance/preview", post(system::loginappearance_preview).put(system::loginappearance_preview))
+        .route("/about-content", get(luckypanel::about_content_get).put(luckypanel::about_content_put))
+        .route("/backgrounds", get(luckypanel::backgrounds_get).post(luckypanel::backgrounds_upload))
+        .route("/backgrounds/{key}", get(luckypanel::background_get).delete(luckypanel::background_delete))
+        .route("/frontend-preferences", put(luckypanel::frontend_preferences_put))
+        .route("/frontend-preferences/directory-pins", get(luckypanel::directory_pins_get).patch(luckypanel::directory_pins_patch))
+        .route("/loginappearance/preview", post(luckypanel::loginappearance_preview))
         .route("/clientidentity/settings", get(system::clientidentity).put(system::clientidentity))
         .route("/clientidentity/preview", post(system::clientidentity_preview))
         .route("/oauth/status", get(system::oauth_status))
@@ -140,6 +142,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/webservice/rules_lite", get(webservice::rules_lite))
         .route("/webservice/rule/{key}", get(webservice::get_rule).put(webservice::update_rule).delete(webservice::delete_rule))
         .route("/webservice/rule/{rule_key}/{sub_key}", get(webservice::get_sub_rule))
+        .route("/webservice/rule/{rule_key}/{sub_key}/{opt}", get(webservice::rule_option_get))
         .route("/webservice/ruleorderadjustment", put(webservice::rule_order))
         .route("/webservice/groups", get(webservice::groups_list).post(webservice::group_create).put(webservice::group_update).delete(webservice::group_delete))
         .route("/webservice/groups/orderadjustment", put(webservice::groups_order))
@@ -152,43 +155,89 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/webservice/error-responses/preview", post(webservice::error_responses_preview).put(webservice::error_responses_preview))
         .route("/webservice/user-agent-filter", get(webservice::get_ua_filter).put(webservice::put_ua_filter).post(webservice::put_ua_filter))
         .route("/webservice/user-agent-filter/check", post(webservice::check_ua_filter))
-        .route("/webservice/cgi", get(webservice::cgi_list).post(webservice::cgi_save).put(webservice::cgi_save).delete(modules::generic_ok))
-        .route("/webservice/cgi/list", get(webservice::cgi_list).post(webservice::cgi_list))
-        .route("/webservice/cgi/{key}", put(webservice::cgi_save).delete(webservice::cgi_delete))
+        .route("/webservice/cgi", post(webservice::cgi_create))
+        .route("/webservice/cgi/list", get(webservice::cgi_list))
+        .route("/webservice/cgi/selectlist", get(webservice::cgi_selectlist))
+        .route("/webservice/cgi/{key}", get(webservice::cgi_get).put(webservice::cgi_update).delete(webservice::cgi_delete))
+        .route("/webservice/cgi/{key}/{sub}", put(webservice::cgi_sub_update))
         .route("/webservice/message-callback-channels", get(webservice::message_callback_channels))
-        .route("/webservice/lightpanel/configtemplate", post(webservice::lightpanel_template))
-        .route("/webservice/luckypanel/navigation-intent", post(webservice::navigation_intent))
+        .route("/webservice/lightpanel/configtemplate", post(luckypanel::configtemplate))
+        .route("/webservice/luckypanel/navigation-intent", post(luckypanel::navigation_intent))
+        .route("/lightpanel/v1", any(luckypanel_lp::lightpanel_dispatch))
+        .route("/lightpanel/v1/{*rest}", any(luckypanel_lp::lightpanel_dispatch))
         .route("/webservice/logs", get(webservice::webservice_logs))
-        .route("/webservice/statistics/clear", get(webservice::statistics_clear).post(webservice::statistics_clear))
-        .route("/webservice/statistics/summary", get(webservice::statistics_summary).post(webservice::statistics_summary))
+        .route("/webservice/lastlogs", get(webservice::webservice_lastlogs))
+        .route("/webservice/tipinfo", get(webservice::tipinfo))
+        .route("/webservice/tipread", put(webservice::tipread).post(webservice::tipread))
+        .route("/webservice/human-verification", get(webservice::human_verification).put(webservice::human_verification).post(webservice::human_verification))
+        .route("/webservice/openapi/webseivce/update", put(webservice::removed_route_404))
+        .route("/webservice/openapi/webservice/update", put(webservice::removed_route_404))
+        .route("/webservice/statistics/clear", post(webservice::statistics_clear))
+        .route("/webservice/statistics/summary", get(webservice::statistics_summary))
         .route("/webservice/statistics/meta", get(webservice::statistics_meta))
-        .route("/webservice/statistics/export", get(webservice::statistics_export).post(webservice::statistics_export))
+        .route("/webservice/statistics/export", get(webservice::statistics_export))
         .route("/webservice/statistics/import", post(webservice::statistics_import))
         .route("/webservice/statistics/storage/usage", get(webservice::statistics_storage_usage))
         .route("/webservice/statistics/storage/thresholds", get(webservice::statistics_storage_thresholds))
-        .route("/webservice/statistics/daily/samples", get(webservice::statistics_daily_samples).delete(modules::generic_ok))
+        .route("/webservice/statistics/capabilities", get(webservice::statistics_capabilities))
+        .route("/webservice/statistics/daily", get(webservice::statistics_daily))
+        .route("/webservice/statistics/daily/insights", get(webservice::statistics_daily_insights))
+        .route("/webservice/statistics/daily/subnet-details", get(webservice::statistics_daily_subnet_details))
+        .route("/webservice/statistics/diagnosis", get(webservice::statistics_diagnosis))
+        .route("/webservice/statistics/history", get(webservice::statistics_history))
+        .route("/webservice/statistics/realtime", get(webservice::statistics_realtime))
+        .route("/webservice/statistics/sites", get(webservice::statistics_sites))
+        .route("/webservice/statistics/rankings", get(webservice::statistics_rankings))
+        .route("/webservice/statistics/ip-profile", get(webservice::statistics_ip_profile))
+        .route("/webservice/statistics/events", get(webservice::statistics_events))
+        .route("/webservice/statistics/events/{id}", get(webservice::statistics_event_detail))
+        .route("/webservice/statistics/geo/aggregate", get(webservice::statistics_geo_aggregate))
+        .route("/webservice/statistics/geo/rebuild", post(webservice::statistics_geo_rebuild))
+        .route("/webservice/statistics/geo/rebuild/status", get(webservice::statistics_geo_rebuild_status))
+        .route("/webservice/statistics/geo/rebuild/cancel", post(webservice::statistics_geo_rebuild_cancel))
+        .route("/webservice/statistics/import/status", get(webservice::statistics_import_status))
+        .route("/webservice/statistics/import/cancel", post(webservice::statistics_import_cancel))
+        .route("/webservice/statistics/import/start", post(webservice::statistics_import_start))
+        .route("/webservice/statistics/ip-info-refresh", get(webservice::statistics_ip_info_refresh).post(webservice::statistics_ip_info_refresh))
+        .route("/webservice/statistics/ip-info-refresh/cancel", post(webservice::statistics_ip_info_refresh_cancel))
+        .route("/webservice/statistics/recent-ips", get(webservice::statistics_recent_ips))
+        .route("/webservice/statistics/recent-ips/visits", get(webservice::statistics_recent_ips_visits))
+        .route("/webservice/statistics/scopes/summary", get(webservice::statistics_scopes_summary))
+        .route("/webservice/statistics/waf/events", get(webservice::statistics_waf_events))
+        .route("/webservice/statistics/waf/events/{id}/export", get(webservice::statistics_waf_event_export))
+        .route("/webservice/statistics/waf/events/{id}/disposition", put(webservice::statistics_waf_event_disposition))
+        .route("/webservice/statistics/waf/live", get(webservice::statistics_waf_live))
+        .route("/webservice/statistics/waf/summary", get(webservice::statistics_waf_summary))
+        .route("/webservice/statistics/waf/transactions", get(webservice::statistics_waf_transactions))
+        .route("/webservice/statistics/waf/transactions/{id}/evidence", get(webservice::statistics_waf_transaction_evidence))
+        .route("/webservice/statistics/connections/summary", get(webservice::statistics_connections_summary))
+        .route("/webservice/statistics/connections/realtime", get(webservice::statistics_connections_realtime))
+        .route("/webservice/statistics/connections/history", get(webservice::statistics_connections_history))
+        .route("/webservice/statistics/clock/confirm", post(webservice::statistics_clock_confirm))
+        .route("/webservice/statistics/daily/samples", get(webservice::statistics_daily_samples_get).delete(webservice::statistics_daily_samples_delete))
         .route("/webservice/statistics/ip-access-logs", get(webservice::statistics_ip_access_logs))
         .route("/webservice/statistics/log-search", get(webservice::statistics_log_search))
         .route("/webservice/statistics/waf/logs", get(webservice::statistics_waf_logs))
-        .route("/webservice/statistics/{rule_key}", get(webservice::rule_statistics))
         .route("/webservice/webauth/sessions", get(webservice::webauth_sessions))
         .route("/webservice/webauth/sessions/{session}", delete(webservice::webauth_session_delete))
-        .route("/webservice/webauth/sessions/clear-subrule", post(webservice::webauth_sessions_clear).delete(webservice::webauth_sessions_clear))
-        .route("/webservice/webauth/sessions/delete", post(webservice::webauth_sessions_clear).delete(webservice::webauth_sessions_clear))
-        .route("/webservice/custom-configuration/check", post(webservice::custom_config_check).put(webservice::custom_config_check))
+        .route("/webservice/webauth/sessions/clear-subrule", post(webservice::webauth_sessions_clear_subrule))
+        .route("/webservice/webauth/sessions/delete", post(webservice::webauth_sessions_delete_post))
+        .route("/webservice/webauth/sessions/clear", post(webservice::webauth_sessions_clear))
+        .route("/webservice/custom-configuration/check", post(webservice::custom_config_check))
         .route("/webservice/discovery/platform-services", get(webservice::discovery_platform_services))
         .route("/webservice/discovery/active", get(webservice::discovery_active))
-        .route("/webservice/discovery/latest", get(webservice::discovery_latest).post(webservice::discovery_latest))
+        .route("/webservice/discovery/latest", get(webservice::discovery_latest))
         .route("/webservice/discovery/start", post(webservice::discovery_start))
         .route("/webservice/discovery/cancel", post(webservice::discovery_cancel))
-        .route("/webservice/discovery/skip-host", post(webservice::discovery_cancel))
-        .route("/webservice/discovery/status/{job}", get(webservice::discovery_status).post(webservice::discovery_status))
+        .route("/webservice/discovery/skip-host", post(webservice::discovery_skip_host))
+        .route("/webservice/discovery/status/{job}", get(webservice::discovery_status))
         .route("/webservice/{rule_key}/frontRulesDisplayModeChange/{mode}", put(webservice::front_display_mode))
         .route("/webservice/{rule_key}/disconnect/{conn}", delete(webservice::disconnect_conn))
         .route("/webservice/{rule_key}/subrulegrouporderupdate", put(webservice::rule_order))
         .route("/webservice/{rule_key}/group-subrule-order", patch(webservice::rule_order))
         .route("/webservice/{rule_key}/{sub_key}/config", get(webservice::get_sub_rule).put(webservice::update_sub_rule_config).delete(webservice::delete_sub_rule))
         .route("/webservice/{rule_key}/{sub_key}/group", patch(webservice::update_sub_rule_group))
+        .route("/webservice/{rule_key}/{sub_key}/backend-pool", put(webservice::update_backend_pool))
         .route("/webservice/{rule_key}/{sub_key}/backend-pool/status", get(webservice::backend_pool_status))
         .route("/webservice/{rule_key}/{sub_key}/dynamic-target-port/status", get(webservice::dynamic_target_port_status))
         .route("/webservice/{rule_key}/{sub_key}/backend-errors", get(webservice::backend_errors))
@@ -196,12 +245,17 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/webservice/{rule_key}/{sub_key}/cache/prune", post(webservice::cache_prune))
         .route("/webservice/{rule_key}/{sub_key}/edit-snapshot", get(webservice::edit_snapshot))
         .route("/webservice/{rule_key}/{sub_key}/accessdetail", get(webservice::access_detail))
+        .route("/webservice/{rule_key}/accessdetail", get(webservice::rule_level_access_detail))
+        .route("/webservice/{rule_key}/{sub_key}/logs", get(webservice::rule_logs))
+        .route("/webservice/{rule_key}/{sub_key}/lastlogs", get(webservice::rule_lastlogs))
+        .route("/webservice/{rule_key}/{sub_key}/corazalogs", get(webservice::rule_logs))
+        .route("/webservice/{rule_key}/httpserver/logs", get(webservice::rule_httpserver_logs))
         .route("/webservice/{rule_key}/{sub_key}/files/{mount_index}", get(webservice::file_manager).post(webservice::file_manager).put(webservice::file_manager))
         .route("/webservice/{rule_key}/{sub_key}/updatefolder/upload", post(webservice::file_manager_upload))
         .route("/webservice/{rule_key}/{sub_key}/updatefolder/confirm", post(webservice::file_manager_upload_confirm))
         .route("/webservice/{rule_key}/{sub_key}/updatefolder/cancel/{temp_id}", delete(webservice::file_manager_upload_cancel))
         .route("/webservice/{rule_key}/{sub_key}/downloadfolder/{mount_index}", get(webservice::file_manager_download_folder))
-        .route("/webservice/{rule_key}/{sub_key}/archive", post(webservice::file_manager_archive))
+        .route("/webservice/{rule_key}/{sub_key}/files/{mount_index}/archive", post(webservice::file_manager_archive))
         .route("/webservice/{rule_key}/{sub_key}", get(webservice::get_sub_rule).delete(webservice::delete_sub_rule))
         // ---- ddns ----
         .route("/ddns", get(modules::ddns_list).post(modules::ddns_upsert).put(modules::ddns_upsert).delete(modules::ddns_delete_body))
@@ -485,8 +539,6 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/ingress-protection/recent-decisions/{key}", get(modules::ingress_history))
         .route("/ingress-protection/udp-sessions", get(modules::ingress_udp_sessions))
         .route("/ingress-protection/udp-sessions/{key}", get(modules::ingress_udp_sessions))
-        .route("/lightpanel/v1/panels", get(modules::lightpanel_panels).post(modules::lightpanel_fallback).put(modules::lightpanel_fallback).delete(modules::lightpanel_fallback))
-        .route("/lightpanel/v1/settings", get(modules::lightpanel_settings).put(modules::lightpanel_settings))
         .route("/lightpanel/{*rest}", get(modules::lightpanel_fallback).post(modules::lightpanel_fallback).put(modules::lightpanel_fallback).delete(modules::lightpanel_fallback))
         .route("/nativepasskey/state", get(modules::nativepasskey_state))
         .route("/nativepasskey/config", get(modules::nativepasskey_config).put(modules::nativepasskey_config))
@@ -585,8 +637,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/lucky/logo.svg", get(static_root_asset))
         .route("/lucky/manifest.webmanifest", get(static_manifest))
         .route("/lucky/sw.js", get(static_sw))
-        .route("/frontendcontroll", get(system::frontend_control))
-        .route("/lucky/frontendcontroll", get(system::frontend_control))
+        .route("/frontendcontroll", get(luckypanel::frontend_control_get).put(luckypanel::frontend_control_save).post(luckypanel::frontend_control_save))
+        .route("/lucky/frontendcontroll", get(luckypanel::frontend_control_get).put(luckypanel::frontend_control_save).post(luckypanel::frontend_control_save))
         .route("/lucky/officialwebsiteaddresslist", get(system::official_website_list))
         .route("/version", get(system::version))
         .route("/lucky/version", get(system::version))
@@ -714,9 +766,36 @@ fn is_public_path(path: &str) -> bool {
         || p == "/api/temp-access-tickets"
 }
 
+fn plain_404_ok_response() -> Response {
+    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+}
+
 pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, next: Next) -> Response {
     let method = req.method().clone();
     let path = req.uri().path().to_string();
+    {
+        let p = path.strip_prefix("/lucky").unwrap_or(&path);
+        let allowed: Option<bool> = if p == "/api/about-content" {
+            Some(method == Method::GET || method == Method::PUT)
+        } else if p == "/api/backgrounds" {
+            Some(method == Method::GET || method == Method::POST)
+        } else if p.starts_with("/api/backgrounds/") {
+            Some(method == Method::GET || method == Method::DELETE)
+        } else if p == "/api/webservice/lightpanel/configtemplate" || p == "/api/webservice/luckypanel/navigation-intent" || p == "/api/loginappearance/preview" {
+            Some(method == Method::POST)
+        } else if p == "/api/frontend-preferences" {
+            Some(method == Method::PUT)
+        } else if p == "/api/frontend-preferences/directory-pins" {
+            Some(method == Method::GET || method == Method::PATCH)
+        } else if p == "/api/webservice/message-callback-channels" {
+            Some(method == Method::GET)
+        } else {
+            None
+        };
+        if matches!(allowed, Some(false)) {
+            return plain_404_ok_response();
+        }
+    }
     if method == Method::OPTIONS {
         let mut resp = Response::builder().status(StatusCode::NO_CONTENT).body(Body::empty()).unwrap();
         add_cors(&state, req.headers(), resp.headers_mut());
