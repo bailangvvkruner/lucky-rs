@@ -387,12 +387,39 @@ clean.
   ban, persistence; official UI pages smoke.
 
 ### T14. WebTerminal
-- [ ] Config, connections CRUD/test/order, shells, sessions CRUD, connect/
-      attach WS, SFTP list/search/download, split layout, global shortcuts,
-      logs, session lifecycle/timeouts.
-- Acceptance: `tests/e2e-webterminal.mjs` — real PTY shell command/echo/output
-  over WS, resize, reconnect, session cleanup, SFTP file ops, persistence;
-  official UI WebTerminal page smoke (CDP).
+- [x] WebTerminal module complete for the official 3.10 API surface:
+      session config GET/PUT (strict validation), shells enumeration, global
+      shortcuts GET/PUT, split layout GET/PUT/DELETE, logs pagination, local/
+      SSH/telnet connection CRUD with validation/secret masking/secret
+      preservation, quick-access dirs, SSH host-key trust/reset with target
+      checks, connection reorder/delete, connection test (local/telnet/SSH
+      dial), session list/detail/remark/stats/delete and filebrowser support,
+      temp-ticket-bound connect/attach WebSocket with replay buffer, resize,
+      text/binary input, ping/close/exit handling, detach/re-attach, maxSessions
+      and bufferSize enforcement, real local PTY shell sessions and telnet
+      IAC/NAWS/auto-login sessions, local SFTP/filebrowser list/resolve-link/
+      read/write/mkdir/touch/remove/rename/copy/chmod/compress/decompress/
+      preview-archive/upload/upload-streaming/download.withoutcompression and
+      authenticated search WebSocket, LKCF v2 persistence in
+      `lucky_webterminal.lkcf` with hot reload and restart load.
+- [x] Acceptance: `tests/e2e-webterminal.mjs` — **174 passed / 0 failed**
+  (config validation, auth + one-time method/path-bound temp-ticket
+  rejection, real local PTY echo/interactive output/binary input/resize/exit,
+  two concurrent local sessions with output isolation and maxSessions cap,
+  attach/replay/detach, connection delete session cleanup, connection/shortcut
+  order + CRUD, logs pagination, local SFTP file operations/archive/upload/
+  download/search WS, telnet NAWS/auto-login, LKCF restart persistence);
+  dedicated parity `webterminal` fixture **7/7 matched, 0 diff**
+  (`--use-fixtures --only webterminal`); core regression `tests/e2e.mjs`
+  **338/0** (Docker skipped, `DOCKER_HOST=unix:///tmp/no-docker.sock`);
+  official UI smoke **34/0** including `#/webterminal`.
+  Known bounds: SSH connection test/connect dials proxy/TCP and reports the
+  generic `connection failed: SSH connection failed` instead of a full SSH
+  handshake, and remote SSH-backed SFTP operations return the documented
+  `SFTP not supported` response while local PTY/SFTP operations are complete;
+  `idleTimeout`/`sessionKeepAlive`/`heartbeatInterval` are persisted/validated
+  but not enforced as background timers (matching restored-go); logs are
+  in-memory while config/connections/shortcuts/layout persist in LKCF.
 
 ### T15. IconLib, LuckyPanel/LightPanel and remaining modules
 - [x] IconLib complete (sources CRUD/enable/delete, local+HTTP HTML/JSON
