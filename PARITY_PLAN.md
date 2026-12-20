@@ -83,9 +83,18 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       Baseline: **17/156 exact matches, 139 diffs, 0 official errors,
       8 rust errors** (details per module in the report). `--use-fixtures`
       re-runs Rust-only diff against committed official fixtures.
-- [ ] **T0.4 Oracle frontend smoke harness** — CDP script that logs into
-      `/lucky/official/` and visits every module page, asserting no JS errors
-      and no API 4xx/5xx.
+- [x] **T0.4 Oracle frontend smoke harness** —
+      `scripts/parity-ui-smoke.mjs` (CDP via existing headless Chromium :9222)
+      spawns a fresh lucky-rs, logs into the recovered official Vue console at
+      `/lucky/official/` with RSA-challenge auth, and visits all 30 official
+      frontend module pages + about/status/log/settings/directory. For each
+      page it asserts the hash did not redirect away, non-empty rendered app
+      content, no uncaught JS exceptions/console errors, and no same-origin API
+      responses with HTTP >= 400. Baseline: **34 passed, 0 failed**; report
+      committed at `tests/parity/UI_SMOKE.md` +
+      `tests/parity/ui_smoke_report.json`. (Docker has no route in the
+      official 3.10.0 frontend router; /messagecenter is a query target and
+      /systemfirewall redirects to /set.)
 - Acceptance: `node scripts/check-official-oracle.mjs` + parity runner baseline
   report committed; current Rust deviations listed per module.
 
@@ -280,6 +289,8 @@ hot reload; official UI SSL page smoke.
 - Parity snapshots (T0.3): **156** GET endpoints across 25 modules;
   **17 matched**, **139 diff**, **0 official errors**, **8 rust errors**
   (see `tests/parity/PARITY_REPORT.md`).
+- Official Vue UI smoke (T0.4): **34 passed / 0 failed** across 34 routes
+  (see `tests/parity/UI_SMOKE.md`).
 - Official oracle: **verified** (15/15 checks), 25 modules, frontend 372 assets.
 - Rust core E2E: **315 passed / 0 failed**.
 - Rust HTTP/3 E2E: **30 passed / 0 failed**.
