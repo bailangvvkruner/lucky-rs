@@ -16,6 +16,7 @@ type LogBuffer struct {
 	mu      sync.Mutex
 	entries []LogEntry
 	max     int
+	sink    func(msg string, tsNanos int64)
 }
 
 func newLogBuffer(max int) *LogBuffer {
@@ -25,23 +26,34 @@ func newLogBuffer(max int) *LogBuffer {
 	return &LogBuffer{max: max}
 }
 
+func (lb *LogBuffer) setSink(fn func(msg string, tsNanos int64)) {
+	lb.mu.Lock()
+	lb.sink = fn
+	lb.mu.Unlock()
+}
+
 func (lb *LogBuffer) Add(msg string) {
+	tsNanos := time.Now().UnixNano()
 	now := time.Now()
 	if appLocation != nil {
 		now = now.In(appLocation)
 	}
 	e := LogEntry{
-		Timestamp: fmt.Sprintf("%d", time.Now().UnixNano()),
+		Timestamp: fmt.Sprintf("%d", tsNanos),
 		Log:       msg,
 		Time:      now.Format("2006/01/02 15:04:05"),
 	}
 	lb.mu.Lock()
-	defer lb.mu.Unlock()
 	if len(lb.entries) >= lb.max {
 		copy(lb.entries, lb.entries[len(lb.entries)-lb.max+1:])
 		lb.entries = lb.entries[:lb.max-1]
 	}
 	lb.entries = append(lb.entries, e)
+	sink := lb.sink
+	lb.mu.Unlock()
+	if sink != nil {
+		sink(msg, tsNanos)
+	}
 }
 
 func (lb *LogBuffer) List() []LogEntry {

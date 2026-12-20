@@ -48,6 +48,7 @@ type Server struct {
 	rp          *reverseproxyManager
 	np          *nativePasskeyManager
 	webterminal *webTerminalManager
+	lc          *logsCenterManager
 	httpPort    int
 	httpsPort   int
 }
@@ -64,7 +65,8 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	webterminalTickets = tickets
 	ipdb := newIPDBManager(cfg.dataDir)
 	ing := newIngressProtectionManager(cfg, ipdb, httpPort, httpsPort)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, httpPort: httpPort, httpsPort: httpsPort}
+	lc := newLogsCenterManager(cfg, logs)
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, httpPort: httpPort, httpsPort: httpsPort}
 
 }
 
@@ -243,6 +245,13 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		}
 		if !authorized && token != "" && s.auth.validateToken(token) {
 			authorized = true
+		}
+		if !authorized && r.Method == http.MethodGet && s.lc != nil {
+			if ticket := r.URL.Query().Get("Lucky-Temp-Access-Ticket"); ticket != "" && s.lc.supportsTempTicket(path, r.Method) {
+				if s.tickets != nil && s.tickets.consume(ticket, path, r.Method) {
+					authorized = true
+				}
+			}
 		}
 		if !authorized {
 			if openTokenError {
@@ -446,8 +455,12 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		entries := s.logs.List()
 		writeJSON(w, 200, map[string]any{"logs": entries, "logsCount": len(entries), "ret": 0})
 		return
-	case path == "/api/logscenter/stats" && r.Method == http.MethodGet:
-		writeJSON(w, 200, logsCenterStats(s.cfg, s.logs))
+	case path == "/api/logscenter" || strings.HasPrefix(path, "/api/logscenter/"):
+		if s.lc != nil {
+			s.lc.handle(w, r, path)
+		} else {
+			writePlain(w, http.StatusNotFound, "Are you ok？")
+		}
 		return
 	case path == "/api/update/task" && r.Method == http.MethodGet:
 		writeJSON(w, 200, map[string]any{"ret": 0, "revision": time.Now().UnixMilli(), "sources": []string{"upload", "url"}, "task": nil})
