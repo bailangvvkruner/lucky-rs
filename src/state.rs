@@ -110,7 +110,7 @@ impl AppState {
         }
         let ssl = SslManager::new(data_dir.clone(), logs.clone());
         let mut ssl_rx = ssl.subscribe();
-        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone());
+        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone(), auth.clone());
         proxy.start();
         let _ = proxy.reload(&config.snapshot()).await;
 

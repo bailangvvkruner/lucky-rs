@@ -550,9 +550,7 @@ impl BackendPool {
                 }
             }
             let Some((_, idx)) = best else { return Err(PoolError::NoCapacity) };
-            for &i in &eligible {
-                rr.current[i] -= total;
-            }
+            rr.current[idx] -= total;
             if self.try_reserve(idx) {
                 return Ok(idx);
             }

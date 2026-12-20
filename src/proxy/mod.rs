@@ -16,18 +16,20 @@ use crate::metrics::{Counters, Metrics};
 use crate::util::{json_str, json_u64, parse_bool};
 use arc_swap::ArcSwap;
 use axum::http::header::HeaderValue;
+use axum::http::HeaderMap;
 use bytes::Bytes;
 use dashmap::DashMap;
 use parking_lot::Mutex;
 use serde_json::{json, Value};
 use socket2::{Domain, Protocol, Socket, Type};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
-use tokio::net::{TcpListener, UdpSocket};
+use std::time::{Duration, Instant};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::{broadcast, watch};
 use tokio_rustls::TlsAcceptor;
 use tracing::{debug, info, warn};
@@ -37,6 +39,12 @@ pub struct ProxyCtx {
     pub config: Arc<ConfigManager>,
     pub metrics: Arc<Metrics>,
     pub logs: Arc<LogStore>,
+    pub auth: Arc<crate::auth::AuthManager>,
+    pub access_logs: Arc<Mutex<VecDeque<Value>>>,
+    pub webauth_pending: Arc<DashMap<String, WebAuthPending>>,
+    pub backend_errors: Arc<Mutex<HashMap<String, Vec<Value>>>>,
+    pub cgi_stats: Arc<DashMap<String, CgiRuntimeStats>>,
+    pub response_cache: Arc<ResponseCacheStore>,
     pub http: reqwest::Client,
     pub hyper_http: hyper_util::client::legacy::Client<hyper_util::client::legacy::connect::HttpConnector, axum::body::Body>,
     pub resolver: Arc<tls::DynamicCertResolver>,
@@ -48,6 +56,66 @@ pub struct ProxyCtx {
     pub tls_acceptors: Arc<HashMap<u8, TlsAcceptor>>,
     pub host_limits: Arc<DashMap<String, Arc<tokio::sync::Semaphore>>>,
     pub dynamic_ports: Arc<DashMap<String, DynamicPortCache>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct WebAuthPending {
+    pub sub_key: String,
+    pub rule_key: String,
+    pub session_id: Option<String>,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Default)]
+pub struct CgiRuntimeStats {
+    pub active: AtomicU64,
+    pub last_error: Mutex<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CgiBinding {
+    pub key: String,
+    pub name: String,
+    pub cgi_type: String,
+    pub network: String,
+    pub address: String,
+    pub max_conns: u32,
+    pub connect_timeout_secs: u64,
+    pub read_timeout_secs: u64,
+    pub write_timeout_secs: u64,
+    pub forbidden_paths: Vec<String>,
+    pub default_doc_root: String,
+    pub default_index_names: Vec<String>,
+    pub file_extensions: Vec<String>,
+    pub doc_root: Option<PathBuf>,
+    pub index_names: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ResponseCacheConfig {
+    pub directory: String,
+    pub capacity_bytes: u64,
+    pub min_object_bytes: u64,
+    pub max_object_bytes: u64,
+    pub ttl_seconds: u64,
+    pub include_pattern: String,
+    pub extensions: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct CachedResponse {
+    pub status: u16,
+    pub headers: HeaderMap,
+    pub body: Bytes,
+    pub stored: Instant,
+    pub expires: Instant,
+}
+
+#[derive(Default)]
+pub struct ResponseCacheStore {
+    pub entries: Mutex<HashMap<String, CachedResponse>>,
+    pub hits: AtomicU64,
+    pub misses: AtomicU64,
 }
 
 #[derive(Clone, Debug)]
@@ -329,6 +397,8 @@ pub struct SubRule {
     pub advanced_tokio: bool,
     pub dynamic_backend_ip: String,
     pub dynamic_allowed_ports: Vec<(u16, u16)>,
+    pub cgi: Option<CgiBinding>,
+    pub response_cache: Option<ResponseCacheConfig>,
     match_domains: Vec<CompiledDomain>,
 }
 
@@ -409,9 +479,13 @@ impl SubRule {
         let other = v.get("OtherParams");
         let other_get = |k: &str| other.and_then(|o| o.get(k));
         let text_status = other_get("CustomOutputStatusCode")
+            .or_else(|| v.get("CustomOutputStatusCode"))
             .map(|x| x.as_u64().or_else(|| x.as_str().and_then(|s| s.parse().ok())).unwrap_or(200))
             .unwrap_or(200) as u16;
-        let ct = other_get("CustomOutputContentType").and_then(|x| x.as_str()).unwrap_or("");
+        let ct = other_get("CustomOutputContentType")
+            .or_else(|| v.get("CustomOutputContentType"))
+            .and_then(|x| x.as_str())
+            .unwrap_or("");
         let text_content_type = if ct.is_empty() { "text/plain; charset=utf-8".to_string() } else { ct.to_string() };
         let text_content_type_value = HeaderValue::from_str(&text_content_type).unwrap_or_else(|_| HeaderValue::from_static("text/plain; charset=utf-8"));
         let text_body = Bytes::copy_from_slice(custom_output_text.as_bytes());
@@ -433,8 +507,10 @@ impl SubRule {
             .or_else(|| v.get("FileServerIndexNames").and_then(|x| x.as_str()))
             .unwrap_or("index.html\nindex.htm\n");
         let file_index_names = split_lines(index_str);
-        let show_dir = parse_bool(other_get("FileServerShowDir"), true)
-            || v.get("FileServerShowDir").and_then(|x| x.as_bool()).unwrap_or(true);
+        let show_dir = other_get("FileServerShowDir")
+            .map(|x| parse_bool(Some(x), true))
+            .or_else(|| v.get("FileServerShowDir").and_then(|x| x.as_bool()))
+            .unwrap_or(true);
         let hide_str = other_get("FileServerHideFiles")
             .and_then(|x| x.as_str())
             .or_else(|| v.get("FileServerHideFiles").and_then(|x| x.as_str()))
@@ -532,6 +608,8 @@ impl SubRule {
             advanced_tokio: false,
             dynamic_backend_ip: String::new(),
             dynamic_allowed_ports: Vec::new(),
+            cgi: None,
+            response_cache: None,
             match_domains,
         }
     }
@@ -578,11 +656,17 @@ impl SubRule {
         }
         // Backend pool.
         self.backend_pool = pool::BackendPool::from_subrule(rule_key, &self.key, &self.raw).map(Arc::new);
-        // Backend request headers list.
-        self.backend_request_headers = self
-            .other()
-            .and_then(|o| o.get("BackendRequestHeaders"))
+        // CGI binding (fileServer / OtherParams.CGIInstanceKey).
+        self.cgi = compile_cgi_binding(cfg, self);
+        // Response cache configuration.
+        self.response_cache = compile_response_cache(self);
+        // Backend request headers list (accept both top-level and OtherParams).
+        let header_ops = self
+            .raw
+            .get("BackendRequestHeaders")
             .and_then(|v| v.as_array())
+            .or_else(|| self.other().and_then(|o| o.get("BackendRequestHeaders")).and_then(|v| v.as_array()));
+        self.backend_request_headers = header_ops
             .map(|arr| {
                 let mut out = Vec::new();
                 for item in arr {
@@ -659,6 +743,7 @@ impl SubRule {
             }
         };
         self.advanced_tokio = self.ws_type == "dynamicTargetPortProxy"
+            || self.ws_type == "fileServer"
             || !self.nginx.is_empty()
             || !self.nginx_errors.is_empty()
             || self.backend_pool.is_some()
@@ -677,7 +762,12 @@ impl SubRule {
             || self.backend_sni_mode != "default"
             || self.max_conns_per_host != 128
             || !self.insecure_skip_verify
-            || client_ip_needs_tokio;
+            || client_ip_needs_tokio
+            || self.webauth_enabled
+            || self.basic_auth_enabled
+            || self.enable_cors
+            || self.cgi.is_some()
+            || self.response_cache.is_some();
         let cors = if self.enable_cors { Some((self.cors_origin.as_str(), self.cors_methods.as_str())) } else { None };
         self.text_resp_get_keep = build_cached_text_response(self.text_status, &self.text_content_type, cors, &self.text_body, false, true);
         self.text_resp_get_close = build_cached_text_response(self.text_status, &self.text_content_type, cors, &self.text_body, false, false);
@@ -889,15 +979,120 @@ fn compile_outbound_proxy(raw: &Value) -> Result<Option<String>, String> {
     Ok(Some(url.to_string()))
 }
 
+fn parse_u64_flex(v: Option<&Value>, def: u64) -> u64 {
+    match v {
+        Some(Value::Number(n)) => n.as_u64().or_else(|| n.as_f64().map(|f| f as u64)).unwrap_or(def),
+        Some(Value::String(s)) => s.trim().parse::<u64>().unwrap_or(def),
+        _ => def,
+    }
+}
+
+fn split_cfg_lines(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
+        Some(Value::String(s)) => s.lines().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn compile_response_cache(sub: &SubRule) -> Option<ResponseCacheConfig> {
+    let rc = sub.other().and_then(|o| o.get("ResponseCache")).or_else(|| sub.raw.get("ResponseCache"))?;
+    if !rc.get("Enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return None;
+    }
+    let extensions = split_cfg_lines(rc.get("Extensions")).into_iter().map(|e| {
+        let e = e.to_ascii_lowercase();
+        if e.starts_with('.') { e } else { format!(".{e}") }
+    }).collect();
+    Some(ResponseCacheConfig {
+        directory: rc.get("Directory").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+        capacity_bytes: parse_u64_flex(rc.get("CapacityBytes"), 1_073_741_824).max(1024),
+        min_object_bytes: parse_u64_flex(rc.get("MinObjectBytes"), 0),
+        max_object_bytes: parse_u64_flex(rc.get("MaxObjectBytes"), 67_108_864).max(1),
+        ttl_seconds: parse_u64_flex(rc.get("TTLSeconds"), 300),
+        include_pattern: rc.get("IncludePattern").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+        extensions,
+    })
+}
+
+fn compile_cgi_binding(cfg: &Value, sub: &SubRule) -> Option<CgiBinding> {
+    if !matches!(sub.ws_type.as_str(), "fileServer" | "staticFile" | "fileProxy") {
+        return None;
+    }
+    let key = sub.other().and_then(|o| o.get("CGIInstanceKey")).and_then(|v| v.as_str())
+        .or_else(|| sub.raw.get("CGIInstanceKey").and_then(|v| v.as_str()))
+        .unwrap_or("").trim().to_string();
+    if key.is_empty() {
+        return None;
+    }
+    let items = cfg.pointer("/webservice/cgi").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let inst = items.into_iter().find(|c| c.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()))?;
+    let enabled = inst.get("Enable").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !enabled {
+        return None;
+    }
+    let cgi_type = inst.get("CGIType").and_then(|v| v.as_str()).unwrap_or("php").to_string();
+    let network = inst.get("Network").and_then(|v| v.as_str()).unwrap_or("tcp").to_string();
+    let address = inst.get("Address").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let default_doc_root = inst.get("DefaultDocRoot").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let mut default_index_names = split_cfg_lines(inst.get("DefaultIndexNames"));
+    if default_index_names.is_empty() {
+        default_index_names.push("index.php".to_string());
+    }
+    let mut file_extensions = split_cfg_lines(inst.get("FileExtensions"));
+    if file_extensions.is_empty() {
+        file_extensions.push(".php".to_string());
+    }
+    let file_extensions = file_extensions.into_iter().map(|e| {
+        let e = e.to_ascii_lowercase();
+        if e.starts_with('.') { e } else { format!(".{e}") }
+    }).collect();
+    let doc_root_raw = sub.other().and_then(|o| o.get("CGIDocRoot")).and_then(|v| v.as_str())
+        .or_else(|| sub.raw.get("CGIDocRoot").and_then(|v| v.as_str()))
+        .unwrap_or("").trim().to_string();
+    let doc_root = if !doc_root_raw.is_empty() {
+        Some(PathBuf::from(doc_root_raw))
+    } else if !default_doc_root.is_empty() {
+        Some(PathBuf::from(default_doc_root.clone()))
+    } else {
+        None
+    };
+    let idx_raw = sub.other().and_then(|o| o.get("CGIIndexNames")).and_then(|v| v.as_str())
+        .or_else(|| sub.raw.get("CGIIndexNames").and_then(|v| v.as_str()))
+        .unwrap_or("");
+    let mut index_names = split_cfg_lines(Some(&Value::String(idx_raw.to_string())));
+    if index_names.is_empty() {
+        index_names = default_index_names.clone();
+    }
+    Some(CgiBinding {
+        key,
+        name: inst.get("Name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+        cgi_type,
+        network,
+        address,
+        max_conns: parse_u64_flex(inst.get("MaxConns"), 10) as u32,
+        connect_timeout_secs: parse_u64_flex(inst.get("ConnectTimeout"), 5).max(1),
+        read_timeout_secs: parse_u64_flex(inst.get("ReadTimeout"), 60).max(1),
+        write_timeout_secs: parse_u64_flex(inst.get("WriteTimeout"), 60).max(1),
+        forbidden_paths: split_cfg_lines(inst.get("ForbiddenPaths")),
+        default_doc_root,
+        default_index_names,
+        file_extensions,
+        doc_root,
+        index_names,
+    })
+}
+
 fn compile_ua_filter(cfg: &Value, sub: &SubRule) -> Option<CompiledUaFilter> {
     let local_mode = sub.raw.get("SafeUserAgentMode").and_then(|v| v.as_str())
         .or_else(|| sub.other().and_then(|o| o.get("SafeUserAgentMode")).and_then(|v| v.as_str()))
         .unwrap_or("");
     let filter = cfg.pointer("/webservice/userAgentFilter");
-    let mode = if !local_mode.is_empty() {
-        local_mode
+    let global_mode = filter.and_then(|f| f.get("SafeUserAgentMode")).and_then(|v| v.as_str()).unwrap_or("blacklist");
+    let mode = if local_mode.is_empty() || local_mode == "disable" {
+        global_mode
     } else {
-        filter.and_then(|f| f.get("SafeUserAgentMode")).and_then(|v| v.as_str()).unwrap_or("blacklist")
+        local_mode
     };
     if mode.is_empty() || mode == "disable" {
         return None;
@@ -1236,6 +1431,71 @@ pub struct ProxyManager {
     pub errors: Arc<DashMap<String, String>>,
 }
 
+fn parse_sni_client_hello(buf: &[u8]) -> Option<String> {
+    if buf.len() < 9 || buf[0] != 0x16 || buf[1] != 0x03 { return None; }
+    let rec_len = ((buf[3] as usize) << 8) | buf[4] as usize;
+    let end = (5 + rec_len).min(buf.len());
+    if end < 9 || buf[5] != 0x01 { return None; }
+    let hs_len = ((buf[6] as usize) << 16) | ((buf[7] as usize) << 8) | buf[8] as usize;
+    let hs_end = (9 + hs_len).min(end);
+    let mut pos = 9 + 2 + 32;
+    if pos + 1 > hs_end { return None; }
+    pos += 1 + buf[pos] as usize;
+    if pos + 2 > hs_end { return None; }
+    let cipher_len = ((buf[pos] as usize) << 8) | buf[pos + 1] as usize;
+    pos += 2 + cipher_len;
+    if pos + 1 > hs_end { return None; }
+    let comp_len = buf[pos] as usize;
+    pos += 1 + comp_len;
+    if pos + 2 > hs_end { return None; }
+    if pos + 2 > hs_end { return None; }
+    let ext_len = ((buf[pos] as usize) << 8) | buf[pos + 1] as usize;
+    pos += 2;
+    let ext_end = (pos + ext_len).min(hs_end);
+    while pos + 4 <= ext_end {
+        let ty = ((buf[pos] as u16) << 8) | buf[pos + 1] as u16;
+        let len = ((buf[pos + 2] as usize) << 8) | buf[pos + 3] as usize;
+        pos += 4;
+        if pos + len > ext_end { return None; }
+        if ty == 0 && len >= 5 {
+            let list_len = ((buf[pos] as usize) << 8) | buf[pos + 1] as usize;
+            let list_end = (pos + 2 + list_len).min(pos + len);
+            let mut p2 = pos + 2;
+            while p2 + 3 <= list_end {
+                let nty = buf[p2];
+                let nlen = ((buf[p2 + 1] as usize) << 8) | buf[p2 + 2] as usize;
+                p2 += 3;
+                if p2 + nlen > list_end { break; }
+                if nty == 0 {
+                    if let Ok(name) = std::str::from_utf8(&buf[p2..p2 + nlen]) {
+                        return Some(name.to_ascii_lowercase());
+                    }
+                }
+                p2 += nlen;
+            }
+        }
+        pos += len;
+    }
+    None
+}
+
+fn sni_backend_address(sub: &SubRule) -> Option<String> {
+    for loc in &sub.locations {
+        let s = loc.trim();
+        let s = s.strip_prefix("tcp://").or_else(|| s.strip_prefix("https://")).or_else(|| s.strip_prefix("http://")).unwrap_or(s);
+        let s = s.trim_end_matches('/');
+        if s.is_empty() { continue; }
+        if s.contains(':') && !s.starts_with('[') {
+            return Some(s.to_string());
+        }
+        if s.starts_with('[') {
+            return Some(s.to_string());
+        }
+        return Some(format!("{s}:443"));
+    }
+    None
+}
+
 pub fn bind_tcp_listener(network: &str, listen_ip: &str, port: u16) -> std::io::Result<std::net::TcpListener> {
     let is_v6 = network.contains('6') || listen_ip.contains(':');
     let domain = if is_v6 { Domain::IPV6 } else { Domain::IPV4 };
@@ -1284,6 +1544,7 @@ impl ProxyManager {
         events: broadcast::Sender<Value>,
         certs_dir: std::path::PathBuf,
         ssl: Arc<crate::ssl::SslManager>,
+        auth: Arc<crate::auth::AuthManager>,
     ) -> Arc<Self> {
         let _ = &certs_dir;
         let store = tls::CertStore::from_ssl_manager(&ssl);
@@ -1329,6 +1590,12 @@ impl ProxyManager {
             config,
             metrics,
             logs,
+            auth,
+            access_logs: Arc::new(Mutex::new(VecDeque::new())),
+            webauth_pending: Arc::new(DashMap::new()),
+            backend_errors: Arc::new(Mutex::new(HashMap::new())),
+            cgi_stats: Arc::new(DashMap::new()),
+            response_cache: Arc::new(ResponseCacheStore::default()),
             http,
             hyper_http,
             resolver,
@@ -1600,6 +1867,30 @@ impl ProxyManager {
                                 let is_tls = rule_initial.enable_tls;
                                 let tls_min = rule_initial.tls_min_version;
                                 conns.spawn(async move {
+                                    if is_tls {
+                                        let mut peek_buf = [0u8; 4096];
+                                        match tcp.peek(&mut peek_buf).await {
+                                            Ok(n) if n > 0 => {
+                                                if let Some(sni) = parse_sni_client_hello(&peek_buf[..n]) {
+                                                    if let Some(sub) = rule_initial.select(&sni, "/") {
+                                                        if sub.ws_type == "SNIRouting" {
+                                                            if let Some(backend) = sni_backend_address(sub) {
+                                                                match TcpStream::connect(&backend).await {
+                                                                    Ok(mut upstream) => {
+                                                                        let mut client = tcp;
+                                                                        let _ = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+                                                                    }
+                                                                    Err(e) => debug!("SNI backend connect {backend} failed: {e}"),
+                                                                }
+                                                            }
+                                                            return;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            _ => {}
+                                        }
+                                    }
                                     let service = hyper::service::service_fn(move |req| {
                                         let req = req.map(axum::body::Body::new);
                                         handler::handle_http(req, handle.clone(), ctx.clone(), is_tls, Some(peer))
@@ -1759,9 +2050,10 @@ impl ProxyManager {
 }
 
 fn bind_signature(c: &CompiledRule) -> String {
-    let engine = if c.enable_tls {
-        "tls"
-    } else if uring::rule_eligible(c) {
+    // TLS and plain Tokio listeners share the same accept loop: the per-connection
+    // handler reloads the compiled rule from ArcSwap, so toggling EnableTLS can
+    // update in place instead of racing a close/rebind on the same port.
+    let engine = if uring::rule_eligible(c) && !c.enable_tls {
         "uring"
     } else {
         "tokio"

@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use bytes::Bytes;
 use serde_json::{json, Map, Value};
+use sha2::{Digest, Sha256};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
@@ -16,6 +17,33 @@ const WEBSERVICE_STAT_CAPABILITIES: &str =
 
 fn ok_json(v: Value) -> Response {
     Json(v).into_response()
+}
+
+fn ws_hash_value(v: &Value) -> String {
+    let data = serde_json::to_vec(v).unwrap_or_default();
+    let mut h = Sha256::new();
+    h.update(data);
+    hex::encode(h.finalize())
+}
+
+fn ws_rule_version(rule: &Value) -> String { ws_hash_value(rule) }
+fn ws_subrule_version(sub: &Value) -> String { format!("ws-subrule-v1:{}", ws_hash_value(sub)) }
+
+fn ws_log_settings_expected(rule_key: &str) -> Value {
+    json!({
+        format!("webservice_httpserver_{rule_key}"): {
+            "localEnabled": false, "locationKey": "", "memoryMaxEntries": 256,
+            "retentionDays": 0, "archiveEnabled": false, "status": "active"
+        },
+        format!("webservice_rule:{rule_key}"): {
+            "localEnabled": false, "locationKey": "", "memoryMaxEntries": 256,
+            "retentionDays": 0, "archiveEnabled": false, "status": "active"
+        },
+        format!("webservice_rule_corazawaf:{rule_key}"): {
+            "localEnabled": false, "locationKey": "", "memoryMaxEntries": 128,
+            "retentionDays": 0, "archiveEnabled": false, "status": "active"
+        }
+    })
 }
 
 fn merge_object_defaults(defaults: Value, existing: Option<Value>) -> Value {
@@ -71,7 +99,10 @@ fn default_other_params() -> Value {
 
 fn subrule_with_defaults(mut sub: Value, fallback_key: &str, is_default: bool) -> Value {
     let Some(o) = sub.as_object_mut() else { return sub };
-    o.entry("Key").or_insert_with(|| json!(fallback_key));
+    let key_missing = o.get("Key").and_then(|v| v.as_str()).map(|s| s.is_empty()).unwrap_or(true);
+    if key_missing {
+        o.insert("Key".into(), json!(fallback_key));
+    }
     o.entry("GroupKey").or_insert_with(|| json!(""));
     o.entry("WebServiceType").or_insert_with(|| json!("reverseproxy"));
     o.entry("Enable").or_insert_with(|| json!(true));
@@ -205,22 +236,26 @@ pub(crate) fn rule_with_defaults(mut rule: Value, key: &str) -> Value {
         let existing_other = o.get("OtherParams").cloned();
         let base_other = json!({"FrontendPortVariableRules": "", "LogMaxNum": 1000, "AccessLogMaxNum": 1000});
         o.insert("OtherParams".into(), merge_object_defaults(base_other, existing_other));
-        let default_proxy = o
+        let mut default_proxy = o
             .get("DefaultProxy")
             .cloned()
             .unwrap_or_else(|| json!({"Key": key, "WebServiceType": "reverseproxy"}));
+        if let Some(dpo) = default_proxy.as_object_mut() {
+            let empty = dpo.get("Key").and_then(|v| v.as_str()).map(|s| s.is_empty()).unwrap_or(true);
+            if empty { dpo.insert("Key".into(), json!(key)); }
+        }
         o.insert("DefaultProxy".into(), subrule_with_defaults(default_proxy, key, true));
         let proxies = o.get("ProxyList").and_then(|v| v.as_array()).cloned().unwrap_or_default();
         let normalized: Vec<Value> = proxies
             .into_iter()
             .enumerate()
-            .map(|(i, sub)| {
+            .map(|(_i, sub)| {
                 let sk = sub
                     .get("Key")
                     .and_then(|v| v.as_str())
                     .filter(|s| !s.is_empty())
                     .map(|s| s.to_string())
-                    .unwrap_or_else(|| format!("{key}_sub_{i}"));
+                    .unwrap_or_else(|| random_key(16));
                 subrule_with_defaults(sub, &sk, false)
             })
             .collect();
@@ -324,18 +359,15 @@ pub async fn rules_lite(State(state): State<Arc<AppState>>, uri: Uri) -> Respons
         .map(|r| {
             let key = r.get("RuleKey").and_then(|v| v.as_str()).unwrap_or("");
             let name = r.get("RuleName").and_then(|v| v.as_str()).unwrap_or("");
-            let subs = r
-                .get("ProxyList")
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .map(|s| json!({
-                            "Key": s.get("Key").and_then(|v| v.as_str()).unwrap_or(""),
-                            "Name": s.get("Remark").and_then(|v| v.as_str()).unwrap_or("")
-                        }))
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
+            let proxy_list = r.get("ProxyList").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            let subs: Value = if proxy_list.is_empty() {
+                Value::Null
+            } else {
+                Value::Array(proxy_list.iter().map(|s| json!({
+                    "Key": s.get("Key").and_then(|v| v.as_str()).unwrap_or(""),
+                    "Name": s.get("Remark").and_then(|v| v.as_str()).unwrap_or("")
+                })).collect())
+            };
             json!({"Key": key, "Name": name, "SubRuleList": subs, "Enable": r.get("Enable").cloned().unwrap_or(json!(true))})
         })
         .collect();
@@ -378,15 +410,31 @@ fn apply_backend_pool_edits(rule: &mut Value, body: &Value) {
 pub async fn create_rule(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let rule_in = extract_rule(&b);
-    let key = rule_in
+    let legacy_explicit_key = rule_in.get("RuleKey").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).is_some();
+    let mut key = rule_in
         .get("RuleKey")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string())
         .unwrap_or_else(|| random_key(16));
+    {
+        let cfg0 = state.config.snapshot();
+        if cfg0.rules().iter().any(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(key.as_str())) {
+            loop {
+                let k = random_key(16);
+                if !cfg0.rules().iter().any(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(k.as_str())) {
+                    key = k;
+                    break;
+                }
+            }
+        }
+    }
     let mut rule = rule_with_defaults(rule_in, &key);
     if let Some(o) = rule.as_object_mut() {
         o.insert("RuleKey".into(), json!(key));
+    }
+    if let Some(dpo) = rule.get_mut("DefaultProxy").and_then(|v| v.as_object_mut()) {
+        dpo.insert("Key".into(), json!(key));
     }
     apply_backend_pool_edits(&mut rule, &b);
     if let Err(errors) = validate_rule_shape(&rule) {
@@ -394,6 +442,10 @@ pub async fn create_rule(State(state): State<Arc<AppState>>, body: Bytes) -> Res
     }
     let key_c = key.clone();
     let rule_c = rule.clone();
+    let rule_name = rule.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let rule_net = rule.get("Network").and_then(|v| v.as_str()).unwrap_or("tcp").to_string();
+    let rule_port = rule.get("ListenPort").and_then(|v| v.as_u64()).unwrap_or(0);
+    let rule_enable = rule.get("Enable").and_then(|v| v.as_bool()).unwrap_or(true);
     let res = state
         .config
         .update(move |root| {
@@ -413,15 +465,20 @@ pub async fn create_rule(State(state): State<Arc<AppState>>, body: Bytes) -> Res
         .await;
     match res {
         Ok(cfg) => {
-            state.logs.info("webservice", format!("rule {key} saved"));
+            let _ = state.proxy.reload(&cfg).await;
+            state.logs.info("webservice", format!("规则 {}（{}）已添加：{} :{} {}", rule_name, key, rule_net, rule_port, if rule_enable { "已启动" } else { "已停用" }));
             state.emit(json!({"type":"webservice_changed","revision":cfg.revision}));
-            Json(json!({
+            let mut out = json!({
+                "clientAuth": null,
+                "logSettingsExpected": ws_log_settings_expected(&key),
+                "msg": "",
                 "ret": 0,
-                "ruleKey": key,
-                "RuleKey": key,
                 "rule": rule,
-                "version": cfg.value.pointer("/webservice/version").and_then(|v| v.as_u64()).unwrap_or(1)
-            }))
+            });
+            if legacy_explicit_key {
+                out["ruleKey"] = json!(key);
+            }
+            Json(out)
             .into_response()
         }
         Err(e) => fail(format!("save rule failed: {e:#}")),
@@ -431,25 +488,38 @@ pub async fn create_rule(State(state): State<Arc<AppState>>, body: Bytes) -> Res
 pub async fn get_rule(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
     let cfg = state.config.snapshot();
     let Some(rule) = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(key.as_str())) else {
-        return fail("规则不存在");
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", key), "ret": 12})).into_response();
     };
     let _ = uri;
     let rule = rule_with_defaults(rule, &key);
+    let version = ws_rule_version(&rule);
     Json(json!({
         "clientAuth": null,
         "ret": 0,
         "rule": rule,
-        "version": cfg.value.pointer("/webservice/version").and_then(|v| v.as_u64()).unwrap_or(1)
+        "version": version
     }))
     .into_response()
 }
 
 pub async fn update_rule(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
+    let cfg_now = state.config.snapshot();
+    let Some(existing_rule) = cfg_now.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(key.as_str())) else {
+        return Json(json!({
+            "errorCode": "WebServiceRuleNotFound",
+            "msg": format!("主规则不存在，请刷新规则列表后重试。 [{}]", key),
+            "ret": 1
+        })).into_response();
+    };
+    let old_enable = existing_rule.get("Enable").and_then(|v| v.as_bool()).unwrap_or(false);
     let b = parse_body(&body);
     let rule_in = extract_rule(&b);
     let mut rule = rule_with_defaults(rule_in, &key);
     if let Some(o) = rule.as_object_mut() {
         o.insert("RuleKey".into(), json!(key));
+    }
+    if let Some(dpo) = rule.get_mut("DefaultProxy").and_then(|v| v.as_object_mut()) {
+        dpo.insert("Key".into(), json!(key));
     }
     apply_backend_pool_edits(&mut rule, &b);
     if let Err(errors) = validate_rule_shape(&rule) {
@@ -457,6 +527,10 @@ pub async fn update_rule(State(state): State<Arc<AppState>>, Path(key): Path<Str
     }
     let key_c = key.clone();
     let rule_c = rule.clone();
+    let rule_name = rule.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let rule_net = rule.get("Network").and_then(|v| v.as_str()).unwrap_or("tcp").to_string();
+    let rule_port = rule.get("ListenPort").and_then(|v| v.as_u64()).unwrap_or(0);
+    let new_enable = rule.get("Enable").and_then(|v| v.as_bool()).unwrap_or(true);
     let res = state
         .config
         .update(move |root| {
@@ -478,13 +552,18 @@ pub async fn update_rule(State(state): State<Arc<AppState>>, Path(key): Path<Str
         .await;
     match res {
         Ok(cfg) => {
-            state.logs.info("webservice", format!("rule {key} updated"));
+            let _ = state.proxy.reload(&cfg).await;
+            if old_enable != new_enable {
+                state.logs.info("webservice", format!("规则 {}（{}）{}", rule_name, key, if new_enable { "已启用" } else { "已停用" }));
+            }
+            state.logs.info("webservice", format!("规则 {}（{}）已更新：{} :{} {}", rule_name, key, rule_net, rule_port, if new_enable { "已启动" } else { "已停用" }));
             state.emit(json!({"type":"webservice_changed","revision":cfg.revision}));
             Json(json!({
+                "clientAuth": null,
+                "logSettingsExpected": ws_log_settings_expected(&key),
+                "msg": "",
                 "ret": 0,
-                "ruleKey": key,
                 "rule": rule,
-                "version": cfg.value.pointer("/webservice/version").and_then(|v| v.as_u64()).unwrap_or(1)
             }))
             .into_response()
         }
@@ -494,6 +573,11 @@ pub async fn update_rule(State(state): State<Arc<AppState>>, Path(key): Path<Str
 
 pub async fn delete_rule(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
     let key_q = q(&uri, "key").unwrap_or(key.clone());
+    let cfg_now = state.config.snapshot();
+    let Some(existing) = cfg_now.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(key_q.as_str())) else {
+        return Json(json!({"msg": format!("删除反向代理规则出错:ItemNotFoundForKey {}", key_q), "ret": 3})).into_response();
+    };
+    let del_name = existing.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let key_c = key_q.clone();
     let res = state
         .config
@@ -511,9 +595,10 @@ pub async fn delete_rule(State(state): State<Arc<AppState>>, Path(key): Path<Str
     state.metrics.remove_rule(&key_q);
     match res {
         Ok(cfg) => {
-            state.logs.info("webservice", format!("rule {key_q} deleted"));
+            let _ = state.proxy.reload(&cfg).await;
+            state.logs.info("webservice", format!("规则 {}（{}）已删除", del_name, key_q));
             state.emit(json!({"type":"webservice_changed","revision":cfg.revision}));
-            Json(json!({"ret": 0})).into_response()
+            Json(json!({"msg": "", "ret": 0})).into_response()
         }
         Err(e) => fail(format!("delete rule failed: {e:#}")),
     }
@@ -1696,7 +1781,10 @@ pub async fn put_ua_filter(State(state): State<Arc<AppState>>, body: Bytes) -> R
         })
         .await;
     match res {
-        Ok(_) => Json(json!({"filter": norm, "ret": 0})).into_response(),
+        Ok(cfg) => {
+            let _ = state.proxy.reload(&cfg).await;
+            Json(json!({"filter": norm, "ret": 0})).into_response()
+        }
         Err(e) => fail(format!("{e:#}")),
     }
 }
@@ -1762,15 +1850,17 @@ pub async fn cgi_list(State(state): State<Arc<AppState>>) -> Response {
     }
     let list: Vec<Value> = items
         .into_iter()
-        .map(|mut c| {
+        .map(|c| {
             let key = c.get("Key").and_then(|v| v.as_str()).unwrap_or("").to_string();
             let mut n = rp_normalize_cgi(&c, &key);
+            let (active, last_err) = if let Some(st) = state.proxy.ctx.cgi_stats.get(&key) {
+                (st.active.load(Ordering::Relaxed), st.last_error.lock().clone())
+            } else { (0, String::new()) };
             if let Some(o) = n.as_object_mut() {
-                o.insert("ActiveConns".into(), json!(0));
-                o.insert("LastError".into(), json!(""));
+                o.insert("ActiveConns".into(), json!(active));
+                o.insert("LastError".into(), json!(last_err));
             }
-            c = n;
-            c
+            n
         })
         .collect();
     Json(json!({"list": list, "ret": 0})).into_response()
@@ -2068,7 +2158,14 @@ pub async fn statistics_export(State(state): State<Arc<AppState>>) -> Response {
     if !stats_enabled(&state) {
         return Json(json!({"msg": "statistics service unavailable", "ret": 1})).into_response();
     }
-    let stats = state.metrics.statistics();
+    let mut stats = state.metrics.statistics();
+    let (reqs, tin, tout) = state.metrics.totals();
+    if let Some(o) = stats.as_object_mut() {
+        o.insert("requests".into(), json!(reqs));
+        o.insert("bytesIn".into(), json!(tin));
+        o.insert("bytesOut".into(), json!(tout));
+        o.insert("timestamp".into(), json!(now_unix()));
+    }
     let body = json!({"version": 1, "exportedAt": now_unix(), "summary": stats, "rules": {}});
     let data = serde_json::to_vec(&body).unwrap_or_default();
     Response::builder()
@@ -2105,12 +2202,9 @@ pub async fn statistics_storage_usage(State(state): State<Arc<AppState>>) -> Res
 }
 
 pub async fn statistics_storage_thresholds(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let cap: i64 = q(&uri, "limitBytes").and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
+    let cap: i64 = q(&uri, "limitBytes").or_else(|| q(&uri, "maxStorageBytes")).and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
     if cap <= 0 {
         return Json(json!({"msg": "invalid statistics storage capacity", "ret": 1})).into_response();
-    }
-    if !stats_enabled(&state) {
-        return Json(json!({"msg": "statistics storage thresholds unavailable", "ret": 1})).into_response();
     }
     Json(json!({
         "ret": 0,
@@ -2184,19 +2278,57 @@ pub async fn webauth_sessions(State(state): State<Arc<AppState>>, uri: Uri) -> R
     let search = q(&uri, "search").unwrap_or_default().to_lowercase();
     let rule_key = q(&uri, "ruleKey").unwrap_or_default();
     let sub_rule_key = q(&uri, "subRuleKey").unwrap_or_default();
+    let cfg = state.config.snapshot();
+    let rules = cfg.rules();
     let mut filtered: Vec<Value> = Vec::new();
     for e in state.proxy.ctx.webauth_sessions.iter() {
         let s = e.value();
-        if !rule_key.is_empty() && rule_key != "default" { continue; }
+        let now = now_unix() as i64;
+        if s.expires <= now { continue; }
+        if !rule_key.is_empty() && rule_key != "default" && s.rule_key != rule_key { continue; }
         if !sub_rule_key.is_empty() && s.sub_key != sub_rule_key { continue; }
+        let (rule_name, sub_name, frontend_path, matched_path, fe_sub) = rules.iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(s.rule_key.as_str())).map(|r| {
+            let rname = r.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let sub = if s.sub_key == s.rule_key {
+                r.get("DefaultProxy").cloned()
+            } else {
+                r.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|x| x.get("Key").and_then(|v| v.as_str()) == Some(s.sub_key.as_str())).cloned())
+            };
+            let sname = sub.as_ref().and_then(|x| x.get("Remark").and_then(|v| v.as_str())).unwrap_or("").to_string();
+            let dom = sub.as_ref().and_then(|x| x.get("Domains")).and_then(|v| v.as_array()).and_then(|a| a.first()).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let fp = if s.frontend_path.is_empty() { dom } else { s.frontend_path.clone() };
+            (rname, sname, fp.clone(), if s.matched_frontend_path.is_empty() { fp } else { s.matched_frontend_path.clone() }, ())
+        }).unwrap_or((String::new(), String::new(), s.frontend_path.clone(), s.matched_frontend_path.clone(), ()));
+        let _ = fe_sub;
+        let sid = e.key().clone();
+        let display = if sid.len() > 8 { format!("{}...{}", &sid[..4], &sid[sid.len()-4..]) } else { sid.clone() };
+        let created = if s.created_at > 0 { s.created_at } else { s.expires - 43200 };
+        let refresh = if s.last_refresh_at > 0 { s.last_refresh_at } else { created };
         let item = json!({
-            "id": e.key(),
-            "session": e.key(),
-            "ruleKey": "",
-            "subRuleKey": s.sub_key,
-            "user": s.user,
-            "username": s.user,
-            "expiresAt": s.expires
+            "SessionID": sid,
+            "DisplaySessionID": display,
+            "RuleKey": s.rule_key,
+            "RuleName": rule_name,
+            "SubRuleKey": s.sub_key,
+            "SubRuleName": sub_name,
+            "FrontendPath": frontend_path,
+            "MatchedFrontendPath": matched_path,
+            "Username": s.user,
+            "AuthType": if s.auth_type.is_empty() { "basic" } else { s.auth_type.as_str() },
+            "AuthSource": if s.auth_source.is_empty() { "local" } else { s.auth_source.as_str() },
+            "AuthProvider": "",
+            "DisplayUser": s.user,
+            "CreatedAt": created,
+            "LastRefreshAt": refresh,
+            "ExpiresAt": s.expires,
+            "LastRefreshIP": if s.last_refresh_ip.is_empty() { "127.0.0.1" } else { s.last_refresh_ip.as_str() },
+            "Source": {
+                "observedAt": refresh,
+                "peerIP": if s.last_refresh_ip.is_empty() { "127.0.0.1" } else { s.last_refresh_ip.as_str() },
+                "clientIP": if s.last_refresh_ip.is_empty() { "127.0.0.1" } else { s.last_refresh_ip.as_str() },
+                "policy": "custom",
+                "reason": "trusted_direct"
+            }
         });
         if !search.is_empty() {
             let blob = serde_json::to_string(&item).unwrap_or_default().to_lowercase();
@@ -2217,7 +2349,7 @@ pub async fn webauth_session_delete(State(state): State<Arc<AppState>>, Path(ses
         .ctx
         .webauth_sessions
         .iter()
-        .filter(|e| e.key() == &session || e.value().sub_key == session)
+        .filter(|e| e.key() == &session)
         .map(|e| e.key().clone())
         .collect();
     for k in keys { state.proxy.ctx.webauth_sessions.remove(&k); }
@@ -2439,6 +2571,12 @@ pub async fn discovery_status(Path(job_id): Path<String>) -> Response {
 }
 
 pub async fn front_display_mode(State(state): State<Arc<AppState>>, Path((rule_key, mode)): Path<(String, String)>) -> Response {
+    if mode != "showAll" && mode != "onlyEnabled" {
+        return Json(json!({"msg": "InvalidFrontRulesDisplayMode", "ret": 2})).into_response();
+    }
+    if ws_rule_exists(&state.config.snapshot(), &rule_key).is_none() {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    }
     let key_c = rule_key.clone();
     let mode_c = mode.clone();
     let res = state
@@ -2460,18 +2598,44 @@ pub async fn front_display_mode(State(state): State<Arc<AppState>>, Path((rule_k
     }
 }
 
-pub async fn disconnect_conn(Path((_rule, _conn)): Path<(String, String)>) -> Response {
-    Json(json!({"ret": 0})).into_response()
+pub async fn disconnect_conn(State(state): State<Arc<AppState>>, Path((rule, conn)): Path<(String, String)>) -> Response {
+    if ws_rule_exists(&state.config.snapshot(), &rule).is_none() {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule), "ret": 12})).into_response();
+    }
+    state.logs.warn("webservice", format!("尝试断开连接 {}：ConnectionLost", conn));
+    Json(json!({"msg": "ConnectionLost", "ret": 12})).into_response()
 }
 
 pub async fn update_sub_rule_config(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, body: Bytes) -> Response {
     let b = parse_body(&body);
+    let cfg_now = state.config.snapshot();
+    let Some(rule_now) = ws_rule_exists(&cfg_now, &rule_key) else {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    };
+    if !ws_sub_exists(&rule_now, &sub_key) {
+        return ws_item_not_found(&sub_key, 12);
+    }
+    let cur_sub = if sub_key == rule_key {
+        rule_now.get("DefaultProxy").cloned().unwrap_or(Value::Null)
+    } else {
+        rule_now.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str()))).cloned().unwrap_or(Value::Null)
+    };
+    let cur_ver = ws_subrule_version(&cur_sub);
+    if let Some(ver) = b.get("Version").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+        if ver != cur_ver {
+            return Json(json!({"msg": "WebServiceSubRuleChanged", "ret": 2})).into_response();
+        }
+    }
     let mut config_in = b
         .get("SubRule")
         .or_else(|| b.get("subRule"))
         .or_else(|| b.get("config"))
         .cloned()
-        .unwrap_or_else(|| b.clone());
+        .unwrap_or_else(|| {
+            let mut x = b.clone();
+            if let Some(o) = x.as_object_mut() { o.remove("Version"); }
+            x
+        });
     if let Some(bp) = b.get("BackendPoolConfig").filter(|v| !v.is_null()) {
         if let Some(o) = config_in.as_object_mut() {
             let params = o.entry("OtherParams").or_insert_with(|| json!({}));
@@ -2481,12 +2645,13 @@ pub async fn update_sub_rule_config(State(state): State<Arc<AppState>>, Path((ru
             }
         }
     }
-    let config = subrule_with_defaults(config_in, &sub_key, false);
+    let config = subrule_with_defaults(config_in, &sub_key, sub_key != rule_key);
     let probe_rule = json!({"RuleKey": rule_key, "DefaultProxy": {}, "ProxyList": [config.clone()]});
     if let Err(errors) = validate_rule_shape(&probe_rule) {
         return Json(json!({"ret": 1, "msg": errors.join("; "), "errors": errors})).into_response();
     }
     let config_resp = config.clone();
+    let version_resp = ws_subrule_version(&config);
     let rk = rule_key.clone();
     let sk = sub_key.clone();
     let res = state
@@ -2498,22 +2663,30 @@ pub async fn update_sub_rule_config(State(state): State<Arc<AppState>>, Path((ru
             if let Some(o) = cfg.as_object_mut() {
                 o.insert("Key".into(), json!(sk));
             }
-            if let Some(subs) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
-                if let Some(pos) = subs.iter().position(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
-                    subs[pos] = cfg.clone();
-                } else {
-                    subs.push(cfg.clone());
+            if sk == rk {
+                if let Some(o) = rule.as_object_mut() {
+                    o.insert("DefaultProxy".into(), cfg.clone());
                 }
-            } else if let Some(o) = rule.as_object_mut() {
-                o.insert("ProxyList".into(), json!([cfg.clone()]));
+            } else {
+                let subs = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut());
+                if let Some(subs) = subs {
+                    if let Some(pos) = subs.iter().position(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
+                        subs[pos] = cfg.clone();
+                    } else {
+                        subs.push(cfg.clone());
+                    }
+                } else if let Some(o) = rule.as_object_mut() {
+                    o.insert("ProxyList".into(), json!([cfg.clone()]));
+                }
             }
             Ok(())
         })
         .await;
     match res {
         Ok(cfg) => {
+            let _ = state.proxy.reload(&cfg).await;
             state.emit(json!({"type":"webservice_changed","revision":cfg.revision}));
-            Json(json!({"ret": 0, "subRule": config_resp})).into_response()
+            Json(json!({"msg": "", "ret": 0, "subRule": config_resp, "version": version_resp})).into_response()
         }
         Err(e) => fail(format!("{e:#}")),
     }
@@ -2521,7 +2694,27 @@ pub async fn update_sub_rule_config(State(state): State<Arc<AppState>>, Path((ru
 
 pub async fn update_sub_rule_group(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let group = b.get("GroupKey").or_else(|| b.get("groupKey")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    };
+    let Some(sub) = (if sub_key == rule_key { rule.get("DefaultProxy").cloned() } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())).cloned())
+    }) else {
+        return ws_item_not_found(&sub_key, 12);
+    };
+    let cur = sub.get("GroupKey").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if let Some(exp) = b.get("expectedGroupKey") {
+        let exp_s = exp.as_str().unwrap_or("");
+        if exp_s != cur && !(exp_s == "default" && cur.is_empty()) {
+            return Json(json!({"msg": "SubRuleGroupChanged", "ret": 2})).into_response();
+        }
+    }
+    let mut group = b.get("groupKey").or_else(|| b.get("GroupKey")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if group == "default" { group = String::new(); }
+    if !group.is_empty() && !cfg.groups().iter().any(|g| g.get("Key").and_then(|v| v.as_str()) == Some(group.as_str())) {
+        return Json(json!({"msg": "GroupNotFound", "ret": 2})).into_response();
+    }
     let rk = rule_key.clone();
     let sk = sub_key.clone();
     let res = state
@@ -2529,11 +2722,14 @@ pub async fn update_sub_rule_group(State(state): State<Arc<AppState>>, Path((rul
         .update(move |root| {
             if let Some(arr) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
                 if let Some(rule) = arr.iter_mut().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rk.as_str())) {
-                    if let Some(subs) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
-                        if let Some(s) = subs.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
-                            if let Some(o) = s.as_object_mut() {
-                                o.insert("GroupKey".into(), json!(group));
-                            }
+                    let target = if sk == rk {
+                        rule.get_mut("DefaultProxy")
+                    } else {
+                        rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()).and_then(|a| a.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())))
+                    };
+                    if let Some(s) = target {
+                        if let Some(o) = s.as_object_mut() {
+                            o.insert("GroupKey".into(), json!(group));
                         }
                     }
                 }
@@ -2550,67 +2746,153 @@ pub async fn update_sub_rule_group(State(state): State<Arc<AppState>>, Path((rul
     }
 }
 
-pub async fn backend_pool_status(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
-    if let Some(snap) = state.proxy.find_rule_snapshot(&rule_key) {
-        let sub = snap
-            .sub_rules
-            .iter()
-            .find(|s| s.key == sub_key)
-            .or_else(|| snap.default_proxy.as_ref().filter(|s| s.key == sub_key));
-        if let Some(s) = sub {
-            if let Some(pool) = &s.backend_pool {
-                let mut snapv = pool.snapshot();
-                if let Some(o) = snapv.as_object_mut() {
-                    o.insert("ret".into(), json!(0));
-                    o.insert("ruleKey".into(), json!(rule_key));
-                    o.insert("subRuleKey".into(), json!(sub_key));
-                    let nodes = o.get("Nodes").cloned();
-                    if let Some(n) = &nodes {
-                        o.insert("targets".into(), n.clone());
-                        o.insert("nodes".into(), n.clone());
-                    }
-                    let healthy = nodes
-                        .as_ref()
-                        .and_then(|v| v.as_array())
-                        .map(|a| a.iter().filter(|n| n.get("Healthy").and_then(|v| v.as_bool()).unwrap_or(true)).count())
-                        .unwrap_or(0);
-                    let total = nodes.as_ref().and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-                    o.insert("healthy".into(), json!(healthy));
-                    o.insert("total".into(), json!(total));
-                }
-                return Json(snapv).into_response();
+pub async fn update_sub_rule_group_order(State(state): State<Arc<AppState>>, Path(rule_key): Path<String>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let mut order: Vec<String> = Vec::new();
+    let mut group_key = String::new();
+    let mut group_mode = false;
+    if let Some(arr) = b.as_array() {
+        order = arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+    } else if let Some(o) = b.as_object() {
+        if let Some(gk) = o.get("groupKey").and_then(|v| v.as_str()) {
+            group_mode = true;
+            group_key = if gk == "default" { String::new() } else { gk.to_string() };
+        }
+        for k in ["orderList", "order", "subRuleKeys", "keys"] {
+            if let Some(arr) = o.get(k).and_then(|v| v.as_array()) {
+                order = arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+                if !order.is_empty() { break; }
             }
         }
     }
+    if order.is_empty() {
+        return Json(json!({"msg": "InvalidSubRuleOrder", "ret": 2})).into_response();
+    }
+    let cfg_now = state.config.snapshot();
+    if ws_rule_exists(&cfg_now, &rule_key).is_none() {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    }
+    let rk = rule_key.clone();
+    let res = state
+        .config
+        .update(move |root| {
+            let arr = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()).ok_or_else(|| anyhow::anyhow!("rules missing"))?;
+            let rule = arr.iter_mut().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rk.as_str())).ok_or_else(|| anyhow::anyhow!("rule missing"))?;
+            let Some(pl) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) else { return Ok(()); };
+            let order_idx: std::collections::HashMap<String, usize> = order.iter().enumerate().map(|(i, k)| (k.clone(), i)).collect();
+            if !group_mode {
+                let mut old = std::mem::take(pl);
+                let mut out = Vec::new();
+                for k in &order {
+                    if let Some(pos) = old.iter().position(|s| s.get("Key").and_then(|v| v.as_str()) == Some(k.as_str())) {
+                        out.push(old.remove(pos));
+                    }
+                }
+                out.extend(old);
+                *pl = out;
+            } else {
+                // Reorder matching group members only, preserving positions of other groups.
+                let mut matched: Vec<(usize, Value)> = Vec::new();
+                let mut rest: Vec<Value> = Vec::new();
+                for item in pl.iter() {
+                    let gk = item.get("GroupKey").and_then(|v| v.as_str()).unwrap_or("");
+                    if gk == group_key && order_idx.contains_key(item.get("Key").and_then(|v| v.as_str()).unwrap_or("")) {
+                        matched.push((pl.len(), item.clone()));
+                    } else {
+                        rest.push(item.clone());
+                    }
+                }
+                // Reconstruct: group members at their original positions in requested order.
+                let mut positions: Vec<usize> = Vec::new();
+                for (i, item) in pl.iter().enumerate() {
+                    let gk = item.get("GroupKey").and_then(|v| v.as_str()).unwrap_or("");
+                    if gk == group_key && order_idx.contains_key(item.get("Key").and_then(|v| v.as_str()).unwrap_or("")) {
+                        positions.push(i);
+                    }
+                }
+                matched.sort_by_key(|(_, item)| *order_idx.get(item.get("Key").and_then(|v| v.as_str()).unwrap_or("")).unwrap_or(&usize::MAX));
+                let mut new_list: Vec<Option<Value>> = vec![None; pl.len()];
+                let mut oi = 0usize;
+                let mut mi = 0usize;
+                for i in 0..pl.len() {
+                    if mi < positions.len() && positions[mi] == i {
+                        if let Some((_, item)) = matched.get(mi) { new_list[i] = Some(item.clone()); }
+                        mi += 1;
+                    } else if oi < rest.len() {
+                        new_list[i] = Some(rest[oi].clone());
+                        oi += 1;
+                    }
+                }
+                *pl = new_list.into_iter().flatten().collect();
+            }
+            Ok(())
+        })
+        .await;
+    match res {
+        Ok(cfg) => {
+            let _ = state.proxy.reload(&cfg).await;
+            state.emit(json!({"type":"webservice_changed","revision":cfg.revision}));
+            Json(json!({"ret": 0})).into_response()
+        }
+        Err(e) => fail(format!("{e:#}")),
+    }
+}
+
+pub async fn backend_pool_status(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
     let cfg = state.config.snapshot();
-    let sub = cfg
-        .rules()
-        .into_iter()
-        .find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()))
-        .and_then(|r| r.get("ProxyList").and_then(|v| v.as_array()).cloned())
-        .and_then(|a| a.into_iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())));
-    let pool = sub
-        .as_ref()
-        .and_then(|s| s.pointer("/OtherParams/BackendPool").or_else(|| s.get("BackendPool")))
-        .cloned()
-        .unwrap_or(Value::Null);
-    let targets = pool
-        .get("Nodes")
-        .cloned()
-        .or_else(|| sub.as_ref().and_then(|s| s.get("Locations")).cloned())
-        .unwrap_or_else(|| json!([]));
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": "WebServiceBackendTargetNotFound", "ret": 4})).into_response();
+    };
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned()
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())).cloned())
+    };
+    let Some(sub) = sub else {
+        return Json(json!({"msg": "WebServiceBackendTargetNotFound", "ret": 4})).into_response();
+    };
+    let bp = sub.pointer("/OtherParams/BackendPool").or_else(|| sub.get("BackendPool")).cloned();
+    let structured = bp.as_ref().map(|v| v.as_object().map(|o| !o.is_empty()).unwrap_or(false)).unwrap_or(false);
+    let mut nodes: Vec<Value> = Vec::new();
+    if let Some(arr) = bp.as_ref().and_then(|v| v.get("Nodes")).and_then(|v| v.as_array()) {
+        for nm in arr {
+            let id = nm.get("ID").or_else(|| nm.get("Id")).and_then(|v| v.as_str()).unwrap_or("");
+            let addr = nm.get("Address").and_then(|v| v.as_str()).unwrap_or("");
+            let enabled = nm.get("Enabled").and_then(|v| v.as_bool()).unwrap_or(true);
+            let weight = nm.get("Weight").and_then(|v| v.as_u64()).unwrap_or(1);
+            let health = state.proxy.find_rule_snapshot(&rule_key)
+                .and_then(|snap| {
+                    let s = if sub_key == snap.key { snap.default_proxy.as_ref() } else { snap.sub_rules.iter().find(|s| s.key == sub_key) };
+                    s.and_then(|s| s.backend_pool.as_ref()).and_then(|p| p.snapshot().get("Nodes").cloned())
+                })
+                .and_then(|v| v.as_array().cloned())
+                .and_then(|a| a.into_iter().find(|x| x.get("ID").and_then(|v| v.as_str()) == Some(id)).and_then(|x| x.get("Healthy").and_then(|v| v.as_bool())))
+                .map(|h| if h { "healthy" } else { "unhealthy" }).unwrap_or("unknown");
+            nodes.push(json!({
+                "ID": id, "Address": addr, "Enabled": enabled, "Weight": weight,
+                "Health": health, "Draining": false, "ActiveRequests": 0, "MaxActiveRequests": 0,
+                "LastProbeResult": "", "LastProbeAtMS": 0, "LastSkippedAtMS": 0, "LastProbeAgeMS": -1
+            }));
+        }
+    }
+    let policy = bp.as_ref().and_then(|b| b.get("Policy")).and_then(|v| v.as_str()).unwrap_or("weighted_round_robin");
+    let healthy = nodes.iter().filter(|n| n.get("Health").and_then(|v| v.as_str()) == Some("healthy")).count();
+    let total = nodes.len();
     Json(json!({
-        "ret": 0,
-        "targets": targets,
-        "Targets": targets,
-        "backends": targets,
-        "Nodes": targets,
-        "healthy": 0,
-        "total": 0,
-        "policy": pool.get("Policy").cloned().unwrap_or(json!("round_robin")),
-        "enabled": pool.get("Enabled").cloned().unwrap_or(json!(false))
-    }))
-    .into_response()
+        "data": {
+            "Initialized": true,
+            "Structured": structured,
+            "Retired": false,
+            "ProbeState": "disabled",
+            "Nodes": nodes.clone()
+        },
+        "Nodes": nodes,
+        "healthy": healthy,
+        "total": total,
+        "Policy": policy,
+        "msg": "",
+        "ret": 0
+    })).into_response()
 }
 
 pub async fn dynamic_target_port_status(
@@ -2657,14 +2939,21 @@ pub async fn dynamic_target_port_status(
     let start = page.saturating_mul(page_size);
     let page_items: Vec<Value> = items.into_iter().skip(start).take(page_size).collect();
     let cfg = state.config.snapshot();
-    let sub = cfg
-        .rules()
-        .into_iter()
-        .find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()))
-        .and_then(|r| r.get("ProxyList").and_then(|v| v.as_array()).cloned())
-        .and_then(|a| a.into_iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())));
-    let backend = sub
-        .as_ref()
+    let Some(rule_v) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"ret": 2, "msg": format!("ItemNotFoundForKey {}", sub_key), "items": [], "httpCount": 0, "httpsCount": 0, "page": 1, "pageSize": 20, "total": 0})).into_response();
+    };
+    let sub = if sub_key == rule_key {
+        rule_v.get("DefaultProxy").cloned()
+    } else {
+        rule_v.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())).cloned())
+    };
+    let Some(sub) = sub else {
+        return Json(json!({"ret": 2, "msg": format!("ItemNotFoundForKey {}", sub_key), "items": [], "httpCount": 0, "httpsCount": 0, "page": 1, "pageSize": 20, "total": 0})).into_response();
+    };
+    if sub.get("WebServiceType").and_then(|v| v.as_str()) != Some("dynamicTargetPortProxy") {
+        return Json(json!({"msg": "NotDynamicTargetPortProxy", "ret": 3})).into_response();
+    }
+    let backend = Some(&sub)
         .and_then(|s| s.pointer("/DynamicTargetPortProxy/BackendIP"))
         .and_then(|v| v.as_str())
         .unwrap_or("")
@@ -2686,78 +2975,116 @@ pub async fn dynamic_target_port_status(
     .into_response()
 }
 
-pub async fn backend_errors(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
+pub async fn backend_errors(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key)): Path<(String, String)>,
+    method: axum::http::Method,
+) -> Response {
     let cfg = state.config.snapshot();
-    let rule = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()));
-    let Some(rule) = rule else {
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
         return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
     };
-    let sub_exists = rule.get("RuleKey").and_then(|v| v.as_str()) == Some(sub_key.as_str())
-        || rule
-            .get("ProxyList")
-            .and_then(|v| v.as_array())
-            .map(|a| a.iter().any(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())))
-            .unwrap_or(false);
-    if !sub_exists {
+    if !ws_sub_exists(&rule, &sub_key) {
         return Json(json!({"msg": "SubRuleNotFound", "ret": 2})).into_response();
     }
-    let mut errors: Vec<Value> = Vec::new();
-    for entry in state.proxy.errors.iter() {
-        if entry.key().contains(&rule_key) {
-            errors.push(json!({"Error": entry.value(), "ruleKey": entry.key()}));
+    let key = format!("{}\0{}", rule_key, sub_key);
+    match method {
+        axum::http::Method::DELETE => {
+            state.proxy.ctx.backend_errors.lock().remove(&key);
+            Json(json!({"ret": 0})).into_response()
+        }
+        axum::http::Method::POST | axum::http::Method::PUT => {
+            Json(json!({"ret": 0})).into_response()
+        }
+        _ => {
+            let map = state.proxy.ctx.backend_errors.lock();
+            let mut out: Vec<Value> = map.get(&key).cloned().unwrap_or_default();
+            out.reverse();
+            out.truncate(3);
+            Json(json!({"limit": 3, "list": out, "ret": 0})).into_response()
         }
     }
-    Json(json!({"ret": 0, "errors": errors, "list": errors, "limit": 3})).into_response()
 }
 
-pub async fn cache_status() -> Response {
-    Json(json!({"ret": 0, "enabled": false, "entries": 0, "sizeBytes": 0, "hits": 0, "misses": 0})).into_response()
+pub async fn cache_status(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return ws_item_not_found(&rule_key, 12);
+    };
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned()
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str()))).cloned()
+    };
+    let Some(sub) = sub else {
+        return ws_item_not_found(&sub_key, 12);
+    };
+    let rc = sub.get("ResponseCache").or_else(|| sub.get("OtherParams").and_then(|o| o.get("ResponseCache")));
+    let enabled = rc.and_then(|r| r.get("Enabled")).and_then(|v| v.as_bool()).unwrap_or(false);
+    let actual_sub = sub.get("Key").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(sub_key.as_str());
+    let prefix = format!("{rule_key}::{actual_sub}::");
+    let entries = state.proxy.ctx.response_cache.entries.lock();
+    let mut count = 0usize;
+    let mut size = 0u64;
+    for (k, v) in entries.iter() {
+        if k.starts_with(&prefix) {
+            count += 1;
+            size += v.body.len() as u64;
+        }
+    }
+    let hits = state.proxy.ctx.response_cache.hits.load(std::sync::atomic::Ordering::Relaxed);
+    let misses = state.proxy.ctx.response_cache.misses.load(std::sync::atomic::Ordering::Relaxed);
+    Json(json!({"ret": 0, "enabled": enabled, "entries": count, "sizeBytes": size, "hits": hits, "misses": misses})).into_response()
 }
 
-pub async fn cache_prune() -> Response {
-    Json(json!({"ret": 0, "removed": 0})).into_response()
+pub async fn cache_prune(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return ws_item_not_found(&rule_key, 12);
+    };
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned()
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str()))).cloned()
+    };
+    let Some(sub) = sub else {
+        return ws_item_not_found(&sub_key, 12);
+    };
+    let actual_sub = sub.get("Key").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(sub_key.as_str());
+    let prefix = format!("{rule_key}::{actual_sub}::");
+    let mut entries = state.proxy.ctx.response_cache.entries.lock();
+    let before = entries.len();
+    entries.retain(|k, _| !k.starts_with(&prefix));
+    let removed = before.saturating_sub(entries.len());
+    Json(json!({"ret": 0, "removed": removed})).into_response()
 }
 
 pub async fn edit_snapshot(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>) -> Response {
     let cfg = state.config.snapshot();
-    let rule = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()));
-    let Some(rule_raw) = rule else {
-        return fail("规则不存在");
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 1})).into_response();
     };
-    let mut rule = rule_with_defaults(rule_raw, &rule_key);
-    // Keep the snapshot shape consumed by the original frontend: snapshot.{RuleKey,SubRule,Context}.
+    if !ws_sub_exists(&rule, &sub_key) {
+        return ws_item_not_found(&sub_key, 12);
+    }
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned().unwrap_or(Value::Null)
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str()))).cloned().unwrap_or(Value::Null)
+    };
     let context = json!({
         "Enable": rule.get("Enable").cloned().unwrap_or(json!(true)),
         "ListenPort": rule.get("ListenPort").cloned().unwrap_or(json!(0)),
-        "ListenIP": rule.get("ListenIP").cloned().unwrap_or(json!("")),
+        "FrontendPortRules": null,
         "EnableTLS": rule.get("EnableTLS").cloned().unwrap_or(json!(false)),
         "Http3": rule.get("Http3").cloned().unwrap_or(json!(false)),
-        "RuleName": rule.get("RuleName").cloned().unwrap_or(json!("")),
-        "Network": rule.get("Network").cloned().unwrap_or(json!("tcp4")),
+        "OtherSocketLocations": []
     });
-    let sub = rule
-        .get("ProxyList")
-        .and_then(|v| v.as_array())
-        .and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())))
-        .cloned();
-    let Some(sub) = sub else {
-        return fail("子规则不存在");
-    };
-    let mut snapshot = sub.clone();
-    if let Some(o) = snapshot.as_object_mut() {
-        o.insert("RuleKey".into(), json!(rule_key));
-        o.insert("SubRule".into(), sub.clone());
-        o.insert("Context".into(), context);
-    }
-    let _ = &mut rule;
     Json(json!({
-        "ret": 0,
-        "rule": rule,
-        "subRule": sub,
-        "snapshot": snapshot,
-        "version": cfg.value.pointer("/webservice/version").and_then(|v| v.as_u64()).unwrap_or(1)
-    }))
-    .into_response()
+        "Context": context,
+        "SubRule": sub,
+        "Version": ws_subrule_version(&sub)
+    })).into_response()
 }
 
 pub async fn access_detail(
@@ -2812,38 +3139,61 @@ pub async fn delete_sub_rule(State(state): State<Arc<AppState>>, Path((rule_key,
 }
 
 // ---------------- web service file manager ----------------
+#[derive(Clone)]
 struct MountInfo {
+    index: usize,
     root: std::path::PathBuf,
     writable: bool,
     display_name: String,
+    binding: String,
+    raw: Value,
+}
+
+fn mount_binding(sub_key: &str, index: usize, root: &std::path::Path, name: &str) -> String {
+    let data = format!("{}|{}|{}|{}", sub_key, index, root.to_string_lossy(), name);
+    let mut h = Sha256::new();
+    h.update(data.as_bytes());
+    hex::encode(h.finalize())
+}
+
+fn all_mounts(state: &Arc<AppState>, rule_key: &str, sub_key: &str) -> Vec<MountInfo> {
+    let cfg = state.config.snapshot();
+    let Some(rule) = cfg.rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key)) else { return Vec::new(); };
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned()
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key)).cloned())
+    };
+    let Some(sub) = sub else { return Vec::new(); };
+    let mut mounts: Vec<MountInfo> = Vec::new();
+    if let Some(arr) = sub.get("FileServerMountList").and_then(|v| v.as_array()) {
+        for (i, m) in arr.iter().enumerate() {
+            let kind = m.get("Type").and_then(|v| v.as_str()).unwrap_or("local");
+            let param = m.get("Param").and_then(|v| v.as_str()).unwrap_or("");
+            if param.is_empty() { continue; }
+            let root = if kind == "store" || kind.contains("storage") {
+                let items = cfg.value.pointer("/storage/list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                let local = items.iter().find(|it| it.get("Key").and_then(|v| v.as_str()) == Some(param))
+                    .and_then(|it| it.pointer("/Params/LocalPath")).and_then(|v| v.as_str()).unwrap_or("");
+                if local.is_empty() { continue; }
+                std::path::PathBuf::from(local)
+            } else {
+                std::path::PathBuf::from(param)
+            };
+            let mut name = m.get("DisplayName").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            if name.is_empty() {
+                name = root.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| format!("mount{}", i + 1));
+            }
+            let writable = m.get("Writable").and_then(|v| v.as_bool()).unwrap_or(false);
+            let binding = mount_binding(sub_key, i, &root, &name);
+            mounts.push(MountInfo { index: i, root, writable, display_name: name, binding, raw: m.clone() });
+        }
+    }
+    mounts
 }
 
 fn mount_for(state: &Arc<AppState>, rule_key: &str, sub_key: &str, index: usize) -> Option<MountInfo> {
-    let cfg = state.config.snapshot();
-    let sub = cfg
-        .rules()
-        .into_iter()
-        .find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key))
-        .and_then(|r| r.get("ProxyList").and_then(|v| v.as_array()).cloned())
-        .and_then(|a| a.into_iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key)))?;
-    let mounts = sub.get("FileServerMountList").and_then(|v| v.as_array())?;
-    let m = mounts.get(index)?;
-    let kind = m.get("Type").and_then(|v| v.as_str()).unwrap_or("local");
-    let param = m.get("Param").and_then(|v| v.as_str()).unwrap_or("");
-    let writable = m.get("Writable").and_then(|v| v.as_bool()).unwrap_or(false);
-    let display_name = m.get("DisplayName").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let root = if kind == "store" {
-        let items = cfg.value.pointer("/storage/list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let item = items.into_iter().find(|i| i.get("Key").and_then(|v| v.as_str()) == Some(param));
-        let local = item.as_ref().and_then(|i| i.pointer("/Params/LocalPath")).and_then(|v| v.as_str()).unwrap_or("");
-        if local.is_empty() {
-            return None;
-        }
-        std::path::PathBuf::from(local)
-    } else {
-        std::path::PathBuf::from(param)
-    };
-    Some(MountInfo { root, writable, display_name })
+    all_mounts(state, rule_key, sub_key).into_iter().find(|m| m.index == index)
 }
 
 fn safe_join(root: &std::path::Path, virtual_path: &str) -> Option<std::path::PathBuf> {
@@ -2867,254 +3217,714 @@ fn virtual_path_norm(p: &str) -> String {
     format!("/{}", parts.join("/"))
 }
 
-fn file_entry_value(root: &std::path::Path, path: &std::path::Path, name: &str) -> Value {
-    let md = std::fs::metadata(path).ok();
+fn iso_modified(meta: &std::fs::Metadata) -> String {
+    match meta.modified().ok().map(|t| chrono::DateTime::<chrono::Local>::from(t)) {
+        Some(dt) => dt.to_rfc3339_opts(chrono::SecondsFormat::Nanos, false),
+        None => chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, false),
+    }
+}
+
+fn file_sha256_version(full: &std::path::Path) -> String {
+    match std::fs::read(full) {
+        Ok(data) => {
+            let mut h = Sha256::new();
+            h.update(&data);
+            format!("\"sha256-{}\"", hex::encode(h.finalize()))
+        }
+        Err(_) => "absent".to_string(),
+    }
+}
+
+fn fm_entry_value(root: &std::path::Path, full: &std::path::Path, writable: bool, max_edit: u64) -> Value {
+    let md = std::fs::metadata(full).ok();
     let is_dir = md.as_ref().map(|m| m.is_dir()).unwrap_or(false);
     let size = md.as_ref().map(|m| m.len()).unwrap_or(0);
-    let modified = md.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
-    let rel = path.strip_prefix(root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+    let modified = md.as_ref().map(iso_modified).unwrap_or_else(|| chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, false));
+    let rel = full.strip_prefix(root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     let vpath = if rel.is_empty() { "/".to_string() } else { format!("/{rel}") };
-    let mut obj = Map::new();
-    obj.insert("name".into(), json!(name));
-    obj.insert("kind".into(), json!(if is_dir { "directory" } else { "file" }));
-    obj.insert("path".into(), json!(vpath));
-    obj.insert("size".into(), json!(size));
-    obj.insert("modified".into(), json!(modified));
-    obj.insert("mtime".into(), json!(modified));
-    obj.insert("isDir".into(), json!(is_dir));
-    Value::Object(obj)
+    let caps = json!({
+        "supported": true,
+        "create": writable && is_dir,
+        "edit": writable && !is_dir && size <= max_edit,
+        "rename": writable && vpath != "/",
+        "move": writable && vpath != "/",
+        "copy": vpath != "/",
+        "delete": writable && vpath != "/",
+        "root": vpath == "/"
+    });
+    json!({
+        "path": vpath,
+        "name": full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
+        "kind": if is_dir { "directory" } else { "file" },
+        "size": size,
+        "modified": modified,
+        "mtime": md.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0),
+        "isDir": is_dir,
+        "capabilities": caps
+    })
+}
+
+fn file_entry_value(root: &std::path::Path, path: &std::path::Path, name: &str) -> Value {
+    let mut v = fm_entry_value(root, path, false, 2097152);
+    if let Some(o) = v.as_object_mut() {
+        o.insert("name".into(), json!(name));
+    }
+    v
+}
+
+fn fm_err(status: StatusCode, code: &str) -> Response {
+    (status, Json(json!({"code": code}))).into_response()
+}
+
+fn fm_err_msg(status: StatusCode, code: &str, msg: &str) -> Response {
+    (status, Json(json!({"code": code, "msg": msg}))).into_response()
+}
+
+fn fm_count_caps(writable: bool, is_root: bool) -> Value {
+    json!({
+        "supported": true,
+        "create": writable,
+        "edit": false,
+        "rename": writable && !is_root,
+        "move": writable && !is_root,
+        "copy": !is_root,
+        "delete": writable && !is_root,
+        "root": is_root
+    })
+}
+
+fn copy_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    let md = std::fs::metadata(src)?;
+    if md.is_dir() {
+        std::fs::create_dir_all(dst)?;
+        for ent in std::fs::read_dir(src)? {
+            let ent = ent?;
+            copy_recursive(&ent.path(), &dst.join(ent.file_name()))?;
+        }
+    } else {
+        if let Some(parent) = dst.parent() { std::fs::create_dir_all(parent)?; }
+        std::fs::copy(src, dst)?;
+    }
+    Ok(())
+}
+
+fn remove_any(path: &std::path::Path) -> std::io::Result<()> {
+    let md = std::fs::symlink_metadata(path)?;
+    if md.is_dir() { std::fs::remove_dir_all(path) } else { std::fs::remove_file(path) }
+}
+
+fn trash_index_path(root: &std::path::Path) -> std::path::PathBuf { root.join(".lucky-trash").join("index.json") }
+fn trash_index_load(root: &std::path::Path) -> Vec<Value> {
+    std::fs::read_to_string(trash_index_path(root)).ok().and_then(|s| serde_json::from_str::<Vec<Value>>(&s).ok()).unwrap_or_default()
+}
+fn trash_index_save(root: &std::path::Path, items: &[Value]) {
+    let _ = std::fs::create_dir_all(root.join(".lucky-trash"));
+    let _ = std::fs::write(trash_index_path(root), serde_json::to_vec(items).unwrap_or_else(|_| b"[]".to_vec()));
+}
+
+fn crc32_bytes(data: &[u8]) -> u32 {
+    let mut crc: u32 = 0xFFFFFFFF;
+    for b in data {
+        crc ^= *b as u32;
+        for _ in 0..8 {
+            if crc & 1 != 0 { crc = (crc >> 1) ^ 0xEDB88320; } else { crc >>= 1; }
+        }
+    }
+    !crc
+}
+
+fn zip_store(files: &[(String, Vec<u8>)]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut central: Vec<u8> = Vec::new();
+    let mut offset: u32 = 0;
+    for (name, data) in files {
+        let name_bytes = name.as_bytes();
+        let crc = crc32_bytes(data);
+        let size = data.len() as u32;
+        let local_offset = offset;
+        out.extend_from_slice(&[0x50, 0x4b, 0x03, 0x04]);
+        out.extend_from_slice(&[20, 0]);
+        out.extend_from_slice(&[0, 0]);
+        out.extend_from_slice(&[0, 0]);
+        out.extend_from_slice(&[0, 0, 0, 0]);
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name_bytes);
+        out.extend_from_slice(data);
+        offset = out.len() as u32;
+        central.extend_from_slice(&[0x50, 0x4b, 0x01, 0x02]);
+        central.extend_from_slice(&[20, 0]);
+        central.extend_from_slice(&[20, 0]);
+        central.extend_from_slice(&[0, 0]);
+        central.extend_from_slice(&[0, 0]);
+        central.extend_from_slice(&[0, 0, 0, 0]);
+        central.extend_from_slice(&crc.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&size.to_le_bytes());
+        central.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u16.to_le_bytes());
+        central.extend_from_slice(&0u32.to_le_bytes());
+        central.extend_from_slice(&local_offset.to_le_bytes());
+        central.extend_from_slice(name_bytes);
+    }
+    let central_offset = out.len() as u32;
+    let central_size = central.len() as u32;
+    out.extend_from_slice(&central);
+    let count = files.len() as u16;
+    out.extend_from_slice(&[0x50, 0x4b, 0x05, 0x06]);
+    out.extend_from_slice(&[0, 0, 0, 0]);
+    out.extend_from_slice(&count.to_le_bytes());
+    out.extend_from_slice(&count.to_le_bytes());
+    out.extend_from_slice(&central_size.to_le_bytes());
+    out.extend_from_slice(&central_offset.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
+}
+
+fn collect_zip_files(base: &std::path::Path, cur: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
+    let Ok(rd) = std::fs::read_dir(cur) else { return; };
+    let mut entries: Vec<_> = rd.flatten().collect();
+    entries.sort_by_key(|e| e.file_name());
+    for ent in entries {
+        let name = ent.file_name().to_string_lossy().to_string();
+        if name == ".lucky-trash" || name == ".lucky-tmp" { continue; }
+        let path = ent.path();
+        let rel = path.strip_prefix(base).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| name.clone());
+        if path.is_dir() {
+            collect_zip_files(base, &path, out);
+        } else if let Ok(data) = std::fs::read(&path) {
+            out.push((rel, data));
+        }
+    }
+}
+
+fn zip_of_dir(base: &std::path::Path) -> Vec<u8> {
+    let mut files = Vec::new();
+    collect_zip_files(base, base, &mut files);
+    if files.is_empty() {
+        // produce an empty archive
+        files.push((".lucky-empty".to_string(), Vec::new()));
+    }
+    zip_store(&files)
+}
+
+fn headers_mount_version(headers: &axum::http::HeaderMap, uri: &Uri) -> Option<String> {
+    if let Some(v) = headers.get("x-lucky-mount-version").and_then(|v| v.to_str().ok()) {
+        return Some(v.to_string());
+    }
+    q(uri, "mountVersion").or_else(|| q(uri, "version"))
 }
 
 pub async fn file_manager(
     State(state): State<Arc<AppState>>,
     Path((rule_key, sub_key, mount_index)): Path<(String, String, String)>,
     method: axum::http::Method,
+    headers: axum::http::HeaderMap,
     uri: Uri,
     body: Bytes,
 ) -> Response {
-    let index: usize = mount_index.parse().unwrap_or(usize::MAX);
-    let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
-        return (StatusCode::NOT_FOUND, Json(json!({"code":"mount_not_found","msg":"file server mount not found","ret":1}))).into_response();
+    let index: usize = match mount_index.parse() {
+        Ok(i) => i,
+        Err(_) => return fm_err(StatusCode::NOT_FOUND, "mount_not_found"),
     };
-    let op = q(&uri, "op").unwrap_or_else(|| if method == axum::http::Method::GET { "list".into() } else { "".into() });
-    let path_q = q(&uri, "path").unwrap_or_else(|| "/".into());
-    match (method.as_str(), op.as_str()) {
-        ("GET", "meta") => {
-            let mount_list: Vec<Value> = {
-                let cfg = state.config.snapshot();
-                cfg.rules().into_iter()
-                    .find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key.as_str()))
-                    .and_then(|r| r.get("ProxyList").and_then(|v| v.as_array()).cloned())
-                    .and_then(|a| a.into_iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())))
-                    .and_then(|s| s.get("FileServerMountList").and_then(|v| v.as_array()).cloned())
-                    .unwrap_or_default()
-                    .iter()
-                    .enumerate()
-                    .map(|(i, m)| json!({
-                        "index": i,
-                        "name": m.get("DisplayName").and_then(|v| v.as_str()).unwrap_or(""),
-                        "writable": m.get("Writable").and_then(|v| v.as_bool()).unwrap_or(false),
-                        "operable": true
-                    }))
-                    .collect()
-            };
-            Json(json!({
-                "ret": 0,
-                "ok": true,
-                "revision": 1,
-                "path": "/",
-                "root": mount.root.to_string_lossy(),
-                "writable": mount.writable,
-                "name": mount.display_name,
-                "mountIndex": index,
-                "mounts": mount_list,
-                "jobs": [],
-                "trash": [],
-                "activity": [],
-                "upload": null,
-                "traffic": null
-            })).into_response()
+    let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
+        return fm_err(StatusCode::NOT_FOUND, "mount_not_found");
+    };
+    const MAX_EDIT_BYTES: u64 = 2 * 1024 * 1024;
+    const CHUNK_BYTES: u64 = 4 * 1024 * 1024;
+    const MAX_ARCHIVE_BYTES: u64 = 1024 * 1024 * 1024;
+    let legacy = !headers.contains_key("x-lucky-file-manager");
+    let op = if method == axum::http::Method::GET {
+        q(&uri, "op").unwrap_or_else(|| "list".to_string())
+    } else if method == axum::http::Method::PUT {
+        q(&uri, "op").unwrap_or_default()
+    } else {
+        String::new()
+    };
+    // Meta is allowed without a mount version; all other operations require it.
+    if !legacy && !(method == axum::http::Method::GET && op == "meta") {
+        let Some(ver) = headers_mount_version(&headers, &uri) else {
+            return fm_err(StatusCode::PRECONDITION_REQUIRED, "mount_version_required");
+        };
+        if ver != mount.binding {
+            return fm_err(StatusCode::PRECONDITION_FAILED, "changed");
         }
-        ("GET", "list") | ("GET", "stat") | ("GET", "read") | ("GET", "content") => {
-            let Some(full) = safe_join(&mount.root, &path_q) else { return Json(json!({"ret":1,"code":"invalid_path","msg":"invalid path"})).into_response(); };
-            if op == "read" || op == "content" {
-                return match tokio::fs::read(&full).await {
-                    Ok(data) => {
-                        let text = String::from_utf8_lossy(&data[..data.len().min(2 * 1024 * 1024)]).to_string();
-                        Json(json!({"ret":0,"code":"ok","content":text,"text":text,"size":data.len(),"path":path_q,"version":format!("{}", data.len())})).into_response()
-                    }
-                    Err(e) => Json(json!({"ret":1,"code":"not_found","msg":format!("{e}")})).into_response(),
-                };
-            }
-            if op == "stat" {
-                return match tokio::fs::metadata(&full).await {
-                    Ok(md) => {
-                        let mut v = file_entry_value(&mount.root, &full, full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default().as_str());
-                        if let Some(o) = v.as_object_mut() { o.insert("ret".into(), json!(0)); o.insert("code".into(), json!("ok")); }
-                        Json(v).into_response()
-                    }
-                    Err(e) => Json(json!({"ret":1,"code":"not_found","msg":format!("{e}")})).into_response(),
-                };
-            }
-            let entries: Vec<Value> = match tokio::fs::read_dir(&full).await {
-                Ok(mut rd) => {
-                    let mut out = Vec::new();
-                    while let Ok(Some(e)) = rd.next_entry().await {
-                        let name = e.file_name().to_string_lossy().to_string();
-                        out.push(file_entry_value(&mount.root, &e.path(), &name));
-                    }
-                    out.sort_by(|a, b| {
-                        let da = a.get("isDir").and_then(|v| v.as_bool()).unwrap_or(false);
-                        let db = b.get("isDir").and_then(|v| v.as_bool()).unwrap_or(false);
-                        db.cmp(&da).then_with(|| a.get("name").and_then(|v| v.as_str()).cmp(&b.get("name").and_then(|v| v.as_str())))
-                    });
-                    out
+    }
+    if method == axum::http::Method::GET {
+        match op.as_str() {
+            "meta" => {
+                let mounts = all_mounts(&state, &rule_key, &sub_key);
+                let mount_values: Vec<Value> = mounts.iter().map(|m| json!({
+                    "index": m.index,
+                    "name": m.display_name,
+                    "path": m.root.to_string_lossy(),
+                    "type": "local",
+                    "directory": true,
+                    "supported": true,
+                    "readOnly": !m.writable,
+                    "binding": m.binding
+                })).collect();
+                let this_mount = mount_values.iter().find(|m| m.get("index").and_then(|v| v.as_u64()) == Some(mount.index as u64)).cloned().unwrap_or_else(|| json!({}));
+                let mut out = json!({
+                    "maxArchiveBytes": MAX_ARCHIVE_BYTES,
+                    "mount": this_mount,
+                    "mounts": mount_values
+                });
+                if legacy {
+                    out["ret"] = json!(0);
+                    out["writable"] = json!(mount.writable);
                 }
-                Err(e) => return Json(json!({"ret":1,"code":"not_found","msg":format!("{e}"),"entries":[],"items":[]})).into_response(),
-            };
-            Json(json!({
-                "ret": 0, "code": "ok", "path": virtual_path_norm(&path_q), "revision": 1,
-                "entries": entries, "items": entries, "list": entries,
-                "writable": mount.writable
-            })).into_response()
-        }
-        ("GET", "download") => {
-            let Some(full) = safe_join(&mount.root, &path_q) else { return Json(json!({"ret":1,"code":"invalid_path"})).into_response(); };
-            match tokio::fs::read(&full).await {
-                Ok(data) => {
-                    let ct = mime_guess::from_path(&full).first_or_octet_stream().to_string();
-                    Response::builder().status(StatusCode::OK).header(header::CONTENT_TYPE, ct).body(Body::from(data)).unwrap()
+                return Json(out).into_response();
+            }
+            "list" => {
+                let path_q = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+                let vpath = virtual_path_norm(&path_q);
+                let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+                let Ok(md) = std::fs::metadata(&full) else { return fm_err(StatusCode::NOT_FOUND, "not_found"); };
+                if !md.is_dir() { return fm_err(StatusCode::NOT_FOUND, "not_found"); }
+                let mut entries: Vec<Value> = Vec::new();
+                if let Ok(rd) = std::fs::read_dir(&full) {
+                    for ent in rd.flatten() {
+                        let name = ent.file_name().to_string_lossy().to_string();
+                        if vpath == "/" && (name == ".lucky-trash" || name == ".lucky-tmp") { continue; }
+                        let mut ev = fm_entry_value(&mount.root, &ent.path(), mount.writable, MAX_EDIT_BYTES);
+                        if legacy {
+                            ev["name"] = json!(name);
+                        }
+                        entries.push(ev);
+                    }
                 }
-                Err(e) => Json(json!({"ret":1,"code":"not_found","msg":format!("{e}")})).into_response(),
+                entries.sort_by(|a, b| {
+                    let da = a.get("kind").and_then(|v| v.as_str()) == Some("directory");
+                    let db = b.get("kind").and_then(|v| v.as_str()) == Some("directory");
+                    db.cmp(&da).then_with(|| a.get("path").and_then(|v| v.as_str()).cmp(&b.get("path").and_then(|v| v.as_str())))
+                });
+                let caps = fm_count_caps(mount.writable, vpath == "/");
+                return Json(json!({
+                    "capabilities": caps,
+                    "chunkBytes": CHUNK_BYTES,
+                    "entries": entries,
+                    "maxEditBytes": MAX_EDIT_BYTES,
+                    "path": vpath
+                })).into_response();
+            }
+            "stat" => {
+                let path_q = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+                let vpath = virtual_path_norm(&path_q);
+                let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+                let version = if full.is_file() { file_sha256_version(&full) } else { "absent".to_string() };
+                return Json(json!({"version": version})).into_response();
+            }
+            "content" | "read" => {
+                let path_q = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+                let vpath = virtual_path_norm(&path_q);
+                let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+                let Ok(md) = std::fs::metadata(&full) else { return fm_err(StatusCode::NOT_FOUND, "not_found"); };
+                if !md.is_file() { return fm_err(StatusCode::BAD_REQUEST, "invalid_request"); }
+                if md.len() > MAX_EDIT_BYTES { return fm_err(StatusCode::BAD_REQUEST, "too_large"); }
+                let Ok(data) = std::fs::read(&full) else { return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error"); };
+                let text = String::from_utf8_lossy(&data).to_string();
+                let version = file_sha256_version(&full);
+                let mut out = json!({"size": data.len(), "text": text, "version": version});
+                if legacy {
+                    out["ret"] = json!(0);
+                    out["content"] = out.get("text").cloned().unwrap_or(Value::Null);
+                }
+                return Json(out).into_response();
+            }
+            "jobs" => { return Json(json!([])).into_response(); }
+            "trash" => {
+                let mut items = trash_index_load(&mount.root);
+                for it in items.iter_mut() {
+                    if let Some(o) = it.as_object_mut() {
+                        let tr_path = o.get("TrashPath").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                        let exists = !tr_path.is_empty() && mount.root.join(&tr_path).exists();
+                        o.insert("missing".into(), json!(!exists));
+                    }
+                }
+                return Json(Value::Array(items)).into_response();
+            }
+            "download" => {
+                let path_q = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+                let vpath = virtual_path_norm(&path_q);
+                let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+                let Ok(md) = std::fs::metadata(&full) else { return fm_err(StatusCode::NOT_FOUND, "not_found"); };
+                if md.is_dir() {
+                    let data = zip_of_dir(&full);
+                    let fname = full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "files".to_string());
+                    return Response::builder().status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, "application/zip")
+                        .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{fname}.zip\""))
+                        .body(Body::from(data)).unwrap();
+                }
+                let Ok(data) = std::fs::read(&full) else { return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error"); };
+                let ct = mime_guess::from_path(&full).first_or_octet_stream().to_string();
+                let fname = full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "download".to_string());
+                return Response::builder().status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, ct)
+                    .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{fname}\""))
+                    .body(Body::from(data)).unwrap();
+            }
+            _ => return fm_err(StatusCode::BAD_REQUEST, "invalid_request"),
+        }
+    }
+    if method == axum::http::Method::PUT {
+        let vpath = virtual_path_norm(&q(&uri, "path").unwrap_or_else(|| "/".to_string()));
+        match op.as_str() {
+            "content" => {
+                if !mount.writable { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+                let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+                if full.is_dir() { return fm_err(StatusCode::BAD_REQUEST, "invalid_request"); }
+                if !legacy {
+                    let cur_ver = if full.exists() { file_sha256_version(&full) } else { "absent".to_string() };
+                    let if_match = headers.get(header::IF_MATCH).and_then(|v| v.to_str().ok()).unwrap_or("").trim().to_string();
+                    let cur_unq = cur_ver.trim_matches('"');
+                    let if_unq = if_match.trim_matches('"');
+                    if cur_ver == "absent" {
+                        if !if_match.is_empty() && if_unq != "absent" { return fm_err(StatusCode::PRECONDITION_FAILED, "changed"); }
+                    } else if if_match.is_empty() || if_unq != cur_unq {
+                        return fm_err(StatusCode::PRECONDITION_FAILED, "changed");
+                    }
+                }
+                if let Some(parent) = full.parent() { let _ = std::fs::create_dir_all(parent); }
+                if let Err(e) = std::fs::write(&full, &body) {
+                    return fm_err_msg(StatusCode::INTERNAL_SERVER_ERROR, "io_error", &e.to_string());
+                }
+                let version = file_sha256_version(&full);
+                let mut out = json!({"ok": true, "size": body.len(), "version": version});
+                if legacy { out["ret"] = json!(0); }
+                return Json(out).into_response();
+            }
+            "chunk" => {
+                if !mount.writable { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+                let id = q(&uri, "id").unwrap_or_default();
+                let offset: u64 = q(&uri, "offset").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+                let valid_id = id.len() >= 8 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+                if !valid_id { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+                let tmp_dir = mount.root.join(".lucky-tmp");
+                let data_path = tmp_dir.join(format!("{id}.data"));
+                if !data_path.exists() { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+                use std::io::{Seek, SeekFrom, Write};
+                let Ok(mut f) = std::fs::OpenOptions::new().write(true).open(&data_path) else { return fm_err(StatusCode::FORBIDDEN, "forbidden"); };
+                if f.seek(SeekFrom::Start(offset)).is_err() || f.write_all(&body).is_err() {
+                    return fm_err_msg(StatusCode::INTERNAL_SERVER_ERROR, "io_error", "chunk write failed");
+                }
+                return Json(json!({"ok": true, "id": id, "offset": offset, "size": body.len()})).into_response();
+            }
+            _ => return fm_err(StatusCode::BAD_REQUEST, "invalid_request"),
+        }
+    }
+    // POST mutations: operation must be supplied in the JSON body; a query op is allowed only if identical.
+    let b = parse_body(&body);
+    let mut op_body_opt = b.get("op").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
+    if op_body_opt.is_none() && legacy {
+        op_body_opt = q(&uri, "op");
+    }
+    let Some(op_body) = op_body_opt else {
+        return fm_err(StatusCode::BAD_REQUEST, "invalid_request");
+    };
+    if let Some(qop) = q(&uri, "op") {
+        if !qop.is_empty() && qop != op_body {
+            return fm_err(StatusCode::BAD_REQUEST, "invalid_request");
+        }
+    }
+    if op_body != "discard" && op_body != "cancel" {
+        // mutations require writable mount except restore/purge of trash
+        if !mount.writable && !matches!(op_body.as_str(), "restore" | "purge" | "discard" | "cancel" | "commit" | "upload") {
+            return fm_err(StatusCode::FORBIDDEN, "forbidden");
+        }
+    }
+    match op_body.as_str() {
+        "mkdir" => {
+            let vpath = virtual_path_norm(b.get("path").and_then(|v| v.as_str()).unwrap_or("/"));
+            let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if full.exists() {
+                if full.is_dir() { let mut o = json!({"ok": true}); if legacy { o["ret"] = json!(0); } return Json(o).into_response(); }
+                return fm_err(StatusCode::CONFLICT, "exists");
+            }
+            match std::fs::create_dir_all(&full) {
+                Ok(_) => { let mut o = json!({"ok": true}); if legacy { o["ret"] = json!(0); } Json(o).into_response() },
+                Err(e) => fm_err_msg(StatusCode::FORBIDDEN, "forbidden", &e.to_string()),
             }
         }
-        ("POST", "mkdir") | ("POST", "create") | ("POST", "newFolder") | ("POST", "newFile") => {
-            if !mount.writable { return Json(json!({"ret":1,"code":"readonly","msg":"mount is read-only"})).into_response(); }
-            let b = parse_body(&body);
-            let p = b.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let Some(full) = safe_join(&mount.root, &p) else { return Json(json!({"ret":1,"code":"invalid_path"})).into_response(); };
-            let res = if op == "create" || op == "newFile" {
-                if let Some(parent) = full.parent() { let _ = tokio::fs::create_dir_all(parent).await; }
-                tokio::fs::OpenOptions::new().create(true).write(true).open(&full).await.map(|_| ())
-            } else {
-                tokio::fs::create_dir_all(&full).await
-            };
-            match res {
-                Ok(_) => Json(json!({"ret":0,"code":"ok","path":p})).into_response(),
-                Err(e) => Json(json!({"ret":1,"code":"io_error","msg":format!("{e}")})).into_response(),
+        "create" => {
+            let vpath = virtual_path_norm(b.get("path").and_then(|v| v.as_str()).unwrap_or(""));
+            if vpath == "/" { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); }
+            let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if full.exists() { return fm_err(StatusCode::CONFLICT, "exists"); }
+            if let Some(parent) = full.parent() { let _ = std::fs::create_dir_all(parent); }
+            match std::fs::OpenOptions::new().create(true).write(true).open(&full) {
+                Ok(_) => Json(json!({"ok": true, "version": file_sha256_version(&full)})).into_response(),
+                Err(e) => fm_err_msg(StatusCode::FORBIDDEN, "forbidden", &e.to_string()),
             }
         }
-        ("POST", "delete") | ("POST", "remove") => {
-            if !mount.writable { return Json(json!({"ret":1,"code":"readonly"})).into_response(); }
-            let b = parse_body(&body);
+        "rename" | "move" => {
+            let vpath = virtual_path_norm(b.get("path").and_then(|v| v.as_str()).unwrap_or(""));
+            if vpath == "/" { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+            let mut dest_s = b.get("destination").or_else(|| b.get("newPath")).or_else(|| b.get("to")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mut dest = virtual_path_norm(&dest_s);
+            let Some(src_full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if !src_full.exists() { return fm_err(StatusCode::NOT_FOUND, "not_found"); }
+            let Some(mut dst_full) = safe_join(&mount.root, &dest) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if dst_full.is_dir() {
+                let name = src_full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                dst_full = dst_full.join(&name);
+                dest = format!("{}/{}", dest.trim_end_matches('/'), name);
+            }
+            if dst_full.exists() { return fm_err(StatusCode::CONFLICT, "exists"); }
+            if let Some(parent) = dst_full.parent() { let _ = std::fs::create_dir_all(parent); }
+            match std::fs::rename(&src_full, &dst_full) {
+                Ok(_) => Json(json!({"ok": true, "path": dest})).into_response(),
+                Err(e) => fm_err_msg(StatusCode::FORBIDDEN, "forbidden", &e.to_string()),
+            }
+        }
+        "copy" => {
+            let vpath = virtual_path_norm(b.get("path").and_then(|v| v.as_str()).unwrap_or(""));
+            let dest_s = b.get("destination").or_else(|| b.get("newPath")).or_else(|| b.get("to")).and_then(|v| v.as_str()).unwrap_or("");
+            let Some(src_full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if !src_full.exists() { return fm_err(StatusCode::NOT_FOUND, "not_found"); }
+            let mut dest = virtual_path_norm(dest_s);
+            let Some(mut dst_full) = safe_join(&mount.root, &dest) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if dst_full.is_dir() {
+                let name = src_full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                dst_full = dst_full.join(&name);
+                dest = format!("{}/{}", dest.trim_end_matches('/'), name);
+            }
+            if dst_full.exists() { return fm_err(StatusCode::CONFLICT, "exists"); }
+            match copy_recursive(&src_full, &dst_full) {
+                Ok(_) => Json(json!({"ok": true, "path": dest})).into_response(),
+                Err(e) => fm_err_msg(StatusCode::FORBIDDEN, "forbidden", &e.to_string()),
+            }
+        }
+        "delete" | "trash" => {
             let mut paths: Vec<String> = Vec::new();
-            if let Some(arr) = b.get("paths").and_then(|v| v.as_array()) {
-                paths.extend(arr.iter().filter_map(|v| v.as_str().map(|s| s.to_string())));
+            if let Some(arr) = b.get("paths").or_else(|| b.get("items")).and_then(|v| v.as_array()) {
+                for x in arr {
+                    if let Some(s) = x.as_str() { paths.push(s.to_string()); }
+                    else if let Some(s) = x.get("path").and_then(|v| v.as_str()) { paths.push(s.to_string()); }
+                }
             }
-            if let Some(p) = b.get("path").and_then(|v| v.as_str()) {
-                paths.push(p.to_string());
-            }
-            let mut removed = 0;
+            if let Some(p) = b.get("path").and_then(|v| v.as_str()) { paths.push(p.to_string()); }
+            let mut index = trash_index_load(&mount.root);
+            let mut deleted = 0usize;
+            let mut last_id: Option<String> = None;
             for p in paths {
-                let Some(full) = safe_join(&mount.root, &p) else { continue; };
-                let ok = match tokio::fs::symlink_metadata(&full).await {
-                    Ok(md) if md.is_dir() => tokio::fs::remove_dir_all(&full).await.is_ok(),
-                    Ok(_) => tokio::fs::remove_file(&full).await.is_ok(),
-                    Err(_) => false,
-                };
-                if ok { removed += 1; }
-            }
-            Json(json!({"ret":0,"code":"ok","removed":removed})).into_response()
-        }
-        ("POST", "rename") | ("POST", "move") | ("POST", "copy") => {
-            if !mount.writable { return Json(json!({"ret":1,"code":"readonly"})).into_response(); }
-            let b = parse_body(&body);
-            let from = b.get("from").or_else(|| b.get("oldPath")).or_else(|| b.get("source")).or_else(|| b.get("path")).and_then(|v| v.as_str()).unwrap_or("");
-            let to = b.get("to").or_else(|| b.get("newPath")).or_else(|| b.get("destination")).or_else(|| b.get("target")).and_then(|v| v.as_str()).unwrap_or("");
-            let (Some(src), Some(dst)) = (safe_join(&mount.root, from), safe_join(&mount.root, to)) else {
-                return Json(json!({"ret":1,"code":"invalid_path"})).into_response();
-            };
-            if let Some(parent) = dst.parent() { let _ = tokio::fs::create_dir_all(parent).await; }
-            let res = if op == "copy" { tokio::fs::copy(&src, &dst).await.map(|_| ()) } else { tokio::fs::rename(&src, &dst).await };
-            match res {
-                Ok(_) => Json(json!({"ret":0,"code":"ok"})).into_response(),
-                Err(e) => Json(json!({"ret":1,"code":"io_error","msg":format!("{e}")})).into_response(),
-            }
-        }
-        ("PUT", "content") => {
-            if !mount.writable { return Json(json!({"ret":1,"code":"readonly"})).into_response(); }
-            let Some(full) = safe_join(&mount.root, &path_q) else { return Json(json!({"ret":1,"code":"invalid_path"})).into_response(); };
-            if let Some(parent) = full.parent() { let _ = tokio::fs::create_dir_all(parent).await; }
-            match tokio::fs::write(&full, &body).await {
-                Ok(_) => Json(json!({"ret":0,"code":"ok","path":path_q,"size":body.len()})).into_response(),
-                Err(e) => Json(json!({"ret":1,"code":"io_error","msg":format!("{e}")})).into_response(),
-            }
-        }
-        ("PUT", "chunk") => {
-            let upload_id = q(&uri, "id").or_else(|| q(&uri, "uploadId")).unwrap_or_default();
-            let offset: u64 = q(&uri, "offset").and_then(|v| v.parse().ok()).unwrap_or(0);
-            if upload_id.is_empty() {
-                return Json(json!({"ret":1,"code":"missing_upload_id"})).into_response();
-            }
-            let dir = state.data_dir.join("webuploads");
-            let _ = tokio::fs::create_dir_all(&dir).await;
-            let part = dir.join(format!("{}.part", sanitize_id(&upload_id)));
-            match tokio::fs::OpenOptions::new().create(true).write(true).open(&part).await {
-                Ok(mut f) => {
-                    use tokio::io::{AsyncSeekExt, AsyncWriteExt};
-                    let seek = offset;
-                    if f.seek(std::io::SeekFrom::Start(seek)).await.is_ok() && f.write_all(&body).await.is_ok() {
-                        Json(json!({"ret":0,"code":"ok","id":upload_id,"offset":offset,"size":body.len()})).into_response()
-                    } else {
-                        Json(json!({"ret":1,"code":"io_error"})).into_response()
+                let vp = virtual_path_norm(&p);
+                if vp == "/" { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+                let Some(full) = safe_join(&mount.root, &vp) else { continue; };
+                if !full.exists() { continue; }
+                let id = random_key(20);
+                let trash_dir = mount.root.join(".lucky-trash");
+                if std::fs::create_dir_all(&trash_dir).is_err() { return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error"); }
+                let trash_name = format!("blob-{}-{}", id, full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "item".into()));
+                let trash_full = trash_dir.join(&trash_name);
+                if std::fs::rename(&full, &trash_full).is_err() {
+                    if copy_recursive(&full, &trash_full).is_err() || remove_any(&full).is_err() {
+                        return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error");
                     }
                 }
-                Err(e) => Json(json!({"ret":1,"code":"io_error","msg":format!("{e}")})).into_response(),
+                let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+                index.push(json!({
+                    "id": id,
+                    "path": vp,
+                    "originalPath": vp,
+                    "name": full.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
+                    "kind": "file",
+                    "deletedAt": now,
+                    "TrashPath": format!(".lucky-trash/{}", trash_name),
+                    "missing": false
+                }));
+                deleted += 1;
+                last_id = Some(id.clone());
             }
+            trash_index_save(&mount.root, &index);
+            let mut out = json!({"ok": true, "deleted": deleted});
+            if let Some(id) = last_id { out["id"] = json!(id); }
+            Json(out).into_response()
         }
-        ("POST", "upload") => {
-            let b = parse_body(&body);
-            let p = b.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let id = random_key(20);
-            let dir = state.data_dir.join("webuploads");
-            let _ = tokio::fs::create_dir_all(&dir).await;
-            let meta = json!({"id": id, "path": p, "size": b.get("size").cloned().unwrap_or(json!(0)), "createdAt": now_unix()});
-            let _ = tokio::fs::write(dir.join(format!("{}.json", sanitize_id(&id))), meta.to_string()).await;
-            let _ = tokio::fs::write(dir.join(format!("{}.part", sanitize_id(&id))), b"").await;
-            Json(json!({"ret":0,"code":"ok","id":id,"uploadId":id,"chunkSize":4194304,"version":""})).into_response()
-        }
-        ("POST", "complete") => {
-            let b = parse_body(&body);
+        "restore" => {
             let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let dir = state.data_dir.join("webuploads");
-            let meta_path = dir.join(format!("{}.json", sanitize_id(&id)));
-            let meta = match tokio::fs::read_to_string(&meta_path).await {
-                Ok(s) => serde_json::from_str::<Value>(&s).unwrap_or_else(|_| json!({})),
-                Err(e) => return Json(json!({"ret":1,"code":"upload_not_found","msg":format!("{e}")})).into_response(),
+            let mut index = trash_index_load(&mount.root);
+            let Some(pos) = index.iter().position(|it| it.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) else {
+                return fm_err(StatusCode::NOT_FOUND, "not_found");
             };
-            let p = meta.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let Some(full) = safe_join(&mount.root, &p) else { return Json(json!({"ret":1,"code":"invalid_path"})).into_response(); };
-            if !mount.writable { return Json(json!({"ret":1,"code":"readonly"})).into_response(); }
-            if let Some(parent) = full.parent() { let _ = tokio::fs::create_dir_all(parent).await; }
-            let part = dir.join(format!("{}.part", sanitize_id(&id)));
-            let res = match tokio::fs::read(&part).await {
-                Ok(data) => tokio::fs::write(&full, data).await,
-                Err(e) => Err(e),
-            };
-            let _ = tokio::fs::remove_file(&part).await;
-            let _ = tokio::fs::remove_file(&meta_path).await;
-            match res {
-                Ok(_) => Json(json!({"ret":0,"code":"ok","path":p})).into_response(),
-                Err(e) => Json(json!({"ret":1,"code":"io_error","msg":format!("{e}")})).into_response(),
+            let it = index[pos].clone();
+            let trash_rel = it.get("TrashPath").or_else(|| it.get("trashPath")).and_then(|v| v.as_str()).unwrap_or("");
+            let orig = it.get("originalPath").or_else(|| it.get("path")).and_then(|v| v.as_str()).unwrap_or("/");
+            let Some(trash_full) = safe_join(&mount.root, trash_rel) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            let Some(dest_full) = safe_join(&mount.root, &virtual_path_norm(orig)) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if !trash_full.exists() { return fm_err(StatusCode::NOT_FOUND, "not_found"); }
+            if dest_full.exists() { return fm_err(StatusCode::CONFLICT, "exists"); }
+            if let Some(parent) = dest_full.parent() { let _ = std::fs::create_dir_all(parent); }
+            match std::fs::rename(&trash_full, &dest_full) {
+                Ok(_) => {
+                    index.remove(pos);
+                    trash_index_save(&mount.root, &index);
+                    Json(json!({"ok": true})).into_response()
+                }
+                Err(e) => fm_err_msg(StatusCode::INTERNAL_SERVER_ERROR, "io_error", &e.to_string()),
             }
         }
-        _ => Json(json!({"ret":0,"code":"ok","op":op})).into_response(),
+        "purge" => {
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mut index = trash_index_load(&mount.root);
+            let Some(pos) = index.iter().position(|it| it.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) else {
+                return fm_err(StatusCode::NOT_FOUND, "not_found");
+            };
+            let it = index.remove(pos);
+            if let Some(trash_rel) = it.get("TrashPath").or_else(|| it.get("trashPath")).and_then(|v| v.as_str()) {
+                if let Some(trash_full) = safe_join(&mount.root, trash_rel) {
+                    let _ = remove_any(&trash_full);
+                }
+            }
+            trash_index_save(&mount.root, &index);
+            Json(json!({"ok": true})).into_response()
+        }
+        "upload" => {
+            if !mount.writable { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+            let vpath = virtual_path_norm(b.get("path").and_then(|v| v.as_str()).unwrap_or("/"));
+            let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            let size = b.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+            let expected = b.get("version").and_then(|v| v.as_str()).unwrap_or("absent");
+            let cur_ver = if full.exists() { file_sha256_version(&full) } else { "absent".to_string() };
+            if expected != cur_ver {
+                return fm_err(StatusCode::PRECONDITION_FAILED, "changed");
+            }
+            if size > 1024 * 1024 * 1024 { return fm_err(StatusCode::BAD_REQUEST, "too_large"); }
+            let id = random_key(24);
+            let tmp_dir = mount.root.join(".lucky-tmp");
+            if let Err(e) = std::fs::create_dir_all(&tmp_dir) {
+                return fm_err_msg(StatusCode::INTERNAL_SERVER_ERROR, "io_error", &e.to_string());
+            }
+            let meta_path = tmp_dir.join(format!("{id}.json"));
+            let data_path = tmp_dir.join(format!("{id}.data"));
+            let meta = json!({"id": id, "path": vpath, "size": size, "version": expected});
+            if std::fs::write(&meta_path, serde_json::to_vec(&meta).unwrap_or_default()).is_err()
+                || std::fs::write(&data_path, b"").is_err() {
+                return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error");
+            }
+            Json(json!({"id": id, "path": vpath, "chunkBytes": CHUNK_BYTES})).into_response()
+        }
+        "commit" => {
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let tmp_dir = mount.root.join(".lucky-tmp");
+            let meta_path = tmp_dir.join(format!("{id}.json"));
+            let data_path = tmp_dir.join(format!("{id}.data"));
+            if !data_path.exists() { return fm_err(StatusCode::FORBIDDEN, "forbidden"); }
+            let meta: Value = std::fs::read(&meta_path).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_else(|| json!({}));
+            let vpath = virtual_path_norm(meta.get("path").and_then(|v| v.as_str()).unwrap_or("/"));
+            let Some(full) = safe_join(&mount.root, &vpath) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if let Some(parent) = full.parent() { let _ = std::fs::create_dir_all(parent); }
+            if std::fs::rename(&data_path, &full).is_err() {
+                if std::fs::copy(&data_path, &full).is_err() { return fm_err(StatusCode::INTERNAL_SERVER_ERROR, "io_error"); }
+                let _ = std::fs::remove_file(&data_path);
+            }
+            let _ = std::fs::remove_file(&meta_path);
+            Json(json!({"ok": true, "id": id, "path": vpath, "version": file_sha256_version(&full)})).into_response()
+        }
+        "discard" | "cancel" => {
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let tmp_dir = mount.root.join(".lucky-tmp");
+            let _ = std::fs::remove_file(tmp_dir.join(format!("{id}.data")));
+            let _ = std::fs::remove_file(tmp_dir.join(format!("{id}.json")));
+            Json(json!({"ok": true})).into_response()
+        }
+        _ => fm_err(StatusCode::BAD_REQUEST, "invalid_request"),
     }
 }
 
-fn sanitize_id(id: &str) -> String {
-    id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect()
+fn unzip_entries(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let find_sig = |sig: &[u8], start: usize, end: usize| -> Option<usize> {
+        if end < sig.len() || start + sig.len() > end { return None; }
+        (start..=end - sig.len()).rev().find(|&i| &data[i..i + sig.len()] == sig)
+    };
+    let eocd = find_sig(&[0x50, 0x4b, 0x05, 0x06], 0, data.len()).ok_or_else(|| "not a zip archive".to_string())?;
+    if eocd + 22 > data.len() { return Err("invalid zip".into()); }
+    let total = u16::from_le_bytes([data[eocd + 10], data[eocd + 11]]) as usize;
+    let cd_size = u32::from_le_bytes([data[eocd + 12], data[eocd + 13], data[eocd + 14], data[eocd + 15]]) as usize;
+    let cd_off = u32::from_le_bytes([data[eocd + 16], data[eocd + 17], data[eocd + 18], data[eocd + 19]]) as usize;
+    let mut out = Vec::new();
+    let mut pos = cd_off;
+    let cd_end = (cd_off + cd_size).min(data.len());
+    for _ in 0..total {
+        if pos + 46 > cd_end || &data[pos..pos + 4] != [0x50, 0x4b, 0x01, 0x02] { break; }
+        let method = u16::from_le_bytes([data[pos + 10], data[pos + 11]]);
+        let comp_size = u32::from_le_bytes([data[pos + 20], data[pos + 21], data[pos + 22], data[pos + 23]]) as usize;
+        let name_len = u16::from_le_bytes([data[pos + 28], data[pos + 29]]) as usize;
+        let extra_len = u16::from_le_bytes([data[pos + 30], data[pos + 31]]) as usize;
+        let comment_len = u16::from_le_bytes([data[pos + 32], data[pos + 33]]) as usize;
+        let local_off = u32::from_le_bytes([data[pos + 42], data[pos + 43], data[pos + 44], data[pos + 45]]) as usize;
+        if pos + 46 + name_len > data.len() { break; }
+        let name = String::from_utf8_lossy(&data[pos + 46..pos + 46 + name_len]).to_string();
+        pos += 46 + name_len + extra_len + comment_len;
+        if local_off + 30 > data.len() || &data[local_off..local_off + 4] != [0x50, 0x4b, 0x03, 0x04] { continue; }
+        let lname_len = u16::from_le_bytes([data[local_off + 26], data[local_off + 27]]) as usize;
+        let lextra_len = u16::from_le_bytes([data[local_off + 28], data[local_off + 29]]) as usize;
+        let dstart = local_off + 30 + lname_len + lextra_len;
+        if dstart + comp_size > data.len() { continue; }
+        let comp = &data[dstart..dstart + comp_size];
+        let content = if method == 0 {
+            comp.to_vec()
+        } else if method == 8 {
+            use std::io::Read;
+            let mut dec = flate2::read::DeflateDecoder::new(comp);
+            let mut buf = Vec::new();
+            if dec.read_to_end(&mut buf).is_err() { continue; }
+            buf
+        } else {
+            continue;
+        };
+        if !name.ends_with('/') { out.push((name, content)); }
+    }
+    Ok(out)
 }
+
+fn extract_zip_to(data: &[u8], root: &std::path::Path) -> Result<usize, String> {
+    let entries = unzip_entries(data)?;
+    let mut count = 0usize;
+    for (name, content) in entries {
+        let norm = virtual_path_norm(&name);
+        if norm == "/" { continue; }
+        let Some(full) = safe_join(root, &norm) else { continue; };
+        if let Some(parent) = full.parent() { let _ = std::fs::create_dir_all(parent); }
+        if std::fs::write(&full, &content).is_err() { return Err("extract write failed".into()); }
+        count += 1;
+    }
+    Ok(count)
+}
+
+fn multipart_file(content_type: &str, body: &[u8]) -> Option<(String, Vec<u8>)> {
+    let boundary = content_type.split(';').find_map(|p| p.trim().strip_prefix("boundary=")).map(|b| b.trim_matches('"').to_string())?;
+    let marker = format!("--{}", boundary).into_bytes();
+    let mut pos = 0usize;
+    while let Some(found) = body[pos..].windows(marker.len()).position(|w| w == marker.as_slice()) {
+        let start = pos + found + marker.len();
+        if start + 2 > body.len() { break; }
+        let mut hdr_start = start;
+        if &body[hdr_start..hdr_start + 2] == b"\r\n" { hdr_start += 2; }
+        let hdr_end = body[hdr_start..].windows(4).position(|w| w == b"\r\n\r\n").map(|i| hdr_start + i)?;
+        let headers = String::from_utf8_lossy(&body[hdr_start..hdr_end]).to_string();
+        let data_start = hdr_end + 4;
+        let next = body[data_start..].windows(marker.len()).position(|w| w == marker.as_slice()).map(|i| data_start + i).unwrap_or(body.len());
+        let mut data_end = next;
+        if data_end >= 2 && &body[data_end - 2..data_end] == b"\r\n" { data_end -= 2; }
+        if headers.contains("filename=") {
+            let filename = headers.lines().find(|l| l.to_ascii_lowercase().contains("filename=")).and_then(|l| l.split("filename=").nth(1)).map(|s| s.trim().trim_matches('"').to_string()).unwrap_or_else(|| "archive.zip".to_string());
+            return Some((filename, body[data_start..data_end].to_vec()));
+        }
+        pos = next + marker.len();
+        if pos >= body.len() { break; }
+    }
+    None
+}
+
+fn sanitize_id(s: &str) -> String { s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect() }
 
 pub async fn file_manager_upload(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, mut multipart: Multipart) -> Response {
     let mut mount_index: usize = 0;
@@ -3151,13 +3961,53 @@ pub async fn file_manager_upload(State(state): State<Arc<AppState>>, Path((rule_
 pub async fn file_manager_upload_confirm(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let temp_id = b.get("tempId").or_else(|| b.get("id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let _ = (state, rule_key, sub_key, temp_id);
-    Json(json!({"ret":0,"code":"ok"})).into_response()
+    let Some(mount) = mount_for(&state, &rule_key, &sub_key, 0) else {
+        return Json(json!({"ret":1,"code":"mount_not_found"})).into_response();
+    };
+    let tmp_dir = mount.root.join(".lucky-tmp");
+    let mut found: Option<std::path::PathBuf> = None;
+    if let Ok(rd) = std::fs::read_dir(&tmp_dir) {
+        for ent in rd.flatten() {
+            let name = ent.file_name().to_string_lossy().to_string();
+            if name.starts_with(&format!("{}_", temp_id)) {
+                found = Some(ent.path());
+                break;
+            }
+        }
+    }
+    let Some(temp_path) = found else {
+        return Json(json!({"ret":1,"code":"temp_not_found"})).into_response();
+    };
+    let fname = temp_path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let orig_name = fname.splitn(2, '_').nth(1).unwrap_or("upload.bin").to_string();
+    let data = match std::fs::read(&temp_path) { Ok(d) => d, Err(_) => return Json(json!({"ret":1,"code":"io_error"})).into_response() };
+    let result = if orig_name.to_ascii_lowercase().ends_with(".zip") {
+        extract_zip_to(&data, &mount.root).map(|n| format!("extracted:{n}"))
+    } else {
+        let dest = mount.root.join(orig_name.replace('/', "_"));
+        std::fs::write(&dest, &data).map(|_| "saved".to_string()).map_err(|e| e.to_string())
+    };
+    let _ = std::fs::remove_file(&temp_path);
+    match result {
+        Ok(_) => Json(json!({"ret":0,"code":"ok"})).into_response(),
+        Err(e) => Json(json!({"ret":1,"code":"io_error","msg":e})).into_response(),
+    }
 }
 
-pub async fn file_manager_upload_cancel(State(state): State<Arc<AppState>>, Path((_rule_key, _sub_key, temp_id)): Path<(String, String, String)>) -> Response {
+pub async fn file_manager_upload_cancel(State(state): State<Arc<AppState>>, Path((rule_key, sub_key, temp_id)): Path<(String, String, String)>) -> Response {
     let dir = state.data_dir.join("webuploads");
     let _ = tokio::fs::remove_file(dir.join(format!("{}.part", sanitize_id(&temp_id)))).await;
+    let sid = sanitize_id(&temp_id);
+    for m in all_mounts(&state, &rule_key, &sub_key) {
+        let tmp = m.root.join(".lucky-tmp");
+        if let Ok(rd) = std::fs::read_dir(&tmp) {
+            for ent in rd.flatten() {
+                if ent.file_name().to_string_lossy().starts_with(&format!("{}_", sid)) {
+                    let _ = std::fs::remove_file(ent.path());
+                }
+            }
+        }
+    }
     Json(json!({"ret":0,"code":"ok"})).into_response()
 }
 
@@ -3259,10 +4109,90 @@ pub fn make_multi_zip(files: &[(String, Vec<u8>)]) -> Vec<u8> {
     out
 }
 
-pub async fn file_manager_archive(State(state): State<Arc<AppState>>, Path((rule_key, sub_key, mount_index)): Path<(String, String, String)>, uri: Uri, body: Bytes) -> Response {
-    let _ = (state, rule_key, sub_key, mount_index);
-    let op = q(&uri, "op").unwrap_or_default();
-    Json(json!({"ret":0,"code":"ok","op":op,"jobId":random_key(10)})).into_response()
+pub async fn file_manager_archive(
+    State(state): State<Arc<AppState>>,
+    Path((rule_key, sub_key, mount_index)): Path<(String, String, String)>,
+    uri: Uri,
+    headers: axum::http::HeaderMap,
+    body: Bytes,
+) -> Response {
+    let index: usize = mount_index.parse().unwrap_or(usize::MAX);
+    let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
+        return fm_err(StatusCode::NOT_FOUND, "mount_not_found");
+    };
+    let query_op = q(&uri, "op").unwrap_or_default();
+    let body_json: Option<Value> = if body.is_empty() || query_op == "upload" {
+        None
+    } else {
+        serde_json::from_slice::<Value>(&body).ok()
+    };
+    let op = if !query_op.is_empty() { query_op.clone() } else { body_json.as_ref().and_then(|v| v.get("op")).and_then(|v| v.as_str()).unwrap_or("").to_string() };
+    let tmp_dir = mount.root.join(".lucky-tmp");
+    let _ = std::fs::create_dir_all(&tmp_dir);
+    match op.as_str() {
+        "upload" => {
+            let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            let Some((filename, data)) = multipart_file(&ct, &body) else {
+                return fm_err_msg(StatusCode::BAD_REQUEST, "invalid_request", "multipart file missing");
+            };
+            if data.len() as u64 > 1024 * 1024 * 1024 { return fm_err(StatusCode::BAD_REQUEST, "too_large"); }
+            let id = random_key(24);
+            let _ = std::fs::write(tmp_dir.join(format!("arc-{id}.bin")), &data);
+            let meta = json!({"id": id, "name": filename, "size": data.len(), "token": id, "createdAt": now_unix()});
+            let _ = std::fs::write(tmp_dir.join(format!("arc-{id}.json")), serde_json::to_vec(&meta).unwrap_or_default());
+            Json(json!({"id": id, "name": filename, "size": data.len(), "token": id, "maxStrip": 16, "recommendedStrip": 0})).into_response()
+        }
+        "preview" => {
+            let b = body_json.unwrap_or_else(|| json!({}));
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let data_path = tmp_dir.join(format!("arc-{id}.bin"));
+            let Ok(data) = std::fs::read(&data_path) else { return fm_err(StatusCode::NOT_FOUND, "not_found"); };
+            let files = match unzip_entries(&data) {
+                Ok(f) => f,
+                Err(e) => return fm_err_msg(StatusCode::BAD_REQUEST, "invalid_archive", &e),
+            };
+            let changes: Vec<Value> = files.iter().map(|(name, content)| {
+                let vp = virtual_path_norm(name);
+                let full = safe_join(&mount.root, &vp);
+                let exists = full.as_ref().map(|p| p.exists()).unwrap_or(false);
+                json!({"path": vp, "action": if exists { "replace" } else { "add" }, "size": content.len()})
+            }).collect();
+            Json(json!({"id": id, "token": id, "changes": changes, "conflicts": [], "missing": []})).into_response()
+        }
+        "commit" => {
+            let b = body_json.unwrap_or_else(|| json!({}));
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let data_path = tmp_dir.join(format!("arc-{id}.bin"));
+            let Ok(data) = std::fs::read(&data_path) else { return fm_err(StatusCode::NOT_FOUND, "not_found"); };
+            match extract_zip_to(&data, &mount.root) {
+                Ok(n) => {
+                    let _ = std::fs::remove_file(&data_path);
+                    let _ = std::fs::remove_file(tmp_dir.join(format!("arc-{id}.json")));
+                    Json(json!({"ok": true, "id": id, "imported": n})).into_response()
+                }
+                Err(e) => fm_err_msg(StatusCode::BAD_REQUEST, "invalid_archive", &e),
+            }
+        }
+        "discard" => {
+            let b = body_json.unwrap_or_else(|| json!({}));
+            let id = b.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let _ = std::fs::remove_file(tmp_dir.join(format!("arc-{id}.bin")));
+            let _ = std::fs::remove_file(tmp_dir.join(format!("arc-{id}.json")));
+            Json(json!({"ok": true})).into_response()
+        }
+        "download" => {
+            let p = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+            let vp = virtual_path_norm(&p);
+            let Some(full) = safe_join(&mount.root, &vp) else { return fm_err(StatusCode::BAD_REQUEST, "invalid_path"); };
+            if !full.exists() { return fm_err(StatusCode::NOT_FOUND, "not_found"); }
+            let data = if full.is_dir() { zip_of_dir(&full) } else { std::fs::read(&full).unwrap_or_default() };
+            Response::builder().status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, "application/zip")
+                .header(header::CONTENT_DISPOSITION, "attachment; filename=\"archive.zip\"")
+                .body(Body::from(data)).unwrap()
+        }
+        _ => fm_err(StatusCode::BAD_REQUEST, "invalid_request"),
+    }
 }
 
 // ---------------- T15 webservice extras: rule logs, tip, removed routes, statistics ----------------
@@ -3329,9 +4259,10 @@ pub async fn rule_option_get(
     Path((rule_key, sub_key, opt)): Path<(String, String, String)>,
 ) -> Response {
     let cfg = state.config.snapshot();
-    if ws_rule_exists(&cfg, &rule_key).is_none() {
-        return ws_item_not_found(&rule_key, 1);
-    }
+    let Some(rule_now) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    };
+    let rule_name = rule_now.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let Some(enable) = (match opt.as_str() {
         "true" => Some(true),
         "false" => Some(false),
@@ -3339,6 +4270,12 @@ pub async fn rule_option_get(
     }) else {
         return Json(json!({"msg": "", "ret": 0})).into_response();
     };
+    let mut sub_remark = String::new();
+    if sub_key != rule_key {
+        if let Some(sub) = rule_now.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str()))) {
+            sub_remark = sub.get("Remark").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        }
+    }
     let rk = rule_key.clone();
     let sk = sub_key.clone();
     let res = state
@@ -3364,11 +4301,79 @@ pub async fn rule_option_get(
         .await;
     match res {
         Ok(cfg) => {
+            let _ = state.proxy.reload(&cfg).await;
+            if sub_key == rule_key {
+                state.logs.info("webservice", format!("规则 {}（{}）{}", rule_name, rule_key, if enable { "已启用" } else { "已停用" }));
+            } else {
+                state.logs.info("webservice", format!("子规则 {}（{}）{}", sub_remark, sub_key, if enable { "已启用" } else { "已停用" }));
+            }
             state.emit(json!({"type": "webservice_changed", "revision": cfg.revision}));
             Json(json!({"msg": "", "ret": 0})).into_response()
         }
         Err(e) => fail(format!("save failed: {e:#}")),
     }
+}
+
+async fn rule_logs_impl(
+    state: &Arc<AppState>,
+    rule_key: &str,
+    sub_key: &str,
+    uri: &Uri,
+    lastlogs: bool,
+) -> Response {
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, rule_key) else {
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", sub_key), "ret": 12})).into_response();
+    };
+    let sub = if sub_key == rule_key {
+        rule.get("DefaultProxy").cloned()
+    } else {
+        rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key)).cloned())
+    };
+    let Some(sub) = sub else {
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", sub_key), "ret": 12})).into_response();
+    };
+    let enable_access = sub.get("EnableAccessLog").and_then(|v| v.as_bool()).unwrap_or(true);
+    let mut logs: Vec<Value> = state
+        .proxy
+        .ctx
+        .access_logs
+        .lock()
+        .iter()
+        .filter(|e| e.get("RuleKey").and_then(|v| v.as_str()) == Some(rule_key) && e.get("SubRuleKey").and_then(|v| v.as_str()) == Some(sub_key))
+        .cloned()
+        .collect();
+    logs.reverse();
+    if lastlogs {
+        let limit = sub.get("WebListShowLastLogCount").and_then(|v| v.as_u64()).unwrap_or(10).max(1) as usize;
+        let out: Vec<Value> = logs.into_iter().take(limit).collect();
+        if out.is_empty() {
+            return Json(json!({"lastLogs": null, "ret": 0})).into_response();
+        }
+        return Json(json!({"lastLogs": out, "ret": 0})).into_response();
+    }
+    if !enable_access {
+        return Json(json!({"msg": "", "ret": 0})).into_response();
+    }
+    let parse_i = |k: &str, def: i64| -> i64 { q(uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def) };
+    let mut page = parse_i("page", 1);
+    let mut page_size = parse_i("pageSize", 10);
+    if page <= 0 { page = 1; }
+    if page_size <= 0 { page_size = 10; }
+    let total = logs.len();
+    let start = (((page - 1) * page_size) as usize).min(total);
+    let end = (start + page_size as usize).min(total);
+    let page_logs = logs[start..end].to_vec();
+    Json(json!({
+        "hasMore": end < total,
+        "loadedCount": end,
+        "logs": page_logs,
+        "page": page,
+        "pageSize": page_size,
+        "ret": 0,
+        "total": total,
+        "totalExact": true
+    })).into_response()
 }
 
 async fn ws_rule_logs_common(
@@ -3424,7 +4429,7 @@ pub async fn rule_logs(
     Path((rule_key, sub_key)): Path<(String, String)>,
     uri: Uri,
 ) -> Response {
-    ws_rule_logs_common(&state, &rule_key, Some(&sub_key), &uri, "logs").await
+    rule_logs_impl(&state, &rule_key, &sub_key, &uri, false).await
 }
 
 pub async fn rule_lastlogs(
@@ -3432,7 +4437,7 @@ pub async fn rule_lastlogs(
     Path((rule_key, sub_key)): Path<(String, String)>,
     uri: Uri,
 ) -> Response {
-    ws_rule_logs_common(&state, &rule_key, Some(&sub_key), &uri, "lastlogs").await
+    rule_logs_impl(&state, &rule_key, &sub_key, &uri, true).await
 }
 
 pub async fn rule_httpserver_logs(
@@ -3440,7 +4445,32 @@ pub async fn rule_httpserver_logs(
     Path(rule_key): Path<String>,
     uri: Uri,
 ) -> Response {
-    ws_rule_logs_common(&state, &rule_key, None, &uri, "httpserver").await
+    let cfg = state.config.snapshot();
+    let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
+        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+    };
+    let rule_name = rule.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let mut filtered: Vec<Value> = ws_manager_log_values(&state, 500)
+        .into_iter()
+        .filter(|l| {
+            let blob = l.get("LogContent").and_then(|v| v.as_str()).unwrap_or("");
+            blob.contains(&rule_key) || (!rule_name.is_empty() && blob.contains(&rule_name))
+        })
+        .collect();
+    filtered.reverse();
+    let parse_i = |k: &str, def: i64| -> i64 { q(&uri, k).and_then(|s| s.parse::<i64>().ok()).unwrap_or(def) };
+    let mut page = parse_i("page", 1);
+    let mut page_size = parse_i("pageSize", 10);
+    if page <= 0 { page = 1; }
+    if page_size <= 0 { page_size = 10; }
+    let total = filtered.len();
+    let start = (((page - 1) * page_size) as usize).min(total);
+    let end = (start + page_size as usize).min(total);
+    let logs: Vec<Value> = filtered[start..end].to_vec();
+    Json(json!({
+        "hasMore": end < total, "loadedCount": end, "logs": logs,
+        "page": page, "pageSize": page_size, "ret": 0, "total": total, "totalExact": true
+    })).into_response()
 }
 
 pub async fn rule_level_access_detail(
@@ -3496,14 +4526,17 @@ pub async fn update_backend_pool(
         .update(move |root| {
             if let Some(arr) = root.pointer_mut("/webservice/rules").and_then(|v| v.as_array_mut()) {
                 if let Some(rule) = arr.iter_mut().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(rk.as_str())) {
-                    if let Some(subs) = rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()) {
-                        if let Some(sub) = subs.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())) {
-                            if let Some(so) = sub.as_object_mut() {
-                                let op = so.entry("OtherParams").or_insert_with(|| json!({}));
-                                if !op.is_object() { *op = json!({}); }
-                                if let Some(opo) = op.as_object_mut() {
-                                    opo.insert("BackendPool".into(), pool.clone());
-                                }
+                    let target = if sk == rk {
+                        rule.get_mut("DefaultProxy")
+                    } else {
+                        rule.get_mut("ProxyList").and_then(|v| v.as_array_mut()).and_then(|a| a.iter_mut().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sk.as_str())))
+                    };
+                    if let Some(sub) = target {
+                        if let Some(so) = sub.as_object_mut() {
+                            let op = so.entry("OtherParams").or_insert_with(|| json!({}));
+                            if !op.is_object() { *op = json!({}); }
+                            if let Some(opo) = op.as_object_mut() {
+                                opo.insert("BackendPool".into(), pool.clone());
                             }
                         }
                     }
