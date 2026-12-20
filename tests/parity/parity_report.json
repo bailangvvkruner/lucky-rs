@@ -4,10 +4,10 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 102,
-    "diff": 60,
+    "matched": 124,
+    "diff": 38,
     "officialErrors": 0,
-    "rustErrors": 6
+    "rustErrors": 4
   },
   "modules": [
     {
@@ -157,16 +157,16 @@
     {
       "module": "messagechannels",
       "endpoints": 8,
-      "matched": 0,
-      "diff": 8,
+      "matched": 8,
+      "diff": 0,
       "officialErrors": 0,
-      "rustErrors": 2
+      "rustErrors": 0
     },
     {
       "module": "eventcenter",
       "endpoints": 15,
-      "matched": 1,
-      "diff": 14,
+      "matched": 15,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -3184,7 +3184,7 @@
           "official": {
             "items": [
               {
-                "acceptedAt": "2026-12-20T17:26:21.706883367+08:00",
+                "acceptedAt": "<time>",
                 "attributionDisplays": [
                   {}
                 ],
@@ -3205,7 +3205,7 @@
                 "endpointModule": "luckyweb",
                 "id": "tcp-1",
                 "instance": "admin",
-                "lastActivityAt": "2026-12-20T17:26:23.083921651+08:00",
+                "lastActivityAt": "<time>",
                 "localAddress": "127.0.0.1:34599",
                 "module": "luckyweb",
                 "network": "tcp",
@@ -3244,7 +3244,7 @@
                 "transport": "tcp"
               },
               {
-                "acceptedAt": "2026-12-20T17:26:21.732554495+08:00",
+                "acceptedAt": "<time>",
                 "attributionDisplays": [
                   {}
                 ],
@@ -3265,7 +3265,7 @@
                 "endpointModule": "luckyweb",
                 "id": "tcp-4",
                 "instance": "admin",
-                "lastActivityAt": "2026-12-20T17:26:21.736314649+08:00",
+                "lastActivityAt": "<time>",
                 "localAddress": "127.0.0.1:34599",
                 "module": "luckyweb",
                 "network": "tcp",
@@ -3400,7 +3400,7 @@
             "diskTargetBytes": 0,
             "dropped": 0,
             "enabled": false,
-            "lastSavedAt": "0001-01-01T00:00:00Z",
+            "lastSavedAt": "<time>",
             "partial": false,
             "pending": 0,
             "reclaiming": false,
@@ -4352,2912 +4352,197 @@
     {
       "module": "messagechannels",
       "path": "/api/message-channels/channels",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-official",
-          "rust": "item not found"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 0,
-          "rust": 1
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/types",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "capabilities": {
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "descriptionKey": "messagecenter.channels.fields.dingtalkWebhookUrlDescription",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "webhookUrl",
-                  "nameKey": "messagecenter.channels.fields.webhookUrl",
-                  "placeholderKey": "messagecenter.channels.fields.dingtalkWebhookUrlPlaceholder",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 512,
-                  "name": "signingSecret",
-                  "nameKey": "messagecenter.channels.fields.signingSecret",
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "markdown",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageType",
-                  "nameKey": "messagecenter.channels.fields.messageType",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.markdown",
-                      "value": "markdown"
-                    }
-                  ],
-                  "type": "select"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.atMobilesDescription",
-                  "groupKey": "messagecenter.channels.groups.mentions",
-                  "maxLength": 32,
-                  "name": "atMobiles",
-                  "nameKey": "messagecenter.channels.fields.atMobiles",
-                  "placeholderKey": "messagecenter.channels.fields.atMobilesPlaceholder",
-                  "type": "string_list"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.atAllDescription",
-                  "groupKey": "messagecenter.channels.groups.mentions",
-                  "name": "atAll",
-                  "nameKey": "messagecenter.channels.fields.atAll",
-                  "type": "boolean"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 30000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 3000000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.dingtalk.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.dingtalk.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "dingtalk"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "manual"
-                  ],
-                  "conversationContextMaxAgeSeconds": 3600,
-                  "conversationContextMode": "optional",
-                  "conversationScopes": [
-                    "direct",
-                    "group"
-                  ],
-                  "maxAttachmentsPerMessage": 1,
-                  "outboundTextLimits": {
-                    "maxBytes": 20480
-                  },
-                  "participantDiscovery": "recent_senders",
-                  "receive": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "send": {
-                    "files": true,
-                    "text": true
-                  },
-                  "sendFileExtensions": [
-                    "xlsx",
-                    "pdf",
-                    "zip",
-                    "rar",
-                    "doc",
-                    "docx"
-                  ],
-                  "separateAttachmentText": true,
-                  "supportsReply": true,
-                  "userIdentityScope": "channel_instance"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 20480,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 20480,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 20480,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown"
-                ],
-                "network": {
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 128,
-                  "name": "clientId",
-                  "nameKey": "messagecenter.channels.fields.clientId",
-                  "required": true,
-                  "type": "string"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "clientSecret",
-                  "nameKey": "messagecenter.channels.fields.clientSecret",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "markdown",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageType",
-                  "nameKey": "messagecenter.channels.fields.messageType",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.markdown",
-                      "value": "markdown"
-                    }
-                  ],
-                  "type": "select"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 0,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.dingtalkapp.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.dingtalkapp.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "dingtalkapp"
-            },
-            {
-              "capabilities": {
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 20480,
-                    "name": "text"
-                  },
-                  {
-                    "editorType": "json",
-                    "maxLength": 20480,
-                    "name": "card"
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 20480,
-                        "name": "text"
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 20480,
-                        "name": "text"
-                      }
-                    ],
-                    "id": "markdown"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "json",
-                        "maxLength": 20480,
-                        "name": "card"
-                      }
-                    ],
-                    "id": "card"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown",
-                  "card"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsCards": true,
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "webhookUrl",
-                  "nameKey": "messagecenter.channels.fields.webhookUrl",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "secret",
-                  "nameKey": "messagecenter.channels.fields.secret",
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "markdown",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageType",
-                  "nameKey": "messagecenter.channels.fields.messageType",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.markdown",
-                      "value": "markdown"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.card",
-                      "value": "card"
-                    }
-                  ],
-                  "required": true,
-                  "type": "select"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 30000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueCount": 1000,
-                "minimumInterval": 200000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.feishu.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.feishu.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 5,
-                      "duration": 0
-                    },
-                    {
-                      "count": 100,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "feishu"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "manual"
-                  ],
-                  "buttonsCallback": true,
-                  "buttonsSend": true,
-                  "conversationContextMode": "optional",
-                  "conversationScopes": [
-                    "direct",
-                    "group"
-                  ],
-                  "maxAttachmentsPerMessage": 1,
-                  "menuCallback": true,
-                  "menuExternalConfiguration": true,
-                  "nativeMenuPublish": true,
-                  "outboundTextLimits": {
-                    "maxBytes": 24576
-                  },
-                  "participantDiscovery": "recent_senders",
-                  "receive": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "send": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "separateAttachmentText": true,
-                  "supportsReply": true,
-                  "userIdentityScope": "channel_instance"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "text",
-                    "maxLength": 153600,
-                    "name": "body"
-                  },
-                  {
-                    "editorType": "json",
-                    "maxLength": 30720,
-                    "name": "post"
-                  },
-                  {
-                    "editorType": "json",
-                    "maxLength": 30720,
-                    "name": "card"
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 153600,
-                        "name": "body"
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "json",
-                        "maxLength": 30720,
-                        "name": "post"
-                      }
-                    ],
-                    "id": "post"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "json",
-                        "maxLength": 30720,
-                        "name": "card"
-                      }
-                    ],
-                    "id": "card"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "post",
-                  "card"
-                ],
-                "network": {
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 128,
-                  "name": "appId",
-                  "nameKey": "messagecenter.channels.fields.appId",
-                  "required": true,
-                  "type": "string"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "appSecret",
-                  "nameKey": "messagecenter.channels.fields.appSecret",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "post",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageType",
-                  "nameKey": "messagecenter.channels.fields.messageType",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.post",
-                      "value": "post"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.card",
-                      "value": "card"
-                    }
-                  ],
-                  "type": "select"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 0,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.feishuapp.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.feishuapp.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 50,
-                      "duration": 0
-                    },
-                    {
-                      "count": 1000,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "destination",
-                  "windows": [
-                    {
-                      "count": 5,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "feishuapp"
-            },
-            {
-              "capabilities": {
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 2048,
-                  "name": "serverUrl",
-                  "nameKey": "messagecenter.channels.fields.serverUrl",
-                  "required": true,
-                  "type": "string"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 1024,
-                  "name": "appToken",
-                  "nameKey": "messagecenter.channels.fields.appToken",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": 5,
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "max": 10,
-                  "min": 0,
-                  "name": "priority",
-                  "nameKey": "messagecenter.channels.fields.priority",
-                  "type": "number"
-                },
-                {
-                  "default": true,
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "markdown",
-                  "nameKey": "messagecenter.channels.fields.markdown",
-                  "type": "boolean"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "maxLength": 2048,
-                  "name": "clickUrl",
-                  "nameKey": "messagecenter.channels.fields.clickUrl",
-                  "type": "string"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 30000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 1000000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.gotify.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.gotify.name",
-              "origin": "builtin",
-              "type": "gotify"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "qr",
-                    "manual"
-                  ],
-                  "conversationContextMaxAgeSeconds": 3600,
-                  "conversationContextMaxUses": 4,
-                  "conversationContextMode": "optional",
-                  "conversationScopes": [
-                    "direct",
-                    "group"
-                  ],
-                  "maxAttachmentsPerMessage": 1,
-                  "outboundTextLimits": {
-                    "maxBytes": 1200
-                  },
-                  "participantDiscovery": "recent_senders",
-                  "receive": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "send": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "sendAudioFormats": [
-                    "silk",
-                    "mp3",
-                    "wav",
-                    "ogg"
-                  ],
-                  "separateAttachmentText": true,
-                  "supportsReply": true,
-                  "userIdentityScope": "conversation"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "textarea",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown"
-                ],
-                "network": {
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "default": "qr",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "authMode",
-                  "nameKey": "messagecenter.channels.fields.authMode",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.authMode.qr",
-                      "value": "qr"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.authMode.manual",
-                      "value": "manual"
-                    }
-                  ],
-                  "type": "select"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 128,
-                  "name": "appId",
-                  "nameKey": "messagecenter.channels.fields.appId",
-                  "requiredWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  },
-                  "type": "string",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "clientSecret",
-                  "nameKey": "messagecenter.channels.fields.clientSecret",
-                  "requiredWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  },
-                  "secret": "<redacted>",
-                  "type": "secret",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                },
-                {
-                  "default": "markdown",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageFormat",
-                  "nameKey": "messagecenter.channels.fields.messageFormat",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.messageFormat.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.messageFormat.markdown",
-                      "value": "markdown"
-                    }
-                  ],
-                  "type": "select"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 0,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.qqbot.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.qqbot.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "direct_account",
-                  "windows": [
-                    {
-                      "count": 30,
-                      "duration": 0
-                    },
-                    {
-                      "count": 5,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "direct",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    },
-                    {
-                      "count": 1000,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "group_account",
-                  "windows": [
-                    {
-                      "count": 30,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "group",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    },
-                    {
-                      "count": 1000,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "profile": "qq-certified",
-                  "scope": "direct_account",
-                  "windows": [
-                    {
-                      "count": 10,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "profile": "qq-certified",
-                  "scope": "direct",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    },
-                    {
-                      "count": 1000,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "profile": "qq-certified",
-                  "scope": "group_account",
-                  "windows": [
-                    {
-                      "count": 60,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "profile": "qq-certified",
-                  "scope": "group",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    },
-                    {
-                      "count": 1000,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "qqbot"
-            },
-            {
-              "capabilities": {
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 998,
-                    "name": "subject",
-                    "required": true
-                  },
-                  {
-                    "editorType": "text",
-                    "maxLength": 262144,
-                    "name": "text"
-                  },
-                  {
-                    "editorType": "html",
-                    "maxLength": 524288,
-                    "name": "html"
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 998,
-                        "name": "subject",
-                        "required": true
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 262144,
-                        "name": "text"
-                      },
-                      {
-                        "editorType": "html",
-                        "maxLength": 524288,
-                        "name": "html"
-                      }
-                    ],
-                    "id": "email"
-                  }
-                ],
-                "messageProfiles": [
-                  "email"
-                ],
-                "network": {
-                  "proxyTypes": [
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsHtml": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "host",
-                  "nameKey": "messagecenter.channels.fields.host",
-                  "required": true,
-                  "type": "string"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "max": 65535,
-                  "min": 1,
-                  "name": "port",
-                  "nameKey": "messagecenter.channels.fields.port",
-                  "required": true,
-                  "type": "number"
-                },
-                {
-                  "default": "starttls",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "tlsMode",
-                  "nameKey": "messagecenter.channels.fields.tlsMode",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.none",
-                      "value": "none"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.starttls",
-                      "value": "starttls"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.implicit",
-                      "value": "implicit"
-                    }
-                  ],
-                  "required": true,
-                  "type": "select"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "username",
-                  "nameKey": "messagecenter.channels.fields.username",
-                  "type": "string"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "password",
-                  "nameKey": "messagecenter.channels.fields.password",
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "from",
-                  "nameKey": "messagecenter.channels.fields.from",
-                  "required": true,
-                  "type": "string"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 45000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 5000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 300000000000,
-                "maxConcurrency": 1,
-                "maxQueueCount": 500,
-                "minimumInterval": 1000000000,
-                "retryBudget": 1800000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.smtp.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.smtp.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "exchange",
-                  "windows": [
-                    {
-                      "count": 30,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "smtp"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "manual"
-                  ],
-                  "buttonsCallback": true,
-                  "buttonsSend": true,
-                  "callback": true,
-                  "conversationScopes": [
-                    "direct"
-                  ],
-                  "maxAttachmentsPerMessage": 1,
-                  "menuExternalConfiguration": true,
-                  "outboundTextLimits": {
-                    "interMessageDelayMilliseconds": 500,
-                    "maxBytes": 65536
-                  },
-                  "receive": {
-                    "text": true
-                  },
-                  "send": {
-                    "files": true,
-                    "text": true
-                  },
-                  "separateAttachmentText": true,
-                  "supportsReply": true,
-                  "userIdentityScope": "conversation"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "textarea",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  }
-                ],
-                "messageProfiles": [
-                  "text"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "incomingUrl",
-                  "nameKey": "messagecenter.channels.fields.incomingUrl",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.filePullBaseUrlHint",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 2048,
-                  "name": "filePullBaseUrl",
-                  "nameKey": "messagecenter.channels.fields.filePullBaseUrl",
-                  "type": "string"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 1000000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.synologychat.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.synologychat.name",
-              "origin": "builtin",
-              "type": "synologychat"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "callback": true,
-                  "conversationScopes": [
-                    "channel"
-                  ],
-                  "fixedTarget": true,
-                  "outboundTextLimits": {
-                    "interMessageDelayMilliseconds": 500,
-                    "maxBytes": 65536
-                  },
-                  "participantDiscovery": "recent_senders",
-                  "receive": {
-                    "text": true
-                  },
-                  "send": {
-                    "text": true
-                  },
-                  "userIdentityScope": "conversation"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "text",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  }
-                ],
-                "messageProfiles": [
-                  "text"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "descriptionKey": "messagecenter.channels.fields.synologyChatChannelWebhookUrlDescription",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "webhookUrl",
-                  "nameKey": "messagecenter.channels.fields.webhookUrl",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.synologyCallbackTokenDescription",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 512,
-                  "name": "synologyCallbackToken",
-                  "nameKey": "messagecenter.channels.fields.synologyCallbackToken",
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.synologyCallbackChannelIdDescription",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 24,
-                  "name": "synologyCallbackChannelId",
-                  "nameKey": "messagecenter.channels.fields.synologyCallbackChannelId",
-                  "type": "string"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 30000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 500000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.synologychatchannel.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.synologychatchannel.name",
-              "origin": "builtin",
-              "type": "synologychatchannel"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "manual"
-                  ],
-                  "buttonsCallback": true,
-                  "buttonsSend": true,
-                  "commandMenuPublish": true,
-                  "conversationContextMode": "none",
-                  "conversationScopes": [
-                    "direct",
-                    "group",
-                    "channel"
-                  ],
-                  "interactionConversationScopes": [
-                    "direct",
-                    "group"
-                  ],
-                  "maxAttachmentCaptionRunes": 1024,
-                  "maxAttachmentsPerMessage": 1,
-                  "outboundTextLimits": {
-                    "maxRunes": 4096
-                  },
-                  "participantDiscovery": "recent_senders",
-                  "receive": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "send": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "supportsReply": true,
-                  "userIdentityScope": "channel_instance"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 4096,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 4096,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "html",
-                        "maxLength": 4096,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "html"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 4096,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 4096,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown-v2"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "html",
-                  "markdown",
-                  "markdown-v2"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsHtml": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 512,
-                  "name": "botToken",
-                  "nameKey": "messagecenter.channels.fields.botToken",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "HTML",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "parseMode",
-                  "nameKey": "messagecenter.channels.fields.parseMode",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.none",
-                      "value": "none"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.HTML",
-                      "value": "HTML"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.Markdown",
-                      "value": "Markdown"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.MarkdownV2",
-                      "value": "MarkdownV2"
-                    }
-                  ],
-                  "type": "select"
-                },
-                {
-                  "default": true,
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "disableLinkPreview",
-                  "nameKey": "messagecenter.channels.fields.disableLinkPreview",
-                  "type": "boolean"
-                },
-                {
-                  "advanced": true,
-                  "default": "https://api.telegram.org",
-                  "groupKey": "messagecenter.channels.groups.advanced",
-                  "maxLength": 2048,
-                  "name": "apiBase",
-                  "nameKey": "messagecenter.channels.fields.apiBase",
-                  "type": "string"
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 0,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.telegram.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.telegram.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 25,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "group",
-                  "windows": [
-                    {
-                      "count": 1,
-                      "duration": 0
-                    },
-                    {
-                      "count": 20,
-                      "duration": 0
-                    }
-                  ]
-                },
-                {
-                  "scope": "direct",
-                  "windows": [
-                    {
-                      "count": 1,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "telegram"
-            },
-            {
-              "capabilities": {
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "markdown",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  },
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "markdown",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "markdown"
-                  }
-                ],
-                "messageProfiles": [
-                  "text",
-                  "markdown"
-                ],
-                "network": {
-                  "allowsPrivateTargets": true,
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsMarkdown": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "descriptionKey": "messagecenter.channels.fields.wecomWebhookUrlDescription",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 4096,
-                  "name": "webhookUrl",
-                  "nameKey": "messagecenter.channels.fields.webhookUrl",
-                  "placeholderKey": "messagecenter.channels.fields.wecomWebhookUrlPlaceholder",
-                  "required": true,
-                  "secret": "<redacted>",
-                  "type": "secret"
-                },
-                {
-                  "default": "markdown",
-                  "groupKey": "messagecenter.channels.groups.format",
-                  "name": "messageType",
-                  "nameKey": "messagecenter.channels.fields.messageType",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.text",
-                      "value": "text"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.markdown",
-                      "value": "markdown"
-                    }
-                  ],
-                  "type": "select"
-                },
-                {
-                  "descriptionKey": "messagecenter.channels.fields.mentionedListDescription",
-                  "groupKey": "messagecenter.channels.groups.mentions",
-                  "maxLength": 128,
-                  "name": "mentionedList",
-                  "nameKey": "messagecenter.channels.fields.mentionedList",
-                  "placeholderKey": "messagecenter.channels.fields.mentionedListPlaceholder",
-                  "type": "string_list",
-                  "visibleWhen": {
-                    "field": "messageType",
-                    "values": [
-                      "text"
-                    ]
-                  }
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 30000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 3000000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.wecom.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.wecom.name",
-              "origin": "builtin",
-              "providerRates": [
-                {
-                  "scope": "account",
-                  "windows": [
-                    {
-                      "count": 20,
-                      "duration": 0
-                    }
-                  ]
-                }
-              ],
-              "type": "wecom"
-            },
-            {
-              "capabilities": {
-                "connector": {
-                  "bidirectional": true,
-                  "bindingMethods": [
-                    "qr",
-                    "manual"
-                  ],
-                  "conversationContextMode": "optional",
-                  "conversationScopes": [
-                    "direct"
-                  ],
-                  "maxAttachmentsPerMessage": 1,
-                  "outboundTextLimits": {
-                    "maxRunes": 4000
-                  },
-                  "receive": {
-                    "audio": true,
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "send": {
-                    "files": true,
-                    "images": true,
-                    "text": true,
-                    "video": true
-                  },
-                  "separateAttachmentText": true,
-                  "userIdentityScope": "conversation"
-                },
-                "messageFields": [
-                  {
-                    "editorType": "text",
-                    "maxLength": 256,
-                    "name": "title"
-                  },
-                  {
-                    "editorType": "text",
-                    "maxLength": 65536,
-                    "name": "body",
-                    "required": true
-                  }
-                ],
-                "messageProfileSpecs": [
-                  {
-                    "fields": [
-                      {
-                        "editorType": "text",
-                        "maxLength": 256,
-                        "name": "title"
-                      },
-                      {
-                        "editorType": "textarea",
-                        "maxLength": 65536,
-                        "name": "body",
-                        "required": true
-                      }
-                    ],
-                    "id": "text"
-                  }
-                ],
-                "messageProfiles": [
-                  "text"
-                ],
-                "network": {
-                  "proxyTypes": [
-                    "http",
-                    "https",
-                    "socks5"
-                  ],
-                  "supportsLocalAddr": true,
-                  "supportsTls": true,
-                  "transportNetworks": [
-                    "tcp",
-                    "tcp4",
-                    "tcp6"
-                  ]
-                },
-                "supportsConnectionTest": true,
-                "supportsTestEvent": true,
-                "supportsTitle": true
-              },
-              "configSchema": [
-                {
-                  "default": "qr",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "name": "authMode",
-                  "nameKey": "messagecenter.channels.fields.authMode",
-                  "options": [
-                    {
-                      "nameKey": "messagecenter.channels.options.authMode.qr",
-                      "value": "qr"
-                    },
-                    {
-                      "nameKey": "messagecenter.channels.options.authMode.manual",
-                      "value": "manual"
-                    }
-                  ],
-                  "type": "select"
-                },
-                {
-                  "advanced": true,
-                  "default": "https://ilinkai.weixin.qq.com",
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 2048,
-                  "name": "baseUrl",
-                  "nameKey": "messagecenter.channels.fields.baseUrl",
-                  "type": "string",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 256,
-                  "name": "botId",
-                  "nameKey": "messagecenter.channels.fields.botId",
-                  "requiredWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  },
-                  "type": "string",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 256,
-                  "name": "ownerUserId",
-                  "nameKey": "messagecenter.channels.fields.ownerUserId",
-                  "requiredWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  },
-                  "type": "string",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                },
-                {
-                  "groupKey": "messagecenter.channels.groups.connection",
-                  "maxLength": 16384,
-                  "name": "botToken",
-                  "nameKey": "messagecenter.channels.fields.botToken",
-                  "requiredWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  },
-                  "secret": "<redacted>",
-                  "type": "secret",
-                  "visibleWhen": {
-                    "field": "authMode",
-                    "values": [
-                      "manual"
-                    ]
-                  }
-                }
-              ],
-              "defaults": {
-                "attemptTimeout": 9000000000,
-                "circuitFailureThreshold": 5,
-                "circuitHalfOpenMax": 1,
-                "circuitOpenDuration": 0,
-                "initialBackoff": 2000000000,
-                "maxAge": 86400000000000,
-                "maxAttempts": 3,
-                "maxBackoff": 120000000000,
-                "maxConcurrency": 2,
-                "maxQueueBytes": 16777216,
-                "maxQueueCount": 1000,
-                "minimumInterval": 1000000000,
-                "retryBudget": 900000000000
-              },
-              "descriptionKey": "messagecenter.channels.types.weixinclaw.description",
-              "eventTemplates": true,
-              "nameKey": "messagecenter.channels.types.weixinclaw.name",
-              "origin": "builtin",
-              "type": "weixinclaw"
-            }
-          ]
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-official",
-          "rust": "item not found"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 0,
-          "rust": 1
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/network-defaults",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "msg",
-          "kind": "missing-in-official",
-          "rust": "item not found"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 0,
-          "rust": 1
-        },
-        {
-          "path": "settings",
-          "kind": "missing-in-rust",
-          "official": {
-            "inheritedChannelCount": 0,
-            "networkPolicy": {
-              "proxyMode": "direct",
-              "transportNetwork": "tcp"
-            },
-            "proxySecret": {
-              "rotatedAt": "0001-01-01T00:00:00Z",
-              "secretConfigured": "<redacted>"
-            },
-            "revision": "delivery-network-v1-5f3b3454d35e8bdbb525a029778c2be6e7668af0abf11650a9085cd9d5feaf15"
-          }
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/queue-storage",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 6,
-        "extraKeys": 4,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "capacity",
-          "kind": "missing-in-rust",
-          "official": {
-            "limitBytes": 4194304,
-            "state": "ready",
-            "usedBytes": 0
-          }
-        },
-        {
-          "path": "includeQueueInBackup",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "mode",
-          "kind": "missing-in-rust",
-          "official": "memory"
-        },
-        {
-          "path": "protectedCapacity",
-          "kind": "missing-in-rust",
-          "official": {
-            "Bytes": 3355443,
-            "Count": 8
-          }
-        },
-        {
-          "path": "settings",
-          "kind": "missing-in-rust",
-          "official": {
-            "attemptSeconds": 604800,
-            "completedSeconds": 604800,
-            "defaultExpirySeconds": 900,
-            "failureSeconds": 2592000,
-            "maxMemoryBytes": 4194304,
-            "maxPending": 1000,
-            "maxPendingBytes": 33554432,
-            "maxPrincipalPending": 250,
-            "maxPrincipalReceipts": 4096,
-            "maxReceipts": 8192,
-            "maxStorageBytes": 4194304,
-            "protectedPending": 0,
-            "protectedPendingBytes": 0,
-            "protectedWindowSlots": 0
-          }
-        },
-        {
-          "path": "sizeBytes",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "waiting",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "writable",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 10
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/queue/waiting",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 4,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": {
-            "channels": [],
-            "rows": [],
-            "sources": []
-          }
-        },
-        {
-          "path": "sizeBytes",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "waiting",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 5
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/message-plans",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-official",
-          "rust": "item not found"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 0,
-          "rust": 1
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/native-templates/catalog",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
-      "rustStatus": 404,
+      "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "$status",
-          "kind": "status",
-          "official": 200,
-          "rust": 404
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "messagechannels",
       "path": "/api/message-channels/native-templates/command-reply",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
-      "rustStatus": 404,
+      "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "$status",
-          "kind": "status",
-          "official": 200,
-          "rust": 404
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/config",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 8,
-        "extraKeys": 4,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "config.instanceName",
-          "kind": "missing-in-official",
-          "rust": "Lucky"
-        },
-        {
-          "path": "config.intakeCapacity",
-          "kind": "missing-in-official",
-          "rust": 10000
-        },
-        {
-          "path": "config.master.intakeCapacity",
-          "kind": "missing-in-rust",
-          "official": 256
-        },
-        {
-          "path": "config.master.shutdownTimeout",
-          "kind": "missing-in-rust",
-          "official": 10000000000
-        },
-        {
-          "path": "config.maxIntakeCapacity",
-          "kind": "missing-in-rust",
-          "official": 4096
-        },
-        {
-          "path": "config.maxMemoryBytes",
-          "kind": "missing-in-rust",
-          "official": 4194304
-        },
-        {
-          "path": "config.maxStorageBytes",
-          "kind": "missing-in-rust",
-          "official": 4194304
-        },
-        {
-          "path": "config.retention",
-          "kind": "missing-in-rust",
-          "official": {
-            "events": {
-              "maxAge": 2592000000000000,
-              "maxCount": 10000
-            },
-            "incidents": {
-              "maxAge": 7776000000000000,
-              "maxCount": 2000
-            },
-            "maxEventLogicalBytes": 67108864,
-            "maxIncidentLogicalBytes": 16777216
-          }
-        },
-        {
-          "path": "config.revision",
-          "kind": "missing-in-rust",
-          "official": "event-settings-v1-4ffbd50305d319f2a24a728baa169df9794c45544367e7b246a8f454428f4696"
-        },
-        {
-          "path": "config.runtime",
-          "kind": "missing-in-official",
-          "rust": {
-            "workers": 0
-          }
-        },
-        {
-          "path": "config.shutdownTimeoutSeconds",
-          "kind": "missing-in-official",
-          "rust": 10
-        },
-        {
-          "path": "config.storageMode",
-          "kind": "missing-in-rust",
-          "official": "memory"
-        }
-      ],
-      "diffCount": 12
-    },
-    {
-      "module": "eventcenter",
-      "path": "/api/eventcenter/overview",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 20,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "capabilities",
-          "kind": "missing-in-rust",
-          "official": {
-            "automationActions": {
-              "reasonCode": "module_disabled",
-              "state": "disabled"
-            },
-            "notificationDelivery": {
-              "state": "ready"
-            }
-          }
-        },
-        {
-          "path": "enabled",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "health.accepted",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "health.activeWorkers",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "health.intakeFull",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "health.processingErrors",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "health.rejected",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "health.storedEvents",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "runtimeStorage",
-          "kind": "missing-in-rust",
-          "official": {
-            "canReset": false,
-            "encrypted": false,
-            "state": "ready"
-          }
-        },
-        {
-          "path": "setup",
-          "kind": "missing-in-rust",
-          "official": {
-            "actionStepCount": 0,
-            "enabledAutomationRuleCount": 0,
-            "enabledProcessorCount": 1,
-            "notificationStepCount": 0
-          }
-        },
-        {
-          "path": "storage.capacity",
-          "kind": "missing-in-rust",
-          "official": {
-            "limitBytes": 4194304,
-            "state": "ready",
-            "usedBytes": 482
-          }
-        },
-        {
-          "path": "storage.eventCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.eventLogicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.healthCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.incidentCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.incidentLogicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.logicalBytes",
-          "kind": "missing-in-rust",
-          "official": "482"
-        },
-        {
-          "path": "storage.mode",
-          "kind": "missing-in-rust",
-          "official": "memory"
-        },
-        {
-          "path": "storage.pendingEventCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.physicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        }
-      ],
-      "diffCount": 20
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "eventcenter",
+      "path": "/api/eventcenter/overview",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/health",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 15,
-        "extraKeys": 3,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "capabilities",
-          "kind": "missing-in-rust",
-          "official": {
-            "automationActions": {
-              "reasonCode": "module_disabled",
-              "state": "disabled"
-            },
-            "notificationDelivery": {
-              "state": "ready"
-            }
-          }
-        },
-        {
-          "path": "components",
-          "kind": "missing-in-official",
-          "rust": {}
-        },
-        {
-          "path": "healthy",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "ingressObservationDrops",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "intake",
-          "kind": "missing-in-rust",
-          "official": {
-            "accepted": "0",
-            "activeWorkers": "0",
-            "intakeFull": "0",
-            "processingErrors": "0",
-            "rejected": "0",
-            "storedEvents": "0"
-          }
-        },
-        {
-          "path": "running",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "runtimeStorage",
-          "kind": "missing-in-rust",
-          "official": {
-            "canReset": false,
-            "encrypted": false,
-            "state": "ready"
-          }
-        },
-        {
-          "path": "state",
-          "kind": "missing-in-official",
-          "rust": "disabled"
-        },
-        {
-          "path": "storage.capacity",
-          "kind": "missing-in-rust",
-          "official": {
-            "limitBytes": 4194304,
-            "state": "ready",
-            "usedBytes": 482
-          }
-        },
-        {
-          "path": "storage.eventCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.eventLogicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.healthCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.incidentCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.incidentLogicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.logicalBytes",
-          "kind": "missing-in-rust",
-          "official": "482"
-        },
-        {
-          "path": "storage.mode",
-          "kind": "missing-in-rust",
-          "official": "memory"
-        },
-        {
-          "path": "storage.pendingEventCount",
-          "kind": "missing-in-rust",
-          "official": "0"
-        },
-        {
-          "path": "storage.physicalBytes",
-          "kind": "missing-in-rust",
-          "official": "0"
-        }
-      ],
-      "diffCount": 18
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/events",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 2,
-        "extraKeys": 2,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "cursor",
-          "kind": "missing-in-rust",
-          "official": {
-            "generation": "N3W3HFBAK7XR3HUKPRGTDAGZ7A",
-            "watermark": "0"
-          }
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "nextBeforeSeq",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/processors",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 6,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "array-length",
-          "official": 44,
-          "rust": 0
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "revision",
-          "kind": "missing-in-rust",
-          "official": "processors-v2-ce5b4bcff894757acf7ed00797c7f335d67c10927621ec87e556f509af1e605b"
-        }
-      ],
-      "diffCount": 8
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
@@ -7277,493 +4562,137 @@
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/automation-objects",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 5,
-        "extraKeys": 2,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "args",
-          "kind": "missing-in-rust",
-          "official": {}
-        },
-        {
-          "path": "code",
-          "kind": "missing-in-rust",
-          "official": "invalid_request"
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "messageKey",
-          "kind": "missing-in-rust",
-          "official": "eventcenter.errors.invalid_request"
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "部分输入或选择无效，请检查后重试。"
-        },
-        {
-          "path": "objects",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "traceId",
-          "kind": "missing-in-rust",
-          "official": "f881f40875c9b129d6e55ed2b0e2c68f"
-        }
-      ],
-      "diffCount": 8
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/action-outbox",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 5,
-        "extraKeys": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "globalStats",
-          "kind": "missing-in-rust",
-          "official": {
-            "abandoned": 0,
-            "blocked": 0,
-            "pending": 0,
-            "processing": 0,
-            "retryWait": 0
-          }
-        },
-        {
-          "path": "intent",
-          "kind": "missing-in-rust",
-          "official": null
-        },
-        {
-          "path": "nextBefore",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "outbox",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "ruleIssues",
-          "kind": "missing-in-rust",
-          "official": null
-        },
-        {
-          "path": "stats",
-          "kind": "missing-in-rust",
-          "official": {
-            "abandoned": 0,
-            "blocked": 0,
-            "pending": 0,
-            "processing": 0,
-            "retryWait": 0
-          }
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/storage/status",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 7,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "running",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "runtimeStorage",
-          "kind": "missing-in-rust",
-          "official": {
-            "canReset": false,
-            "encrypted": false,
-            "state": "ready"
-          }
-        },
-        {
-          "path": "storage",
-          "kind": "missing-in-rust",
-          "official": {
-            "capacity": {
-              "limitBytes": 4194304,
-              "state": "ready",
-              "usedBytes": 482
-            },
-            "eventCount": "0",
-            "eventLogicalBytes": "0",
-            "healthCount": "0",
-            "incidentCount": "0",
-            "incidentLogicalBytes": "0",
-            "logicalBytes": "482",
-            "mode": "memory",
-            "pendingEventCount": "0",
-            "physicalBytes": "0"
-          }
-        }
-      ],
-      "diffCount": 10
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/detector-specs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 2,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "eventSpecs",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "array-length",
-          "official": 11,
-          "rust": 0
-        },
-        {
-          "path": "specs",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/actions/definitions",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 6,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/actions/types",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 6,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "array-length",
-          "official": 2,
-          "rust": 0
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/incidents",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 6,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "nextBeforeSeq",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/onboarding",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 7,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "onboarding",
-          "kind": "missing-in-rust",
-          "official": {
-            "quickStartAcknowledgedVersion": 0,
-            "quickStartVersion": 1
-          }
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 8
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "eventcenter",
       "path": "/api/eventcenter/audit",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 6,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "detectors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "events",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "incidents",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "nextBeforeSeq",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "processors",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "results",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "logscenter",
@@ -8169,7 +5098,7 @@
         {
           "path": "status.detectedAt",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:26:22.281722206+08:00"
+          "official": "<time>"
         },
         {
           "path": "status.enabled",
@@ -8179,7 +5108,7 @@
         {
           "path": "status.lastChecked",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:26:22.281766032+08:00"
+          "official": "<time>"
         },
         {
           "path": "status.message",

@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/parity-ui-smoke.mjs",
   "server": {
-    "origin": "http://127.0.0.1:33943",
-    "pageUrl": "http://127.0.0.1:33943/lucky/official/",
+    "origin": "http://127.0.0.1:38035",
+    "pageUrl": "http://127.0.0.1:38035/lucky/official/",
     "mode": "spawned-lucky-rs"
   },
   "counts": {
@@ -50,7 +50,7 @@
       "module": "logs",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 1,
+      "apiCalls": 2,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -73,7 +73,7 @@
       "page": {
         "hash": "#/set",
         "title": "Lucky | 设置",
-        "textLen": 1852,
+        "textLen": 1871,
         "sample": "Lucky\n3.10.0\n基础安全\nLucky / 设置 / 基础安全\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功",
         "appChildren": 2,
         "hasLogin": false
@@ -118,7 +118,7 @@
       "module": "stun",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 3,
+      "apiCalls": 4,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -396,7 +396,7 @@
       "page": {
         "hash": "#/messagechannels",
         "title": "Lucky | 消息渠道",
-        "textLen": 827,
+        "textLen": 853,
         "sample": "Lucky\n3.10.0\n消息渠道\nLucky / 运维与消息 / 消息渠道\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napp",
         "appChildren": 2,
         "hasLogin": false

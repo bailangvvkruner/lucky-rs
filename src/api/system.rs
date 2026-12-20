@@ -193,6 +193,8 @@ pub async fn login_challenge(State(state): State<Arc<AppState>>, headers: axum::
 
 pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
     let bad_credentials = || Json(json!({"msg": "账号或密码错误", "need2FA": false, "ret": 2})).into_response();
+    let client_ip = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()).map(|s| s.split(',').next().unwrap_or(s).trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "127.0.0.1".to_string());
+    let client_ua = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let body = parse_body(&body);
     let Some(session) = valid_login_session(&headers) else { return bad_credentials(); };
     let ct = body
@@ -208,6 +210,7 @@ pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::Head
     let (account, password) = (payload.account, payload.password);
     if account.is_empty() || password.is_empty() || !state.config.admin_password_matches(&account, &password) {
         state.logs.warn("auth", format!("login failed for account {account}"));
+        state.eventcenter.ingest_login_failed(&account, &client_ip, &client_ua);
         return bad_credentials();
     }
     let hours = state
@@ -219,6 +222,7 @@ pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::Head
         .unwrap_or(24);
     let session_obj = state.auth.create_session(&account, hours);
     state.logs.info("auth", format!("管理员 {account} 登录成功"));
+    state.eventcenter.ingest_login_succeeded(&account, &client_ip, &client_ua);
     let cfg = state.config.snapshot();
     let base = state.config.base_for_api();
     let field = |key: &str| base.get(key).cloned().unwrap_or(Value::Null);

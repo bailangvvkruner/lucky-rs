@@ -7,10 +7,10 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **102**
-- Endpoints with differences: **60**
+- Exact structural/value matches: **124**
+- Endpoints with differences: **38**
 - Official fetch/non-JSON errors: **0**
-- Rust fetch/non-JSON errors: **6**
+- Rust fetch/non-JSON errors: **4**
 
 ## Per-module results
 
@@ -34,8 +34,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | ingressprotection | 7 | 0 | 7 | 0 | 0 |
 | securitygroups | 6 | 4 | 2 | 0 | 0 |
 | luckyid | 6 | 0 | 6 | 0 | 4 |
-| messagechannels | 8 | 0 | 8 | 0 | 2 |
-| eventcenter | 15 | 1 | 14 | 0 | 0 |
+| messagechannels | 8 | 8 | 0 | 0 | 0 |
+| eventcenter | 15 | 15 | 0 | 0 | 0 |
 | logscenter | 5 | 5 | 0 | 0 | 0 |
 | nativepasskey | 4 | 0 | 4 | 0 | 0 |
 | thirdPartyAuthManager | 3 | 1 | 2 | 0 | 0 |
@@ -172,7 +172,7 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 - `/api/ingress-protection/connections` official=200 rust=200, 3 diff(s)
   - `connections` missing-in-official rust=[]
   - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official={"items":[{"acceptedAt":"2026-12-20T17:26:21.706883367+08:00","attributionDisplays":[{}],"attributio
+  - `page` missing-in-rust official={"items":[{"acceptedAt":"<time>","attributionDisplays":[{}],"attributionMode":"routed","attributions
 - `/api/ingress-protection/udp-sessions` official=200 rust=200, 3 diff(s)
   - `list` missing-in-official rust=[]
   - `page` missing-in-rust official={"items":[],"limit":50,"offset":0,"total":0}
@@ -184,7 +184,7 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `pageSize` missing-in-rust official=25
   - `records` missing-in-rust official=[]
   - `snapshot` missing-in-rust official="OL3QWD4KIYR4435JIUJUL2YMHS"
-  - `status` missing-in-rust official={"diskBytes":0,"diskLimitBytes":0,"diskTargetBytes":0,"dropped":0,"enabled":false,"lastSavedAt":"000
+  - `status` missing-in-rust official={"diskBytes":0,"diskLimitBytes":0,"diskTargetBytes":0,"dropped":0,"enabled":false,"lastSavedAt":"<ti
   - `total` missing-in-rust official=0
   - `totalExact` missing-in-rust official=true
 - `/api/ingress-protection/manifests` official=200 rust=200, 1 diff(s)
@@ -230,175 +230,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `$status` status official=200 rust=404
 - `/api/luckyid/logs` official=200 rust=404, 1 diff(s)
   - `$status` status official=200 rust=404
-
-### messagechannels
-
-- `/api/message-channels/channels` official=200 rust=200, 3 diff(s)
-  - `list` missing-in-rust official=[]
-  - `msg` missing-in-official rust="item not found"
-  - `ret` value official=0 rust=1
-- `/api/message-channels/types` official=200 rust=200, 3 diff(s)
-  - `list` missing-in-rust official=[{"capabilities":{"messageFields":[{"editorType":"text","maxLength":256,"name":"title"},{"editorType
-  - `msg` missing-in-official rust="item not found"
-  - `ret` value official=0 rust=1
-- `/api/message-channels/network-defaults` official=200 rust=200, 3 diff(s)
-  - `msg` missing-in-official rust="item not found"
-  - `ret` value official=0 rust=1
-  - `settings` missing-in-rust official={"inheritedChannelCount":0,"networkPolicy":{"proxyMode":"direct","transportNetwork":"tcp"},"proxySec
-- `/api/message-channels/queue-storage` official=200 rust=200, 10 diff(s)
-  - `capacity` missing-in-rust official={"limitBytes":4194304,"state":"ready","usedBytes":0}
-  - `includeQueueInBackup` missing-in-rust official=false
-  - `list` missing-in-official rust=[]
-  - `mode` missing-in-rust official="memory"
-  - `protectedCapacity` missing-in-rust official={"Bytes":3355443,"Count":8}
-  - `settings` missing-in-rust official={"attemptSeconds":604800,"completedSeconds":604800,"defaultExpirySeconds":900,"failureSeconds":25920
-  - `sizeBytes` missing-in-official rust=0
-  - `total` missing-in-official rust=0
-  - `waiting` missing-in-official rust=0
-  - `writable` missing-in-rust official=true
-- `/api/message-channels/queue/waiting` official=200 rust=200, 5 diff(s)
-  - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official={"channels":[],"rows":[],"sources":[]}
-  - `sizeBytes` missing-in-official rust=0
-  - `total` missing-in-official rust=0
-  - `waiting` missing-in-official rust=0
-- `/api/message-channels/message-plans` official=200 rust=200, 3 diff(s)
-  - `list` missing-in-rust official=[]
-  - `msg` missing-in-official rust="item not found"
-  - `ret` value official=0 rust=1
-- `/api/message-channels/native-templates/catalog` official=200 rust=404, 1 diff(s)
-  - `$status` status official=200 rust=404
-- `/api/message-channels/native-templates/command-reply` official=200 rust=404, 1 diff(s)
-  - `$status` status official=200 rust=404
-
-### eventcenter
-
-- `/api/eventcenter/config` official=200 rust=200, 12 diff(s)
-  - `config.instanceName` missing-in-official rust="Lucky"
-  - `config.intakeCapacity` missing-in-official rust=10000
-  - `config.master.intakeCapacity` missing-in-rust official=256
-  - `config.master.shutdownTimeout` missing-in-rust official=10000000000
-  - `config.maxIntakeCapacity` missing-in-rust official=4096
-  - `config.maxMemoryBytes` missing-in-rust official=4194304
-  - `config.maxStorageBytes` missing-in-rust official=4194304
-  - `config.retention` missing-in-rust official={"events":{"maxAge":2592000000000000,"maxCount":10000},"incidents":{"maxAge":7776000000000000,"maxCo
-  - `config.revision` missing-in-rust official="event-settings-v1-4ffbd50305d319f2a24a728baa169df9794c45544367e7b246a8f454428f4696"
-  - `config.runtime` missing-in-official rust={"workers":0}
-  - `config.shutdownTimeoutSeconds` missing-in-official rust=10
-  - `config.storageMode` missing-in-rust official="memory"
-- `/api/eventcenter/overview` official=200 rust=200, 20 diff(s)
-  - `capabilities` missing-in-rust official={"automationActions":{"reasonCode":"module_disabled","state":"disabled"},"notificationDelivery":{"st
-  - `enabled` missing-in-rust official=false
-  - `health.accepted` missing-in-rust official="0"
-  - `health.activeWorkers` missing-in-rust official="0"
-  - `health.intakeFull` missing-in-rust official="0"
-  - `health.processingErrors` missing-in-rust official="0"
-  - `health.rejected` missing-in-rust official="0"
-  - `health.storedEvents` missing-in-rust official="0"
-  - `runtimeStorage` missing-in-rust official={"canReset":false,"encrypted":false,"state":"ready"}
-  - `setup` missing-in-rust official={"actionStepCount":0,"enabledAutomationRuleCount":0,"enabledProcessorCount":1,"notificationStepCount
-  - `storage.capacity` missing-in-rust official={"limitBytes":4194304,"state":"ready","usedBytes":482}
-  - `storage.eventCount` missing-in-rust official="0"
-  - ... 8 more
-- `/api/eventcenter/health` official=200 rust=200, 18 diff(s)
-  - `capabilities` missing-in-rust official={"automationActions":{"reasonCode":"module_disabled","state":"disabled"},"notificationDelivery":{"st
-  - `components` missing-in-official rust={}
-  - `healthy` missing-in-official rust=false
-  - `ingressObservationDrops` missing-in-rust official="0"
-  - `intake` missing-in-rust official={"accepted":"0","activeWorkers":"0","intakeFull":"0","processingErrors":"0","rejected":"0","storedEv
-  - `running` missing-in-rust official=false
-  - `runtimeStorage` missing-in-rust official={"canReset":false,"encrypted":false,"state":"ready"}
-  - `state` missing-in-official rust="disabled"
-  - `storage.capacity` missing-in-rust official={"limitBytes":4194304,"state":"ready","usedBytes":482}
-  - `storage.eventCount` missing-in-rust official="0"
-  - `storage.eventLogicalBytes` missing-in-rust official="0"
-  - `storage.healthCount` missing-in-rust official="0"
-  - ... 6 more
-- `/api/eventcenter/events` official=200 rust=200, 4 diff(s)
-  - `cursor` missing-in-rust official={"generation":"N3W3HFBAK7XR3HUKPRGTDAGZ7A","watermark":"0"}
-  - `events` missing-in-official rust=[]
-  - `nextBeforeSeq` missing-in-rust official=""
-  - `total` missing-in-official rust=0
-- `/api/eventcenter/processors` official=200 rust=200, 8 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `list` array-length official=44 rust=0
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-  - `revision` missing-in-rust official="processors-v2-ce5b4bcff894757acf7ed00797c7f335d67c10927621ec87e556f509af1e605b"
-- `/api/eventcenter/automation-objects` official=200 rust=200, 8 diff(s)
-  - `args` missing-in-rust official={}
-  - `code` missing-in-rust official="invalid_request"
-  - `list` missing-in-official rust=[]
-  - `messageKey` missing-in-rust official="eventcenter.errors.invalid_request"
-  - `msg` missing-in-rust official="部分输入或选择无效，请检查后重试。"
-  - `objects` missing-in-official rust=[]
-  - `ret` value official=1 rust=0
-  - `traceId` missing-in-rust official="f881f40875c9b129d6e55ed2b0e2c68f"
-- `/api/eventcenter/action-outbox` official=200 rust=200, 6 diff(s)
-  - `globalStats` missing-in-rust official={"abandoned":0,"blocked":0,"pending":0,"processing":0,"retryWait":0}
-  - `intent` missing-in-rust official=null
-  - `nextBefore` missing-in-rust official=""
-  - `outbox` missing-in-official rust=[]
-  - `ruleIssues` missing-in-rust official=null
-  - `stats` missing-in-rust official={"abandoned":0,"blocked":0,"pending":0,"processing":0,"retryWait":0}
-- `/api/eventcenter/storage/status` official=200 rust=200, 10 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-  - `running` missing-in-rust official=false
-  - `runtimeStorage` missing-in-rust official={"canReset":false,"encrypted":false,"state":"ready"}
-  - `storage` missing-in-rust official={"capacity":{"limitBytes":4194304,"state":"ready","usedBytes":482},"eventCount":"0","eventLogicalByt
-- `/api/eventcenter/detector-specs` official=200 rust=200, 3 diff(s)
-  - `eventSpecs` missing-in-official rust=[]
-  - `list` array-length official=11 rust=0
-  - `specs` missing-in-official rust=[]
-- `/api/eventcenter/actions/definitions` official=200 rust=200, 6 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-- `/api/eventcenter/actions/types` official=200 rust=200, 7 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `list` array-length official=2 rust=0
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-- `/api/eventcenter/incidents` official=200 rust=200, 7 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `nextBeforeSeq` missing-in-rust official=""
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-- `/api/eventcenter/onboarding` official=200 rust=200, 8 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `onboarding` missing-in-rust official={"quickStartAcknowledgedVersion":0,"quickStartVersion":1}
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
-- `/api/eventcenter/audit` official=200 rust=200, 7 diff(s)
-  - `detectors` missing-in-official rust=[]
-  - `events` missing-in-official rust=[]
-  - `incidents` missing-in-official rust=[]
-  - `items` missing-in-official rust=[]
-  - `nextBeforeSeq` missing-in-rust official=""
-  - `processors` missing-in-official rust=[]
-  - `results` missing-in-official rust=[]
 
 ### nativepasskey
 
@@ -448,9 +279,9 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `detect` missing-in-official rust={"available":false}
   - `status.available` missing-in-official rust=false
   - `status.backend` value official="" rust="none"
-  - `status.detectedAt` missing-in-rust official="2026-12-20T17:26:22.281722206+08:00"
+  - `status.detectedAt` missing-in-rust official="<time>"
   - `status.enabled` missing-in-official rust=false
-  - `status.lastChecked` missing-in-rust official="2026-12-20T17:26:22.281766032+08:00"
+  - `status.lastChecked` missing-in-rust official="<time>"
   - `status.message` missing-in-official rust="host firewall management is delegated to OpenWrt fw4"
   - `status.plans` missing-in-official rust=[]
   - `status.state` missing-in-rust official="unavailable"

@@ -4,6 +4,8 @@ pub mod iconlib;
 pub mod logscenter;
 pub mod luckypanel;
 pub mod luckypanel_lp;
+pub mod messagechannels;
+pub mod eventcenter;
 pub mod modules;
 pub mod system;
 pub mod webservice;
@@ -406,45 +408,12 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/thirdPartyAuthManager/oidc-sync", post(modules::generic_ok))
         .route("/thirdPartyAuthManager/list/{key}", get(modules::module_get).put(modules::thirdparty_upsert).delete(modules::thirdparty_delete))
         // ---- message channels / eventcenter ----
-        .route("/message-channels", get(modules::message_list).post(modules::message_upsert).put(modules::message_upsert).delete(modules::message_delete_body))
-        .route("/message-channels/queue-settings", get(modules::message_queue_settings).put(modules::message_queue_settings))
-        .route("/message-channels/queue-storage", get(modules::message_queue_storage).delete(modules::message_queue_clear))
-        .route("/message-channels/queue-storage/cleanup", post(modules::message_queue_clear))
-        .route("/message-channels/queue/waiting", get(modules::message_queue_storage))
-        .route("/message-channels/native-templates/trial", post(modules::generic_ok))
-        .route("/message-channels/channel-types", get(modules::message_channel_types))
-        .route("/message-channels/{key}", get(modules::module_get).put(modules::message_upsert).delete(modules::message_delete))
-        .route("/eventcenter", get(modules::eventcenter_state))
-        .route("/eventcenter/config", get(modules::eventcenter_config).put(modules::eventcenter_config_save))
-        .route("/eventcenter/overview", get(modules::eventcenter_overview))
-        .route("/eventcenter/overview/recent-events", get(modules::eventcenter_recent_events))
-        .route("/eventcenter/health", get(modules::eventcenter_health))
-        .route("/eventcenter/event-specs", get(modules::eventcenter_specs))
-        .route("/eventcenter/detector-specs", get(modules::eventcenter_specs))
-        .route("/eventcenter/host-detectors", get(modules::eventcenter_fallback))
-        .route("/eventcenter/processors", get(modules::eventcenter_fallback).put(modules::eventcenter_fallback))
-        .route("/eventcenter/processors/{key}", get(modules::eventcenter_fallback).put(modules::eventcenter_fallback))
-        .route("/eventcenter/storage/status", get(modules::eventcenter_fallback))
-        .route("/eventcenter/events", get(modules::eventcenter_recent_events))
-        .route("/eventcenter/automation-rules", get(modules::eventcenter_automation).post(modules::eventcenter_upsert).put(modules::eventcenter_upsert).delete(modules::eventcenter_delete))
-        .route("/eventcenter/automation-objects", get(modules::eventcenter_objects))
-        .route("/eventcenter/automation-attributes/samples", get(modules::eventcenter_samples))
-        .route("/eventcenter/automation-executions", get(modules::eventcenter_executions))
-        .route("/eventcenter/actions", get(modules::eventcenter_actions).post(modules::eventcenter_upsert))
-        .route("/eventcenter/action-outbox", get(modules::eventcenter_outbox))
-        .route("/eventcenter/delivery-push/test", post(modules::generic_ok))
-        .route("/eventcenter/gateway-push", post(modules::generic_ok))
-        .route("/eventcenter/module-actions/definitions", get(modules::eventcenter_definitions))
-        .route("/eventcenter/module-actions/module-targets", get(modules::eventcenter_targets))
-        .route("/eventcenter/storage/cleanup", post(modules::eventcenter_storage_cleanup))
-        .route("/eventcenter/events/{key}", get(modules::eventcenter_event))
-        .route("/eventcenter/events/{key}/action-executions", get(modules::eventcenter_fallback))
-        .route("/eventcenter/events/cleanup-by-type", get(modules::eventcenter_fallback).post(modules::eventcenter_fallback))
-        .route("/eventcenter/events/cleanup-by-type/preview", post(modules::eventcenter_fallback))
-        .route("/eventcenter/incidents", get(modules::eventcenter_fallback))
-        .route("/eventcenter/incidents/{key}", get(modules::eventcenter_fallback))
-        .route("/eventcenter/incidents/{key}/action", post(modules::eventcenter_fallback))
-        .route("/eventcenter/{*rest}", get(modules::eventcenter_fallback).post(modules::eventcenter_fallback).put(modules::eventcenter_fallback).delete(modules::eventcenter_fallback))
+        .route("/message-channels", any(messagechannels::mc_dispatch))
+        .route("/message-channels/{*rest}", any(messagechannels::mc_dispatch))
+        .route("/messaging", any(messagechannels::mc_dispatch))
+        .route("/messaging/{*rest}", any(messagechannels::mc_dispatch))
+        .route("/eventcenter", any(eventcenter::ec_dispatch))
+        .route("/eventcenter/{*rest}", any(eventcenter::ec_dispatch))
         // ---- storage / webterminal / webdav / ftp / wol / iconlib / ipdb / ingress / nativepasskey / luckyid / docker ----
         .route("/storagemanagement/list", get(modules::storage_list).post(modules::storage_upsert).put(modules::storage_upsert).delete(modules::storage_delete))
         .route("/storagemanagement/litelist", get(modules::storage_litelist))
