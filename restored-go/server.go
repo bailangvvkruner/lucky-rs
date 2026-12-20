@@ -36,6 +36,7 @@ type Server struct {
 	ftp      *ftpManager
 	cron     *cronManager
 	pf       *pfManager
+	stun     *stunManager
 	httpPort int
 	httpsPort int
 }
@@ -44,7 +45,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage := newStorageManager(cfg.dataDir)
 	ftp := newFTPManager(cfg.dataDir, storage)
 	storage.onChange = ftp.storeItemChanged
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -263,6 +264,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case path == "/api/portforwards" || path == "/api/portforwards_lite" || path == "/api/portforward" || strings.HasPrefix(path, "/api/portforward/"):
 		s.pf.handle(w, r, path)
+		return
+	case path == "/api/stunrulelist" || path == "/api/stunrulelist_lite" || path == "/api/stunrule" || strings.HasPrefix(path, "/api/stunrule/") || path == "/api/stun/configure" || strings.HasPrefix(path, "/api/stun/"):
+		s.stun.handle(w, r, path)
 		return
 	case path == "/api/info" && r.Method == http.MethodGet:
 		writeJSON(w, 200, infoResponse())

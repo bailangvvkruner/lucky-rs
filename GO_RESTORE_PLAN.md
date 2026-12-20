@@ -109,7 +109,21 @@ Not recoverable from the binary alone:
       smoke. Remaining: security-group/IP-filter enforcement in data plane,
       speed limits/stream encryption/UDP packet encryption, firewall opening,
       multi-target load balancing beyond round-robin.
-- [ ] **G6 `stun`** — STUN client/server, mappings, results/logs/hot reload.
+- [~] **G6 `stun`** — core done: configure GET/PUT with full official webhook + 93-server
+      defaults, rule CRUD (`/api/stunrule`, `/api/stunrulelist(_lite)`, detail,
+      enable, delete, ruleorderadjustment, logs with accessDecision filter),
+      validation errors (`规则名称不能为空`, `不支持的穿透通道方式[x]`,
+      `UPnP 和 NAT-PMP 不能同时启用`, interface regex selection errors,
+      `RuleNameExists` ret4, `开关穿透规则出错:ItemNotFoundForKey`), real STUN
+      discovery client (RFC5389 TCP+UDP binding, XOR-MAPPED-ADDRESS IPv4/IPv6,
+      timeout `stun get publicAddr timeout`), public-addr history + webhook
+      invocation with success-content check, `webhooktest` (`UnsupportMethod`,
+      `NetworkCallApiFailure`), real TCP/UDP forwarding with connection/session
+      limits, UDP session timeout in ms, hot reload on enable/configure/update/
+      delete, LKCF persistence + restart rediscovery; `e2e_stun.mjs` **69/0** +
+      official Vue `#/stun` smoke. Remaining: NAT type detection, UPnP/NAT-PMP
+      mapping, firewall auto-open, global webhook, keepalive servers, safe mode
+      and encryption options.
 - [~] **G7 `cron`** — core done: 18 API routes (list CRUD, enable, dojobs,
       jobs/trigger, expressioncheck, logs pagination, boot-status, odhcpdclients,
       groups CRUD/taskcount/orderadjustment/collapsed states, taskgrouporderupdate,
@@ -194,15 +208,15 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G6-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
-  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**; Go unit tests pass;
+  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**, `e2e_stun.mjs` **69/0**; Go unit tests pass;
   LKCF v2 verified compatible with the official binary; official Vue UI logs in
   and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
-  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward` with clean API
-  calls. Next: G6 `stun` (probe oracle → implement → e2e → UI smoke → commit),
-  then remaining modules one at a time.
+  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward`, `#/stun`
+  with clean API calls. Next: G14 `ipdb` (probe oracle → implement → e2e → UI
+  smoke → commit), then remaining modules one at a time.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
