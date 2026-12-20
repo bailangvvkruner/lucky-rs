@@ -90,16 +90,24 @@ function extractRustRoutes(file) {
     let wildcardPrefix = null;
     const wi = rawRoute.indexOf('{*');
     if (wi >= 0) wildcardPrefix = normalizeRoute(rawRoute.slice(0, wi));
-    if (!found.has(norm)) found.set(norm, { methods: new Set(), wildcardPrefix });
+    if (!found.has(norm)) found.set(norm, { methods: new Set(), wildcardPrefix, handlers: new Set() });
     const entry = found.get(norm);
     if (wildcardPrefix && !entry.wildcardPrefix) entry.wildcardPrefix = wildcardPrefix;
+    entry.handlers.add(handler);
     for (const method of methods) entry.methods.add(method);
   }
-  return [...found.entries()].map(([route, v]) => ({
-    route,
-    methods: [...v.methods].sort(),
-    wildcardPrefix: v.wildcardPrefix,
-  })).sort((a, b) => a.route.localeCompare(b.route));
+  return [...found.entries()].map(([route, v]) => {
+    const handlers = [...v.handlers];
+    const genericStub = handlers.some(h => /modules::(?:generic_ok|generic_list_ok)\b/.test(h));
+    const dedicated = handlers.some(h => !/modules::(?:generic_ok|generic_list_ok)\b/.test(h));
+    return {
+      route,
+      methods: [...v.methods].sort(),
+      wildcardPrefix: v.wildcardPrefix,
+      genericStub,
+      dedicated,
+    };
+  }).sort((a, b) => a.route.localeCompare(b.route));
 }
 
 // Map relative routes registered on module Gin groups to their full API path.
@@ -384,6 +392,71 @@ const jsOnlySummary = Object.entries(jsOnlyByModule)
   .map(([module, routes]) => ({ module, count: routes.length, routes: routes.sort() }))
   .sort((a, b) => b.count - a.count || a.module.localeCompare(b.module));
 
+// T15 route audit: classify every official backend route and expose generic stubs.
+const INTENTIONALLY_UNSUPPORTED = new Map([
+  ['/api/webservice/human-verification', 'Official oracle returns plain 404 Are you ok？ for GET/PUT; legacy route present in binary but unsupported/removed.'],
+  ['/api/webservice/openapi/webseivce/update', 'Official oracle returns plain 404; typo/legacy OpenAPI update route removed.'],
+  ['/api/webservice/openapi/webservice/update', 'Official oracle returns plain 404; unsupported OpenAPI update route removed.'],
+]);
+const DEFERRED_MODULE_OWNERS = {
+  messagechannels: 'T8 (deferred from T15)',
+  eventcenter: 'T8 (deferred from T15)',
+  webterminal: 'T14 (tracked separately)',
+};
+const t15AuditRows = [];
+const t15ClassificationCounts = {};
+for (const entry of [...officialBackend.values()].sort((a, b) => a.route.localeCompare(b.route))) {
+  const m = matchesRust(entry.route, rustRoutes, wildcards, rustRegexes);
+  const module = moduleOf(entry.route);
+  let classification;
+  let detail = '';
+  if (INTENTIONALLY_UNSUPPORTED.has(entry.route)) {
+    classification = 'intentionally_unsupported_or_removed';
+    detail = INTENTIONALLY_UNSUPPORTED.get(entry.route);
+  } else if (!m) {
+    if (DEFERRED_MODULE_OWNERS[module]) {
+      classification = 'deferred';
+      detail = DEFERRED_MODULE_OWNERS[module];
+    } else {
+      classification = 'remaining_gap';
+      detail = 'Official backend route not covered yet (outside T15 primary scope; see missing routes table).';
+    }
+  } else if (m.kind === 'wildcard') {
+    classification = 'wildcard_fallback';
+    detail = 'Matched only by Rust catch-all ' + m.route;
+  } else {
+    const rr = rustRoutes.find(r => r.route === m.route);
+    if (rr && rr.genericStub && !rr.dedicated) {
+      classification = 'generic_stub';
+      detail = 'Routed to generic_ok/generic_list_ok stub (secondary control endpoint).';
+    } else {
+      classification = 'implemented';
+      detail = rr && rr.genericStub ? 'Dedicated handler plus generic secondary method on same route.' : 'Dedicated Rust handler.';
+    }
+  }
+  t15ClassificationCounts[classification] = (t15ClassificationCounts[classification] || 0) + 1;
+  t15AuditRows.push({ route: entry.route, methods: entry.methods, module, classification, detail });
+}
+const genericStubRustRoutes = rustRoutes.filter(r => r.genericStub).map(r => ({
+  route: r.route,
+  methods: r.methods,
+  dedicatedAlternative: r.dedicated,
+}));
+const t15Audit = {
+  generatedBy: 'scripts/extract-official-routes.mjs',
+  classificationCounts: t15ClassificationCounts,
+  implementedNonGeneric: t15ClassificationCounts.implemented || 0,
+  genericStubRoutes: genericStubRustRoutes,
+  intentionallyUnsupportedOrRemoved: [...INTENTIONALLY_UNSUPPORTED.entries()].map(([route, reason]) => ({
+    route,
+    methods: (officialBackend.get(route) || {}).methods || [],
+    reason,
+  })),
+  deferredModules: DEFERRED_MODULE_OWNERS,
+  missingByModule: summary,
+  routes: t15AuditRows,
+};
+
 const inventory = {
   generatedBy: 'scripts/extract-official-routes.mjs',
   officialSources: {
@@ -407,6 +480,7 @@ const inventory = {
     extraRust: extraRust.length,
   },
   binaryStats: binary.stats,
+  t15Audit,
   routes: {
     officialBackend: [...officialBackend.values()].sort((a, b) => a.route.localeCompare(b.route)),
     frontendRefs: jsRoutes,
@@ -443,6 +517,23 @@ md += `| Official backend routes covered by Rust | ${inventory.counts.backendMat
 md += `| Official backend routes wildcard-covered (fallback only) | ${inventory.counts.backendWildcardCovered} |\n`;
 md += `| **Official backend routes missing in Rust** | **${inventory.counts.backendMissing}** |\n`;
 md += `| Extra Rust-only routes | ${inventory.counts.extraRust} |\n\n`;
+md += '## T15 route audit classification\n\n';
+md += 'Each official binary backend route is classified below. T15 primary routes (LuckyPanel/LightPanel, IconLib, reverse-proxy webservice extras, appearance/about/backgrounds) use dedicated handlers; legacy routes that the official oracle itself serves as plain 404 are documented as intentionally unsupported/removed. Message channels/eventcenter full parity is deferred to T8; WebTerminal is tracked under T14.\n\n';
+md += '| Classification | Routes |\n|---|---:|\n';
+for (const [k] of Object.entries(t15Audit.classificationCounts).sort((a,b)=>b[1]-a[1])) md += `| ${k} | ${t15Audit.classificationCounts[k]} |\n`;
+md += '\n### Intentionally unsupported or removed official routes\n\n';
+for (const u of t15Audit.intentionallyUnsupportedOrRemoved) md += `- \`${u.route}\` (${u.methods.join(', ')}) — ${u.reason}\n`;
+md += '\n### Deferred modules (not T15 primary scope)\n\n';
+md += '| Module | Owner | Missing official routes |\n|---|---|---:|\n';
+for (const [mod, owner] of Object.entries(t15Audit.deferredModules)) {
+  const row = summary.find(x => x.module === mod);
+  md += `| ${mod} | ${owner} | ${row ? row.missing : 0} |\n`;
+}
+md += '\n### Rust routes using generic_ok / generic_list_ok stubs\n\n';
+md += 'These are documented secondary/control-surface compatibility stubs; no official T15 primary route is routed to them.\n\n';
+for (const g of genericStubRustRoutes) md += `- \`${g.route}\` (${g.methods.join(', ')})${g.dedicatedAlternative ? ' — also has dedicated handler for some methods' : ''}\n`;
+if (!genericStubRustRoutes.length) md += 'None.\n';
+md += '\n';
 md += '## Missing official backend routes by module\n\n';
 md += '| Module | Missing | Routes |\n|---|---:|---|\n';
 for (const row of summary) md += `| ${row.module} | ${row.missing} | ${row.routes.map(r => '`' + r + '`').join('<br>')} |\n`;

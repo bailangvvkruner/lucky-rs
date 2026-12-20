@@ -277,7 +277,8 @@ pub async fn issue_temp_ticket(State(state): State<Arc<AppState>>, body: Bytes) 
 
 pub async fn get_baseconfigure(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let base = state.config.base_for_api();
+    let mut base = state.config.base_for_api();
+    crate::api::luckypanel::enrich_base_snapshot(&mut base);
     let third = cfg.value.pointer("/securityGroups/oauthUsers").cloned().unwrap_or(Value::Null);
     let third = match third {
         Value::Array(a) if a.is_empty() => Value::Null,
@@ -305,11 +306,26 @@ pub async fn get_baseconfigure(State(state): State<Arc<AppState>>) -> Response {
 pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let Some(obj) = b.as_object().cloned() else {
-        return crate::util::fail("invalid baseconfigure payload");
+        return Json(json!({"ret": 1, "msg": "无效的配置数据"})).into_response();
     };
-    let password = obj.get("AdminPassword").and_then(|v| v.as_str()).unwrap_or("********").to_string();
-    let account = obj.get("AdminAccount").and_then(|v| v.as_str()).map(|s| s.to_string());
+    let mut updates = match obj.get("baseconfigure").and_then(|v| v.as_object()) {
+        Some(inner) => inner.clone(),
+        None => obj.clone(),
+    };
+    updates.remove("Keys");
+    let mut updates_v = Value::Object(updates.clone());
+    if let Some(err) = crate::api::luckypanel::validate_base_configure_updates(&mut updates_v) {
+        return Json(err).into_response();
+    }
+    updates = updates_v.as_object().cloned().unwrap_or_default();
+    let _cfg_snap = state.config.snapshot();
+    let current_base = state.config.base_for_api();
+    let safe_old = current_base.get("SafeURL").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let safe_new = updates.get("SafeURL").and_then(|v| v.as_str()).unwrap_or(&safe_old).to_string();
+    let password = updates.get("AdminPassword").and_then(|v| v.as_str()).unwrap_or("********").to_string();
+    let account = updates.get("AdminAccount").and_then(|v| v.as_str()).map(|s| s.to_string());
     let update_password = password != "********" && !password.is_empty();
+    let updates_for_update = updates.clone();
     let res = state
         .config
         .update(move |root| {
@@ -324,7 +340,7 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
             if let Some(ro) = root.as_object_mut() {
                 let base = ro.entry("base").or_insert_with(|| json!({}));
                 if let Some(bo) = base.as_object_mut() {
-                    for (k, v) in &obj {
+                    for (k, v) in &updates_for_update {
                         bo.insert(k.clone(), v.clone());
                     }
                     bo.insert("AdminPassword".into(), json!("********"));
@@ -337,7 +353,19 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
         Ok(cfg) => {
             state.emit(json!({"type":"config_updated","revision": cfg.revision, "section":"base"}));
             state.logs.info("config", "base configuration updated (hot reload)");
-            Json(json!({"ret": 0, "baseconfigure": state.config.base_for_api(), "snapshotRevision": cfg.revision})).into_response()
+            let mut snap = state.config.base_for_api();
+            crate::api::luckypanel::enrich_base_snapshot(&mut snap);
+            let delay = if safe_old != safe_new { 3000 } else { 0 };
+            Json(json!({
+                "ret": 0,
+                "msg": "配置保存成功",
+                "baseconfigure": snap,
+                "snapshotRevision": cfg.revision,
+                "serverProtocolRestartRequired": false,
+                "adminReloadDelayMs": delay,
+                "TwoFAKeySet": false,
+                "adminLoginMode": ""
+            })).into_response()
         }
         Err(e) => crate::util::fail(format!("save failed: {e:#}")),
     }

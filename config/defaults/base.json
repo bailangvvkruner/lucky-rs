@@ -938,7 +938,7 @@
       "BrowserVisitorCookieEnabled": false,
       "VisitorCookieMaxAgeDays": 30,
       "IPv6InfoPrefixBits": 60,
-      "DailyRankSamplesEnabled": false,
+      "DailyRankSamplesEnabled": true,
       "DailyIPv6GroupEnabled": false,
       "DailyIPv6PrefixBits": 64,
       "EvidenceEnabled": false,
@@ -951,7 +951,7 @@
   },
   "wsFrontendState": {
     "domainPrivacyMask": false,
-    "listTabLayout": "side",
+    "listTabLayout": "top",
     "targetPrivacyMask": false,
     "viewMode": "list"
   }

@@ -53,7 +53,7 @@ impl RootConfig {
         self.value
             .pointer("/webservice/frontendState")
             .cloned()
-            .unwrap_or_else(|| json!({"domainPrivacyMask":false,"listTabLayout":"side","targetPrivacyMask":false,"viewMode":"list"}))
+            .unwrap_or_else(|| json!({"domainPrivacyMask":false,"listTabLayout":"top","targetPrivacyMask":false,"viewMode":"list"}))
     }
     pub fn open_token(&self) -> Option<String> {
         let b = self.base();
@@ -106,7 +106,7 @@ fn default_root() -> Value {
         "rules": [],
         "groups": [],
         "settings": root.get("wsSettings").cloned().unwrap_or_else(|| json!({})),
-        "frontendState": root.get("wsFrontendState").cloned().unwrap_or_else(|| json!({"domainPrivacyMask":false,"listTabLayout":"side","targetPrivacyMask":false,"viewMode":"list"})),
+        "frontendState": root.get("wsFrontendState").cloned().unwrap_or_else(|| json!({"domainPrivacyMask":false,"listTabLayout":"top","targetPrivacyMask":false,"viewMode":"list"})),
         "authPages": {"ret": 0, "config": {}, "version": 1},
         "errorResponses": {"ret": 0, "config": {}},
         "userAgentFilter": {"SafeUserAgentMode": "blacklist", "UserAgentfilter": [], "UserAgentRegex": []},

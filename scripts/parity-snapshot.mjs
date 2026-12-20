@@ -235,6 +235,8 @@ function normalize(value, key = '') {
     return typeof value === 'number' ? (VOLATILE_TIME.test(key) ? TIME : 0) : (VOLATILE_TIME.test(key) ? TIME : REDACT);
   }
   if (typeof value === 'string') {
+    // LightPanel request/revision ids are random per process.
+    if (/^lp_[0-9a-f]{32}$/.test(value)) return '<lp-id>';
     // Normalize host-specific absolute data directories out of fixture values.
     if (/^\/(?:tmp|workspace)\//.test(value)) return '<path>';
   }
