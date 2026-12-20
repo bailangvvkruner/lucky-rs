@@ -1154,6 +1154,7 @@ fn webauth_check(req: &ParsedReq, sub: &SubRule, ctx: &ProxyCtx) -> Option<WebAu
                         sub_key: sub.key.clone(),
                         user,
                         expires: crate::util::now_unix() as i64 + 3600 * 12,
+                        ..Default::default()
                     },
                 );
                 return Some(WebAuthReject {

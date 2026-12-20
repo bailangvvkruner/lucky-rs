@@ -129,7 +129,7 @@ impl AppState {
         let securitygroups = SecurityGroupManager::new(&data_dir);
         let mut ssl_rx = ssl.subscribe();
         let ipfilter = crate::ipfilter::IpFilterManager::new(data_dir.clone());
-        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone(), ipfilter.clone());
+        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone(), ipfilter.clone(), auth.clone());
         proxy.start();
         let _ = proxy.reload(&config.snapshot()).await;
 

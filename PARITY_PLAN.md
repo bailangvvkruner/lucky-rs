@@ -164,20 +164,48 @@ pre-existing sticky-cookie unit-test header setup bug) and `cargo check`
 clean.
 
 ### T3. Web service (reverse proxy / file server / redirect / text / SNI / WebAuth)
-- [ ] Close remaining runtime gaps: `ProxyProtocolV2` inbound/outbound, real
-      `SNIRouting` passthrough, `gRPC`/h2c end-to-end, ECH fields, response-side
-      rate limits, `AutoProxyLocation` parity on io_uring path, caching.
-- [ ] Rules/subrules/groups/order, files mounting, auth pages, error responses,
-      CGI list, user-agent filter, webauth sessions, frontend state, logs,
-      statistics (summary/daily/ip logs/log search/WAF logs/storage/export/
-      import), custom-configuration check, backend pool runtime, dynamic target
-      port proxy, discovery, message-callback-channels, lightpanel/luckypanel
-      hooks.
-- [ ] Official API shape parity for all 55 `/api/webservice/*` routes.
-- Acceptance: dedicated `tests/e2e-webservice.mjs` (move/extend existing block
-  20d) covering each proxy mode, hot reload, HTTP/1.1 + HTTP/2 + HTTP/3, WS/SSE,
-  upstream errors, backend pool health/sticky/retry, rate limits, SNI, gRPC;
-  official UI Web Service page smoke at `/lucky/official/#/webservice`.
+- [x] Real reverse-proxy data plane: HTTP/HTTPS forwarding, Host/target rewrite,
+      `X-Forwarded-*`/custom/delete backend headers, CORS, WebSocket tunneling,
+      backend pools (weighted round robin/IP hash/least requests/failover) with
+      signed sticky cookie, passive health, retries/timeouts and status snapshot,
+      backend error history, response cache (`ResponseCache` config plus real
+      `cache/status` and `cache/prune` routes), path prefix strip/join, TLS
+      termination via uploaded cert store, TLS ClientHello SNI passthrough for
+      `SNIRouting`, access logging/statistics. Implemented in
+      `src/proxy/{mod,handler,pool}.rs`; LKCF v2 persistence in `src/config.rs`.
+- [x] File server / handler parity: multi-mount/static root resolution, index
+      names, directory listing/security headers, hidden/forbidden/traversal
+      rejection, MIME types, ETag/304, ranges/HEAD, gzip text assets, FastCGI
+      execution with official CGI env/response parsing, redirect/text handlers
+      with variables and custom status/type, WebAuth browser/non-browser flow
+      (challenge/RSA login/cookie rotation/cookie strip/admin sessions/TTL/clear),
+      and local file-manager operations (meta/list/stat/read/save/chunk/upload/
+      mkdir/move/copy/trash/restore/archive zip preview+commit/discard/legacy
+      download).
+- [x] Webservice admin API parity for all 112 official `/api/webservice/*`
+      routes plus 4 dedicated Rust extras (cache status/prune, rule/subrule
+      lookup, clear-subrule sessions): rules/subrules/groups/order, validation,
+      auth-pages/error-responses, CGI CRUD, UA filter, WebAuth sessions,
+      frontend state, logs/lastlogs/subrule logs, statistics/storage/export/
+      import/thresholds, backend pool & dynamic target port status, backend
+      errors, edit-snapshot/sub-config optimistic versions, discovery,
+      message-callback-channels, lightpanel/luckypanel hooks. G25 conservative
+      non-goals kept explicit: 17 intentionally unsupported routes return
+      official JSON/plain-404 responses; T15 removed routes return plain 404
+      `Are you ok？`; route audit 619/619 handled (0 missing webservice routes).
+- [ ] Residual T3 plan gaps (not faked): `ProxyProtocolV2` inbound/outbound
+      framing, ECH/ECHConfig active advertisement, gRPC/h2c-specific end-to-end
+      coverage, HTTP/2 and HTTP/3 e2e assertions, and AutoProxyLocation parity
+      specifically on the io_uring fast path.
+- Acceptance: `tests/e2e-webservice.mjs` **359 passed / 0 failed** covering
+  route inventory/G25 acknowledgement, config/rule/group CRUD/order/validation,
+  reverse proxy HTTP/WebSocket/TLS/SNI/rewrite/headers, load balancing/sticky/
+  health/retry, response cache, redirect/text, FastCGI CGI, file server/range/
+  gzip/auth, file manager CRUD/upload/archive, WebAuth login/session flows,
+  admin logs/lastlogs/subrules/backend pool, hot reload and LKCF restart
+  persistence. Core `tests/e2e.mjs` **338 passed / 0 failed** (no-Docker
+  socket); `parity-snapshot --use-fixtures --only reverseproxy` **13/13**;
+  official UI smoke **34/0** including `#/web` (webservice).
 
 ### T4. DDNS
 - [x] Provider/record/IP-source parity: Aliyun, DNSPod/TencentCloud, Cloudflare,

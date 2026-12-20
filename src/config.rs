@@ -373,7 +373,46 @@ impl ConfigManager {
                 }
             }
         }
-        Ok(())
+        self.persist_reverseproxy_lkcf(value);
+    Ok(())
+    }
+
+    fn persist_reverseproxy_lkcf(&self, value: &Value) {
+        let Some(dir) = self.path.parent() else { return; };
+        let ws = value.get("webservice").cloned().unwrap_or_else(|| json!({}));
+        let rules = ws.get("rules").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let groups = ws.get("groups").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let cgi = ws.get("cgi").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let settings = ws.get("settings").cloned().unwrap_or_else(|| json!({}));
+        let frontend = ws.get("frontendState").cloned().unwrap_or_else(|| json!({}));
+        let auth_pages = ws.get("authPages").cloned().unwrap_or_else(|| json!({"Config": {"defaultID": "builtin", "templates": [], "assets": []}, "Version": 1}));
+        let error_responses = ws.get("errorResponses").cloned().unwrap_or_else(|| json!({"Config": {"defaultID": "builtin", "templates": [], "assets": []}, "Version": 1}));
+        let ua_filter = ws.get("userAgentFilter").cloned().unwrap_or_else(|| json!({"SafeUserAgentMode": "blacklist", "UserAgentfilter": [], "UserAgentRegex": []}));
+        let lkcf = json!({
+            "ErrorResponses": error_responses,
+            "AuthPages": auth_pages,
+            "GlobalUserAgentFilter": ua_filter,
+            "ConfVer": 5,
+            "ReverseProxyRuleList": if rules.is_empty() { Value::Null } else { json!(rules) },
+            "UserTipVersion": 0,
+            "CGIInstanceList": if cgi.is_empty() { Value::Null } else { json!(cgi) },
+            "WebServiceGroups": if groups.is_empty() { Value::Null } else { json!(groups) },
+            "WebAuthSessionTTLMinutes": settings.get("WebAuthSessionTTLMinutes").cloned().unwrap_or(json!(720)),
+            "FrontendViewMode": frontend.get("viewMode").cloned().unwrap_or(json!("list")),
+            "FrontendListTabLayout": frontend.get("listTabLayout").cloned().unwrap_or(json!("top")),
+            "FrontendDomainPrivacyMask": frontend.get("domainPrivacyMask").cloned().unwrap_or(json!(false)),
+            "FrontendTargetPrivacyMask": frontend.get("targetPrivacyMask").cloned().unwrap_or(json!(false)),
+            "AccessStatistics": settings.get("Statistics").cloned().unwrap_or_else(|| json!({})),
+            "LogLevel": settings.get("LogLevel").cloned().unwrap_or(json!("info")),
+            "securityConfig": {"twoFAEnable": false, "twoFAKey": "", "twoFASecret": "", "serverAuthInfo": ""}
+        });
+        let Ok(bytes) = serde_json::to_vec(&lkcf) else { return; };
+        let Ok(enc) = crate::ssl::encode_lkcf(&bytes) else { return; };
+        let path = dir.join("lucky_reverseproxy.lkcf");
+        let tmp = dir.join(format!("lucky_reverseproxy.lkcf.tmp.{}", std::process::id()));
+        if std::fs::write(&tmp, enc).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
     }
 
     /// Atomically mutate config, persist, update in-memory snapshot and notify hot-reload subscribers.

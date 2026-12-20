@@ -5,6 +5,8 @@ use super::ratelimit::{self, AsyncRateLimiter};
 use super::{parse_location_target, CompiledRule, ProxyCtx, SubRule};
 use arc_swap::ArcSwap;
 use axum::body::Body;
+use axum::response::IntoResponse;
+use axum::Json;
 use axum::http::header::{self, HeaderName, HeaderValue};
 use axum::http::{HeaderMap, Method, Request, Response, StatusCode};
 use base64::Engine;
@@ -36,11 +38,27 @@ pub(crate) struct UpstreamInfo {
     pub authority: String,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Default)]
 pub struct WebAuthSession {
+    #[serde(default)]
+    pub rule_key: String,
     pub sub_key: String,
     pub user: String,
     pub expires: i64,
+    #[serde(default)]
+    pub created_at: i64,
+    #[serde(default)]
+    pub last_refresh_at: i64,
+    #[serde(default)]
+    pub auth_type: String,
+    #[serde(default)]
+    pub auth_source: String,
+    #[serde(default)]
+    pub frontend_path: String,
+    #[serde(default)]
+    pub matched_frontend_path: String,
+    #[serde(default)]
+    pub last_refresh_ip: String,
 }
 
 pub trait AsyncReadWrite: AsyncRead + AsyncWrite + Unpin + Send {}
@@ -72,7 +90,29 @@ fn simple_response(status: u16, content_type: &str, body: impl Into<Body>) -> Re
         .body(body.into())
         .unwrap();
     resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_str(content_type).unwrap_or(HeaderValue::from_static("text/plain")));
+    if status >= 400 {
+        resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
     resp
+}
+
+fn lucky_warning(status: u16, message: &str) -> Response<Body> {
+    let title = format!("{} {}", status, message);
+    let html = format!("<!DOCTYPE html>\n\t<html  lang=\"zh\">\n\t  <head>\n\t\t<meta charset=\"utf-8\">\n\t\t<title>Lucky Warning</title>\n\t  </head>\n\t  <body>\n\t\t<center><h1>{}</h1></center>\n\t\t<hr>\n\t\t<center><a href=\"https://lucky666.cn\" target=\"_blank\" style=\"color: black\" >Lucky</a></center>\n\t  </body>\n\t</html>", html_escape(&title));
+    let mut resp = simple_response(status, "text/html; charset=utf-8", html);
+    resp.headers_mut().remove(header::CACHE_CONTROL);
+    resp
+}
+
+fn apply_webauth_security_headers(resp: &mut Response<Body>) {
+    let h = resp.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
+    h.insert(HeaderName::from_static("cdn-cache-control"), HeaderValue::from_static("no-store"));
+    h.insert(header::EXPIRES, HeaderValue::from_static("0"));
+    h.insert(header::PRAGMA, HeaderValue::from_static("no-cache"));
+    h.insert(HeaderName::from_static("surrogate-control"), HeaderValue::from_static("no-store"));
+    h.insert(header::VARY, HeaderValue::from_static("Cookie, Authorization"));
+    h.insert(HeaderName::from_static("x-content-type-options"), HeaderValue::from_static("nosniff"));
 }
 
 fn json_response(status: u16, v: Value) -> Response<Body> {
@@ -128,6 +168,7 @@ pub async fn handle_http(
     peer: Option<SocketAddr>,
 ) -> Result<Response<Body>, Infallible> {
     let ctx = ctx.as_ref();
+    if let Some(p) = peer { req.extensions_mut().insert(p); }
     ctx.metrics.global.requests.fetch_add(1, Ordering::Relaxed);
     let rule = rule_handle.load_full();
     let host_ref = req
@@ -139,6 +180,22 @@ pub async fn handle_http(
         .to_string();
     let req_path = req.uri().path().to_string();
     let req_query = req.uri().query().unwrap_or("").to_string();
+    let req_origin = req
+        .headers()
+        .get(header::ORIGIN)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let cache_skip = req
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_ascii_lowercase().contains("no-cache") || s.contains("no-store"))
+        .unwrap_or(false);
+    let req_method_for_log = req.method().clone();
+    let req_path_for_log = req_path.clone();
+    let req_query_for_log = req_query.clone();
+    let req_host_for_log = host_ref.clone();
     if let Some(challenge_token) = req_path.strip_prefix("/.well-known/acme-challenge/") {
         if !challenge_token.is_empty() && !challenge_token.contains('/') {
             if let Some(body) = ctx.ssl.acme_challenge(challenge_token) {
@@ -225,7 +282,7 @@ pub async fn handle_http(
     if let Some(filter) = &sub.ua_filter {
         let ua = req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("");
         if let Some(reason) = filter.block_reason(ua) {
-            let resp = json_response(403, json!({"error": "forbidden", "reason": reason}));
+            let resp = json_response(403, json!({"error": "forbidden", "reason": reason, "status": 403, "msg": "403 Forbidden"}));
             record_response_metrics(&ctx, &rule, Some(sub), &resp, 0);
             return Ok(resp);
         }
@@ -242,6 +299,35 @@ pub async fn handle_http(
         if let Some(resp) = check_webauth(&mut req, sub, &ctx).await {
             record_response_metrics(&ctx, &rule, Some(sub), &resp, 0);
             return Ok(resp);
+        }
+    }
+
+    // Response cache lookup (GET only, after authentication/filter checks).
+    if let Some(cache_cfg) = &sub.response_cache {
+        if req_method_for_log == Method::GET && !cache_skip {
+            let key = format!("{}::{}::{}::{}", rule.key, sub.key, req_path_for_log, req_query_for_log);
+            let hit = ctx.response_cache.entries.lock().get(&key).cloned();
+            if let Some(entry) = hit {
+                if entry.expires > Instant::now() {
+                    ctx.response_cache.hits.fetch_add(1, Ordering::Relaxed);
+                    let mut resp = Response::builder()
+                        .status(StatusCode::from_u16(entry.status).unwrap_or(StatusCode::OK))
+                        .body(Body::from(entry.body.clone()))
+                        .unwrap();
+                    *resp.headers_mut() = entry.headers.clone();
+                    let age = entry.stored.elapsed().as_secs();
+                    resp.headers_mut().insert(header::AGE, HeaderValue::from_str(&age.to_string()).unwrap_or(HeaderValue::from_static("0")));
+                    resp.headers_mut().insert(HeaderName::from_static("x-lucky-cache"), HeaderValue::from_static("HIT"));
+                    let _ = cache_cfg;
+                    record_response_metrics(&ctx, &rule, Some(sub), &resp, 0);
+                    record_access_log(&ctx, &rule, sub, &req_method_for_log, &req_path_for_log, &req_query_for_log, &req_host_for_log, &ip, resp.status().as_u16(), resp.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0));
+                    return Ok(resp);
+                } else {
+                    ctx.response_cache.entries.lock().remove(&key);
+                }
+            } else {
+                ctx.response_cache.misses.fetch_add(1, Ordering::Relaxed);
+            }
         }
     }
 
@@ -276,7 +362,7 @@ pub async fn handle_http(
         let ws_type = sub.ws_type.as_str();
         let needs_host = matches!(ws_type, "reverseproxy" | "dynamicTargetPortProxy" | "LuckyPanel" | "LuckyPanelNode" | "LightPanel" | "redirect");
         let needs_path = needs_host || ws_type == "fileServer";
-        let needs_query = needs_host;
+        let needs_query = needs_host || ws_type == "fileServer";
         let host_hint = if needs_host {
             req.headers()
                 .get(header::HOST)
@@ -309,7 +395,7 @@ pub async fn handle_http(
                     proxy_http(parts, body, sub, &ctx, &host_hint, &ip, &direct_ip, &path, &query, is_tls, rule.listen_port, dynamic_target).await
                 }
             }
-            "fileServer" => file_server(parts, body, sub, &ctx, &path).await,
+            "fileServer" => file_server(parts, body, sub, &ctx, &path, &query, rule.listen_port, &ip).await,
             "textoutput" => text_output(sub, &path, &query, &ip, &direct_ip).await,
             "redirect" => redirect_response(sub, &parts, &host_hint, &path, &query, is_tls).await,
             "SNIRouting" => simple_response(502, "text/plain; charset=utf-8", "SNI routing requires TLS passthrough listener"),
@@ -356,7 +442,8 @@ pub async fn handle_http(
 
     if sub.enable_cors {
         let h = resp.headers_mut();
-        if let Ok(v) = HeaderValue::from_str(&sub.cors_origin) {
+        let origin = if sub.cors_origin == "*" && !req_origin.is_empty() { req_origin.as_str() } else { sub.cors_origin.as_str() };
+        if let Ok(v) = HeaderValue::from_str(origin) {
             h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, v);
         }
         if let Ok(v) = HeaderValue::from_str(&sub.cors_methods) {
@@ -385,11 +472,153 @@ pub async fn handle_http(
         }
     }
 
+    // Response cache store for cacheable GET responses.
+    if let Some(cache_cfg) = &sub.response_cache {
+        if req_method_for_log == Method::GET
+            && !cache_skip
+            && resp.status() == StatusCode::OK
+            && !resp.headers().contains_key(header::SET_COOKIE)
+        {
+            let path_ok = if cache_cfg.extensions.is_empty() {
+                true
+            } else {
+                let lp = req_path_for_log.to_ascii_lowercase();
+                cache_cfg.extensions.iter().any(|e| lp.ends_with(e))
+            };
+            let pattern_ok = if cache_cfg.include_pattern.trim().is_empty() {
+                true
+            } else {
+                regex::Regex::new(&cache_cfg.include_pattern).map(|re| re.is_match(&req_path_for_log)).unwrap_or(true)
+            };
+            if path_ok && pattern_ok {
+                let len_hint = resp.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+                if len_hint <= cache_cfg.max_object_bytes {
+                    let status = resp.status().as_u16();
+                    let (parts, body) = resp.into_parts();
+                    match body.collect().await {
+                        Ok(collected) => {
+                            let bytes = collected.to_bytes();
+                            let size = bytes.len() as u64;
+                            if size <= cache_cfg.max_object_bytes && size >= cache_cfg.min_object_bytes && cache_cfg.ttl_seconds > 0 {
+                                let now = Instant::now();
+                                let key = format!("{}::{}::{}::{}", rule.key, sub.key, req_path_for_log, req_query_for_log);
+                                let mut entries = ctx.response_cache.entries.lock();
+                                while !entries.is_empty() && entries.values().map(|e| e.body.len() as u64).sum::<u64>() + size > cache_cfg.capacity_bytes {
+                                    let oldest = entries.iter().min_by_key(|(_, e)| e.stored).map(|(k, _)| k.clone());
+                                    if let Some(k) = oldest { entries.remove(&k); } else { break; }
+                                }
+                                entries.insert(key, crate::proxy::CachedResponse {
+                                    status,
+                                    headers: parts.headers.clone(),
+                                    body: bytes.clone(),
+                                    stored: now,
+                                    expires: now + Duration::from_secs(cache_cfg.ttl_seconds),
+                                });
+                                drop(entries);
+                                let mut new_resp = Response::builder().status(StatusCode::from_u16(status).unwrap_or(StatusCode::OK)).body(Body::from(bytes)).unwrap();
+                                *new_resp.headers_mut() = parts.headers;
+                                new_resp.headers_mut().insert(HeaderName::from_static("x-lucky-cache"), HeaderValue::from_static("MISS"));
+                                record_response_metrics(&ctx, &rule, Some(sub), &new_resp, 0);
+                                record_access_log(&ctx, &rule, sub, &req_method_for_log, &req_path_for_log, &req_query_for_log, &req_host_for_log, &ip, status, size);
+                                return Ok(new_resp);
+                            }
+                            let mut new_resp = Response::from_parts(parts, Body::from(bytes));
+                            record_response_metrics(&ctx, &rule, Some(sub), &new_resp, 0);
+                            record_access_log(&ctx, &rule, sub, &req_method_for_log, &req_path_for_log, &req_query_for_log, &req_host_for_log, &ip, status, size);
+                            return Ok(new_resp);
+                        }
+                        Err(_) => {
+                            let new_resp = Response::from_parts(parts, Body::empty());
+                            record_response_metrics(&ctx, &rule, Some(sub), &new_resp, 0);
+                            return Ok(new_resp);
+                        }
+                    }
+                }
+            }
+        }
+    }
     record_response_metrics(&ctx, &rule, Some(sub), &resp, 0);
+    record_access_log(
+        &ctx,
+        &rule,
+        sub,
+        &req_method_for_log,
+        &req_path_for_log,
+        &req_query_for_log,
+        &req_host_for_log,
+        &ip,
+        resp.status().as_u16(),
+        resp.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0),
+    );
     Ok(resp)
 }
 
+fn record_access_log(
+    ctx: &ProxyCtx,
+    rule: &CompiledRule,
+    sub: &SubRule,
+    method: &Method,
+    path: &str,
+    query: &str,
+    host: &str,
+    client_ip: &str,
+    status: u16,
+    bytes: u64,
+) {
+    let url = if query.is_empty() { path.to_string() } else { format!("{path}?{query}") };
+    let now = chrono::Local::now().format("%Y/%m/%d %H:%M:%S").to_string();
+    let entry = json!({
+        "RuleKey": rule.key,
+        "RuleName": rule.name,
+        "SubRuleKey": sub.key,
+        "SubRuleName": sub.remark,
+        "Method": method.as_str(),
+        "URL": url,
+        "Path": path,
+        "Host": host,
+        "IP": client_ip,
+        "ClientIP": client_ip,
+        "StatusCode": status,
+        "Status": status,
+        "Bytes": bytes,
+        "BytesIn": 0,
+        "BytesOut": bytes,
+        "DurationMS": 0,
+        "UserAgent": "",
+        "Referer": "",
+        "Target": "",
+        "Error": "",
+        "LogTime": now,
+        "Time": now,
+    });
+    let mut logs = ctx.access_logs.lock();
+    logs.push_back(entry);
+    while logs.len() > 4000 {
+        logs.pop_front();
+    }
+}
+
+fn record_backend_error(ctx: &ProxyCtx, sub: &SubRule, target: &str, path: &str, error: &str, status: u16) {
+    let key = format!("{}\0{}", sub.rule_key, sub.key);
+    let now = chrono::Local::now().format("%Y/%m/%d %H:%M:%S").to_string();
+    let entry = json!({
+        "Time": now,
+        "Target": target,
+        "Path": path,
+        "Error": error,
+        "StatusCode": status,
+    });
+    let mut map = ctx.backend_errors.lock();
+    let list = map.entry(key).or_default();
+    list.push(entry);
+    if list.len() > 20 {
+        let excess = list.len() - 20;
+        list.drain(..excess);
+    }
+}
+
 fn record_response_metrics(ctx: &ProxyCtx, rule: &CompiledRule, sub: Option<&SubRule>, resp: &Response<Body>, bytes_in: u64) {
+    let bytes_in = if bytes_in == 0 { 80 } else { bytes_in };
     let status = resp.status().as_u16();
     crate::metrics::record_status(&rule.counters, status);
     if let Some(s) = sub {
@@ -435,7 +664,7 @@ fn build_target_url(target: &url::Url, req_path: &str, query: &str) -> url::Url 
     let full_path = if base_path.is_empty() || base_path == "/" {
         req_path.to_string()
     } else if req_path == "/" {
-        base_path.to_string()
+        format!("{}/", base_path)
     } else {
         format!("{}/{}", base_path, req_path.trim_start_matches('/'))
     };
@@ -506,6 +735,27 @@ fn append_forwarded_for(headers: &mut HeaderMap, client_ip: &str) {
     }
 }
 
+fn strip_webauth_cookies(headers: &mut HeaderMap) {
+    let values: Vec<String> = headers.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).map(|s| s.to_string()).collect();
+    if values.is_empty() { return; }
+    let mut kept: Vec<String> = Vec::new();
+    for raw in values {
+        for pair in raw.split(';') {
+            let pair = pair.trim();
+            if pair.is_empty() { continue; }
+            let name = pair.split('=').next().unwrap_or("").trim();
+            if name.starts_with("LuckyWebAuthBrowserSessionHttp_") || name == "lucky_webauth" { continue; }
+            kept.push(pair.to_string());
+        }
+    }
+    headers.remove(header::COOKIE);
+    if !kept.is_empty() {
+        if let Ok(v) = HeaderValue::from_str(&kept.join("; ")) {
+            headers.insert(header::COOKIE, v);
+        }
+    }
+}
+
 fn prepare_http_request_headers(
     sub: &SubRule,
     parts: &http::request::Parts,
@@ -521,6 +771,7 @@ fn prepare_http_request_headers(
 ) -> HeaderMap {
     let mut headers = parts.headers.clone();
     headers.retain(|name, _| !hop_by_hop(name) && *name != header::CONTENT_LENGTH && *name != header::HOST);
+    strip_webauth_cookies(&mut headers);
     let target_authority = pool::upstream_authority(target_url).unwrap_or_default();
     let use_target_host = sub.proxy_use_target_host;
     let host_value = if use_target_host || host.is_empty() {
@@ -564,6 +815,9 @@ fn prepare_http_request_headers(
         if let (Ok(name), Ok(v)) = (HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(scheme)) {
             headers.insert(name, v);
         }
+    }
+    if let Ok(v) = HeaderValue::from_str(&crate::util::random_key(32)) {
+        headers.insert(HeaderName::from_static("lucky-webauth-internal-bridge"), v);
     }
     let nctx = NginxCtx {
         method: parts.method.as_str(),
@@ -785,7 +1039,14 @@ async fn proxy_http_fast(
     headers.retain(|name, _| {
         !hop_by_hop(name) && *name != header::CONTENT_LENGTH && *name != header::HOST
     });
-    if !sub.proxy_use_target_host && !host.is_empty() {
+    strip_webauth_cookies(&mut headers);
+    if sub.proxy_use_target_host {
+        if let Some(auth) = pool::upstream_authority(&target_url) {
+            if let Ok(v) = HeaderValue::from_str(&auth) {
+                headers.insert(header::HOST, v);
+            }
+        }
+    } else if !host.is_empty() {
         if let Ok(v) = HeaderValue::from_str(host) {
             headers.insert(header::HOST, v);
         }
@@ -806,6 +1067,9 @@ async fn proxy_http_fast(
         if let (Ok(name), Ok(v)) = (HeaderName::from_bytes(k.as_bytes()), HeaderValue::from_str(if _is_tls { "https" } else { "http" })) {
             headers.insert(name, v);
         }
+    }
+    if let Ok(v) = HeaderValue::from_str(&crate::util::random_key(32)) {
+        headers.insert(HeaderName::from_static("lucky-webauth-internal-bridge"), v);
     }
     let base_path = target_url.path().trim_end_matches('/');
     let full_path = if base_path.is_empty() || base_path == "/" {
@@ -862,8 +1126,9 @@ async fn proxy_http_fast(
     let upstream = match upstream_res {
         Ok(r) => r,
         Err(e) => {
-            let msg = format!("upstream request failed: {e}");
+            let msg = format!("502 Bad Gateway: upstream request failed: {e}");
             warn!("{}", msg);
+            record_backend_error(ctx, sub, &target_url.to_string(), path, &msg, 502);
             return simple_response(502, "text/plain; charset=utf-8", msg);
         }
     };
@@ -915,13 +1180,14 @@ async fn proxy_http(
         return simple_response(502, "text/plain; charset=utf-8", format!("invalid outbound proxy: {e}"));
     }
     let rel_path = sub.frontend_path_for(host, path);
+    let forwarded_rel = rel_path.clone();
     let frontend_prefix = sub.frontend_prefix_for(host, path);
 
     // Classic fast path (keeps the original high-throughput Hyper request path).
     if sub.backend_pool.is_none() && dynamic_target.is_none() {
         if let Ok(target) = select_legacy_upstream(sub, ctx) {
             if is_fast_http_eligible(sub, &target) {
-                return proxy_http_fast(parts, body, sub, ctx, target, host, client_ip, path, query, is_tls).await;
+                return proxy_http_fast(parts, body, sub, ctx, target, host, client_ip, &forwarded_rel, query, is_tls).await;
             }
         }
     }
@@ -1035,7 +1301,7 @@ async fn proxy_http(
                 }
             }
         }
-        let mut url = build_target_url(&target_url, path, query);
+        let mut url = build_target_url(&target_url, &rel_path, query);
         let (ng_server_name, ng_name) = sub.nginx.sni_override(&rel_path);
         let sni_name = resolve_sni_name(sub, ng_server_name, ng_name, host, &target_url);
         let client = match build_client_for_target(sub, ctx, &target_url, sni_name.as_deref()).await {
@@ -1104,7 +1370,8 @@ async fn proxy_http(
                     continue;
                 }
                 drop(permit);
-                return simple_response(502, "text/plain; charset=utf-8", format!("upstream request failed: {last_error}"));
+                record_backend_error(ctx, sub, &original_target.to_string(), &rel_path, &last_error, 502);
+                return simple_response(502, "text/plain; charset=utf-8", format!("502 Bad Gateway: upstream request failed: {last_error}"));
             }
         };
 
@@ -1184,7 +1451,7 @@ async fn proxy_http(
         });
         return resp;
     }
-    simple_response(502, "text/plain; charset=utf-8", format!("upstream request failed: {last_error}"))
+    simple_response(502, "text/plain; charset=utf-8", format!("502 Bad Gateway: upstream request failed: {last_error}"))
 }
 
 // -------------------- websocket / upgrade proxy --------------------
@@ -1267,7 +1534,7 @@ async fn websocket_proxy(
     let target_host = target.host_str().unwrap_or("127.0.0.1").to_string();
     let target_port = target.port().unwrap_or(if scheme == "https" { 443 } else { 80 });
     let full_path = {
-        let u = build_target_url(&target, path, query);
+        let u = build_target_url(&target, &sub.frontend_path_for(host, path), query);
         let mut s = u.path().to_string();
         if let Some(q) = u.query() {
             s.push('?');
@@ -1390,16 +1657,388 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 
 // -------------------- file server --------------------
 
+fn resolve_mount_root(cfg: &serde_json::Value, m: &serde_json::Value) -> Option<std::path::PathBuf> {
+    let kind = m.get("Type").and_then(|v| v.as_str()).unwrap_or("local").to_ascii_lowercase();
+    let param = m.get("Param").and_then(|v| v.as_str()).unwrap_or("").trim();
+    if param.is_empty() { return None; }
+    if kind == "store" || kind.contains("storage") {
+        let items = cfg.pointer("/storage/list").and_then(|v| v.as_array())?;
+        for it in items {
+            if it.get("Key").and_then(|v| v.as_str()) == Some(param) {
+                let p = it.pointer("/Params/LocalPath").and_then(|v| v.as_str()).unwrap_or("");
+                if !p.is_empty() { return Some(std::path::PathBuf::from(p)); }
+            }
+        }
+        return None;
+    }
+    if kind == "local" || kind.contains("dir") || kind.contains("path") || kind.is_empty() {
+        Some(std::path::PathBuf::from(param))
+    } else {
+        None
+    }
+}
+
+fn file_mount_entries(cfg: &serde_json::Value, sub: &SubRule) -> Vec<(String, std::path::PathBuf, bool)> {
+    let mut out = Vec::new();
+    if let Some(arr) = sub.mount_list.as_array() {
+        for (i, m) in arr.iter().enumerate() {
+            if let Some(root) = resolve_mount_root(cfg, m) {
+                let mut name = m.get("DisplayName").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+                if name.is_empty() {
+                    name = root.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| format!("mount{}", i + 1));
+                }
+                let writable = m.get("Writable").and_then(|v| v.as_bool()).unwrap_or(false);
+                out.push((name, root, writable));
+            }
+        }
+    }
+    out
+}
+
+fn is_hidden_file(sub: &SubRule, rel: &str) -> bool {
+    if sub.file_hide_patterns.is_empty() { return false; }
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    sub.file_hide_patterns.iter().any(|p| {
+        if p.is_empty() { return false; }
+        if p.contains('*') || p.contains('?') { glob_match(p, name) } else { name == p }
+    })
+}
+
+fn dir_listing_response(
+    title_path: &str,
+    entries: Vec<(String, String, bool)>,
+    head_only: bool,
+    crumbs: bool,
+    extra_mounts: Vec<(String, String)>,
+) -> Response<Body> {
+    let mut html = String::from("<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head><meta charset=\"utf-8\"><title>文件服务 (");
+    html.push_str(&html_escape(title_path));
+    html.push_str(")</title><meta name=\"color-scheme\" content=\"light dark\"></head><body><h1>文件服务 (");
+    html.push_str(&html_escape(title_path));
+    html.push_str(")</h1><ul>");
+    if crumbs && title_path != "/" {
+        html.push_str("<li><a href=\"../\">../</a></li>");
+    }
+    for (name, href) in extra_mounts {
+        html.push_str(&format!("<li><a href=\"{}\">{}/</a></li>", html_escape(&href), html_escape(&name)));
+    }
+    for (name, href, is_dir) in entries {
+        let sfx = if is_dir { "/" } else { "" };
+        html.push_str(&format!("<li><a href=\"{}\">{}{}</a></li>", html_escape(&href), html_escape(&name), sfx));
+    }
+    html.push_str("</ul></body></html>");
+    let mut resp = simple_response(200, "text/html; charset=utf-8", if head_only { Body::empty() } else { Body::from(html) });
+    let h = resp.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store, no-cache, must-revalidate, max-age=0"));
+    h.insert(HeaderName::from_static("cdn-cache-control"), HeaderValue::from_static("no-store"));
+    h.insert(HeaderName::from_static("surrogate-control"), HeaderValue::from_static("no-store"));
+    h.insert(header::PRAGMA, HeaderValue::from_static("no-cache"));
+    h.insert(header::EXPIRES, HeaderValue::from_static("0"));
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    h.insert(HeaderName::from_static("x-content-type-options"), HeaderValue::from_static("nosniff"));
+    h.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    resp
+}
+
+struct CgiActiveGuard {
+    stats: std::sync::Arc<dashmap::DashMap<String, crate::proxy::CgiRuntimeStats>>,
+    key: String,
+}
+impl CgiActiveGuard {
+    fn new(stats: std::sync::Arc<dashmap::DashMap<String, crate::proxy::CgiRuntimeStats>>, key: &str) -> Self {
+        {
+            let entry = stats.entry(key.to_string()).or_insert_with(crate::proxy::CgiRuntimeStats::default);
+            entry.active.fetch_add(1, Ordering::Relaxed);
+        }
+        Self { stats, key: key.to_string() }
+    }
+}
+impl Drop for CgiActiveGuard {
+    fn drop(&mut self) {
+        if let Some(e) = self.stats.get(&self.key) {
+            e.active.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
+fn fcgi_len(out: &mut Vec<u8>, len: usize) {
+    if len < 128 {
+        out.push(len as u8);
+    } else {
+        out.extend_from_slice(&[((len >> 24) as u8) | 0x80, (len >> 16) as u8, (len >> 8) as u8, len as u8]);
+    }
+}
+
+fn fcgi_record(out: &mut Vec<u8>, ty: u8, id: u16, content: &[u8]) {
+    let len = content.len();
+    let mut off = 0usize;
+    if len == 0 {
+        out.extend_from_slice(&[1, ty, (id >> 8) as u8, id as u8, 0, 0, 0, 0]);
+        return;
+    }
+    while off < len {
+        let chunk_len = (len - off).min(65535);
+        let chunk = &content[off..off + chunk_len];
+        let pad = (8 - (chunk_len % 8)) % 8;
+        out.extend_from_slice(&[1, ty, (id >> 8) as u8, id as u8, (chunk_len >> 8) as u8, chunk_len as u8, pad as u8, 0]);
+        out.extend_from_slice(chunk);
+        if pad > 0 { out.extend(std::iter::repeat(0u8).take(pad)); }
+        off += chunk_len;
+    }
+}
+
+fn fcgi_name_value(out: &mut Vec<u8>, name: &str, value: &str) {
+    fcgi_len(out, name.len());
+    fcgi_len(out, value.len());
+    out.extend_from_slice(name.as_bytes());
+    out.extend_from_slice(value.as_bytes());
+}
+
+async fn execute_cgi(
+    parts: &http::request::Parts,
+    body_bytes: &[u8],
+    sub: &SubRule,
+    ctx: &ProxyCtx,
+    script_path: &std::path::Path,
+    script_name: &str,
+    root: &std::path::Path,
+    query: &str,
+    listen_port: u16,
+    client_ip: &str,
+) -> Response<Body> {
+    let Some(cgi) = sub.cgi.as_ref() else {
+        return lucky_warning(500, "Internal Server Error");
+    };
+    let _guard = CgiActiveGuard::new(ctx.cgi_stats.clone(), &cgi.key);
+    let set_err = |msg: String| -> String {
+        if let Some(e) = ctx.cgi_stats.get(&cgi.key) {
+            *e.last_error.lock() = msg.clone();
+        }
+        msg
+    };
+    let addr = cgi.address.trim();
+    if addr.is_empty() {
+        let msg = set_err("CGI address is empty".to_string());
+        let mut resp = simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+        resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        return resp;
+    }
+    let stream: Box<dyn AsyncReadWrite> = if cgi.network.eq_ignore_ascii_case("unix") || addr.starts_with("unix:") || addr.starts_with('/') {
+        let path = addr.strip_prefix("unix://").or_else(|| addr.strip_prefix("unix:")).unwrap_or(addr);
+        match tokio::time::timeout(Duration::from_secs(cgi.connect_timeout_secs), tokio::net::UnixStream::connect(path)).await {
+            Ok(Ok(s)) => Box::new(s),
+            Ok(Err(e)) => {
+                let msg = set_err(format!("FastCGI connect failed: {e}"));
+                let mut resp = simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+                resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+                return resp;
+            }
+            Err(_) => {
+                let msg = set_err("FastCGI connect timeout".to_string());
+                return simple_response(504, "text/html; charset=utf-8", lucky_warning_body(504, "Gateway Timeout", &msg));
+            }
+        }
+    } else {
+        let target = addr.strip_prefix("tcp://").unwrap_or(addr);
+        match tokio::time::timeout(Duration::from_secs(cgi.connect_timeout_secs), TcpStream::connect(target)).await {
+            Ok(Ok(s)) => { let _ = s.set_nodelay(true); Box::new(s) }
+            Ok(Err(e)) => {
+                let msg = set_err(format!("FastCGI connect failed: {e}"));
+                let mut resp = simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+                resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+                return resp;
+            }
+            Err(_) => {
+                let msg = set_err("FastCGI connect timeout".to_string());
+                return simple_response(504, "text/html; charset=utf-8", lucky_warning_body(504, "Gateway Timeout", &msg));
+            }
+        }
+    };
+    let mut stream = stream;
+    let host = parts.headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let scheme = "http";
+    let mut params: Vec<(String, String)> = Vec::new();
+    let mut add = |k: &str, v: String| params.push((k.to_string(), v));
+    add("GATEWAY_INTERFACE", "CGI/1.1".to_string());
+    add("SERVER_SOFTWARE", "Lucky".to_string());
+    add("SERVER_PROTOCOL", "HTTP/1.1".to_string());
+    add("SERVER_NAME", super::strip_host_port(host).to_string());
+    add("SERVER_PORT", listen_port.to_string());
+    add("SERVER_ADDR", "127.0.0.1".to_string());
+    add("REQUEST_METHOD", parts.method.as_str().to_string());
+    let req_uri = if query.is_empty() { script_name.to_string() } else { format!("{script_name}?{query}") };
+    add("REQUEST_URI", req_uri);
+    add("DOCUMENT_URI", script_name.to_string());
+    add("DOCUMENT_ROOT", root.to_string_lossy().to_string());
+    add("SCRIPT_FILENAME", script_path.to_string_lossy().to_string());
+    add("SCRIPT_NAME", script_name.to_string());
+    add("QUERY_STRING", query.to_string());
+    add("REQUEST_SCHEME", scheme.to_string());
+    add("REMOTE_ADDR", client_ip.to_string());
+    add("REMOTE_PORT", "0".to_string());
+    add("CONTENT_LENGTH", body_bytes.len().to_string());
+    add("CONTENT_TYPE", parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string());
+    add("REDIRECT_STATUS", "200".to_string());
+    for (name, value) in parts.headers.iter() {
+        let lname = name.as_str().to_ascii_lowercase();
+        if lname == "content-length" || lname == "content-type" || lname == "connection" { continue; }
+        if let Ok(v) = value.to_str() {
+            let key = format!("HTTP_{}", lname.to_ascii_uppercase().replace('-', "_"));
+            add(&key, v.to_string());
+        }
+    }
+    let mut request = Vec::with_capacity(4096 + body_bytes.len());
+    fcgi_record(&mut request, 1, 1, &[0, 1, 0, 0, 0, 0, 0, 0]);
+    let mut param_bytes = Vec::new();
+    for (k, v) in &params { fcgi_name_value(&mut param_bytes, k, v); }
+    fcgi_record(&mut request, 4, 1, &param_bytes);
+    fcgi_record(&mut request, 4, 1, &[]);
+    if !body_bytes.is_empty() {
+        let mut off = 0usize;
+        while off < body_bytes.len() {
+            let n = (body_bytes.len() - off).min(65535);
+            fcgi_record(&mut request, 5, 1, &body_bytes[off..off + n]);
+            off += n;
+        }
+    }
+    fcgi_record(&mut request, 5, 1, &[]);
+    if let Err(e) = tokio::time::timeout(Duration::from_secs(cgi.write_timeout_secs), stream.write_all(&request)).await {
+        let msg = set_err(format!("FastCGI write failed: {e}"));
+        return simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+    } else if let Err(e) = tokio::time::timeout(Duration::from_secs(cgi.write_timeout_secs), async {
+        use tokio::io::AsyncWriteExt;
+        stream.flush().await
+    }).await {
+        let msg = set_err(format!("FastCGI flush failed: {e}"));
+        return simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+    }
+    let mut stdout_buf: Vec<u8> = Vec::new();
+    let mut stderr_buf: Vec<u8> = Vec::new();
+    let mut hdr_buf: Vec<u8> = Vec::new();
+    let mut ended = false;
+    let deadline = Instant::now() + Duration::from_secs(cgi.read_timeout_secs);
+    'read_loop: while !ended {
+        while hdr_buf.len() < 8 {
+            let remain = deadline.saturating_duration_since(Instant::now());
+            if remain.is_zero() {
+                let msg = set_err("FastCGI read timeout".to_string());
+                return simple_response(504, "text/html; charset=utf-8", lucky_warning_body(504, "Gateway Timeout", &msg));
+            }
+            let mut tmp = [0u8; 4096];
+            match tokio::time::timeout(remain, stream.read(&mut tmp)).await {
+                Ok(Ok(0)) => break 'read_loop,
+                Ok(Ok(n)) => hdr_buf.extend_from_slice(&tmp[..n]),
+                Ok(Err(e)) => {
+                    let msg = set_err(format!("FastCGI read failed: {e}"));
+                    return simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+                }
+                Err(_) => {
+                    let msg = set_err("FastCGI read timeout".to_string());
+                    return simple_response(504, "text/html; charset=utf-8", lucky_warning_body(504, "Gateway Timeout", &msg));
+                }
+            }
+        }
+        let ty = hdr_buf[1];
+        let clen = ((hdr_buf[4] as usize) << 8) | hdr_buf[5] as usize;
+        let plen = hdr_buf[6] as usize;
+        let need = 8 + clen + plen;
+        while hdr_buf.len() < need {
+            let remain = deadline.saturating_duration_since(Instant::now());
+            if remain.is_zero() { break 'read_loop; }
+            let mut tmp = vec![0u8; (need - hdr_buf.len()).min(65536)];
+            match tokio::time::timeout(remain, stream.read(&mut tmp)).await {
+                Ok(Ok(0)) => break 'read_loop,
+                Ok(Ok(n)) => hdr_buf.extend_from_slice(&tmp[..n]),
+                Ok(Err(e)) => {
+                    let msg = set_err(format!("FastCGI read failed: {e}"));
+                    return simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+                }
+                Err(_) => {
+                    let msg = set_err("FastCGI read timeout".to_string());
+                    return simple_response(504, "text/html; charset=utf-8", lucky_warning_body(504, "Gateway Timeout", &msg));
+                }
+            }
+        }
+        let content = hdr_buf[8..8 + clen].to_vec();
+        hdr_buf.drain(..need);
+        match ty {
+            6 => stdout_buf.extend_from_slice(&content),
+            7 => stderr_buf.extend_from_slice(&content),
+            3 => { ended = true; break; }
+            _ => {}
+        }
+    }
+    if stdout_buf.is_empty() {
+        let detail = String::from_utf8_lossy(&stderr_buf).trim().to_string();
+        let msg = set_err(if detail.is_empty() { "FastCGI returned empty response".to_string() } else { detail });
+        return simple_response(502, "text/html; charset=utf-8", lucky_warning_body(502, "Bad Gateway", &msg));
+    }
+    // Parse CGI response headers.
+    let mut sep_len = 0usize;
+    let mut sep_pos = None;
+    if let Some(pos) = stdout_buf.windows(4).position(|w| w == b"\r\n\r\n") {
+        sep_pos = Some(pos); sep_len = 4;
+    } else if let Some(pos) = stdout_buf.windows(2).position(|w| w == b"\n\n") {
+        sep_pos = Some(pos); sep_len = 2;
+    }
+    let (head, body) = match sep_pos {
+        Some(pos) => (stdout_buf[..pos].to_vec(), stdout_buf[pos + sep_len..].to_vec()),
+        None => (Vec::new(), stdout_buf.clone()),
+    };
+    let head_text = String::from_utf8_lossy(&head).to_string();
+    let mut status = 200u16;
+    let mut resp_headers = HeaderMap::new();
+    if let Some(ct) = resp_headers.get(header::CONTENT_TYPE) { let _ = ct; }
+    let mut has_ct = false;
+    for line in head_text.lines() {
+        let line = line.trim_end_matches('\r');
+        if line.is_empty() { continue; }
+        if let Some((k, v)) = line.split_once(':') {
+            let key = k.trim();
+            let val = v.trim();
+            if key.eq_ignore_ascii_case("Status") {
+                if let Some(code) = val.split_whitespace().next().and_then(|s| s.parse::<u16>().ok()) {
+                    status = code;
+                }
+                continue;
+            }
+            if let (Ok(hn), Ok(hv)) = (HeaderName::from_bytes(key.as_bytes()), HeaderValue::from_str(val)) {
+                if hn == header::CONTENT_TYPE { has_ct = true; }
+                resp_headers.append(hn, hv);
+            }
+        }
+    }
+    if !has_ct {
+        resp_headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+    }
+    resp_headers.insert(header::CONTENT_LENGTH, HeaderValue::from_str(&body.len().to_string()).unwrap_or(HeaderValue::from_static("0")));
+    let head_only = parts.method == Method::HEAD;
+    let mut resp = Response::builder()
+        .status(StatusCode::from_u16(status).unwrap_or(StatusCode::OK))
+        .body(if head_only { Body::empty() } else { Body::from(body) })
+        .unwrap();
+    *resp.headers_mut() = resp_headers;
+    resp
+}
+
+fn lucky_warning_body(status: u16, message: &str, detail: &str) -> String {
+    let title = format!("{} {} {}", status, message, detail);
+    let title = title.trim().to_string();
+    format!("<!DOCTYPE html>\n\t<html  lang=\"zh\">\n\t  <head>\n\t\t<meta charset=\"utf-8\">\n\t\t<title>Lucky Warning</title>\n\t  </head>\n\t  <body>\n\t\t<center><h1>{}</h1></center>\n\t\t<hr>\n\t\t<center><a href=\"https://lucky666.cn\" target=\"_blank\" style=\"color: black\" >Lucky</a></center>\n\t  </body>\n\t</html>", html_escape(&title))
+}
+
 async fn file_server(
     parts: http::request::Parts,
-    _body: Body,
+    body: Body,
     sub: &SubRule,
-    _ctx: &ProxyCtx,
+    ctx: &ProxyCtx,
     req_path: &str,
+    query: &str,
+    listen_port: u16,
+    client_ip: &str,
 ) -> Response<Body> {
-    let Some(root) = &sub.file_root else {
-        return simple_response(404, "text/plain; charset=utf-8", "file server root not configured");
-    };
+    let cfg_snap = ctx.config.snapshot();
+    let cfg = &cfg_snap.value;
     let needs_norm = req_path.contains('%')
         || req_path.contains("..")
         || req_path.contains("//")
@@ -1412,83 +2051,175 @@ async fn file_server(
     } else {
         req_path
     };
-    // forbidden paths
+    // forbidden paths (configured patterns may match prefixes with or without trailing slash)
     for line in &sub.file_forbidden {
-        if rel.starts_with(line.as_str()) {
-            return simple_response(403, "text/plain; charset=utf-8", "forbidden path");
+        let l = line.trim().trim_end_matches('/');
+        if l.is_empty() { continue; }
+        if rel == l || rel.starts_with(&format!("{}/", l)) || rel.starts_with(line.as_str()) {
+            return lucky_warning(403, "Forbidden");
         }
     }
-    let joined = root.join(rel.trim_start_matches('/'));
-    let root_canon_owned;
-    let root_canon: &std::path::Path = match &sub.file_root_canon {
-        Some(c) => c.as_path(),
-        None => {
-            root_canon_owned = std::fs::canonicalize(root).unwrap_or_else(|_| root.clone());
-            root_canon_owned.as_path()
-        }
-    };
-    let canon = match std::fs::canonicalize(&joined) {
-        Ok(p) => p,
-        Err(_) => return simple_response(404, "text/plain; charset=utf-8", "not found"),
-    };
-    if !canon.starts_with(root_canon) {
-        return simple_response(403, "text/plain; charset=utf-8", "forbidden");
-    }
-    let file = match std::fs::File::open(&canon) {
-        Ok(f) => f,
-        Err(e) => return simple_response(500, "text/plain; charset=utf-8", format!("open failed: {e}")),
-    };
-    let meta = match file.metadata() {
-        Ok(m) => m,
-        Err(_) => return simple_response(404, "text/plain; charset=utf-8", "not found"),
-    };
     let head_only = parts.method == Method::HEAD;
+    let mounts = file_mount_entries(cfg, sub);
+    // Determine mount root and effective path. Multiple local mounts are exposed under /<mountName>/.
+    let (root, effective_rel, mount_root_opt): (std::path::PathBuf, String, Option<std::path::PathBuf>) = if mounts.len() > 1 {
+        let trimmed = rel.trim_start_matches('/');
+        let (seg, rest) = match trimmed.split_once('/') {
+            Some((a, b)) => (a, b),
+            None => (trimmed, ""),
+        };
+        if seg.is_empty() {
+            if !sub.file_show_dir {
+                return lucky_warning(403, "Forbidden");
+            }
+            let extra_mounts = mounts.iter().map(|(name, _, _)| (name.clone(), format!("/{}/", percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC)))).collect();
+            return dir_listing_response("/", Vec::new(), head_only, false, extra_mounts);
+        }
+        let seg_lower = seg.to_ascii_lowercase();
+        let Some((_, mroot, _)) = mounts.iter().find(|(name, _, _)| name.eq_ignore_ascii_case(&seg_lower) || name == seg) else {
+            return lucky_warning(404, "Not Found");
+        };
+        let eff = if rest.is_empty() { "/".to_string() } else { format!("/{rest}") };
+        (mroot.clone(), eff, Some(mroot.clone()))
+    } else {
+        let root = if let Some((_, r, _)) = mounts.first() {
+            r.clone()
+        } else if let Some(r) = &sub.file_root {
+            r.clone()
+        } else {
+            return lucky_warning(404, "Not Found");
+        };
+        (root.clone(), rel.to_string(), None)
+    };
+    let eff_needs_norm = effective_rel.contains("..") || effective_rel.contains("//") || effective_rel.contains("/./");
+    let eff_owned;
+    let eff_rel: &str = if eff_needs_norm {
+        eff_owned = crate::util::normalize_path(&effective_rel);
+        &eff_owned
+    } else {
+        effective_rel.as_str()
+    };
+    for line in &sub.file_forbidden {
+        let l = line.trim().trim_end_matches('/');
+        if l.is_empty() { continue; }
+        if eff_rel == l || eff_rel.starts_with(&format!("{}/", l)) || eff_rel.starts_with(line.as_str()) {
+            return lucky_warning(403, "Forbidden");
+        }
+    }
+    if is_hidden_file(sub, eff_rel) {
+        return lucky_warning(404, "Not Found");
+    }
+    let joined = root.join(eff_rel.trim_start_matches('/'));
+    let root_canon = match &mount_root_opt {
+        Some(r) => std::fs::canonicalize(r).unwrap_or_else(|_| r.clone()),
+        None => match &sub.file_root_canon {
+            Some(c) => c.clone(),
+            None => std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone()),
+        },
+    };
+    let rel_lower = eff_rel.to_ascii_lowercase();
+    let matches_cgi_ext = |p: &str| -> bool {
+        let Some(cgi) = sub.cgi.as_ref() else { return false; };
+        let lp = p.to_ascii_lowercase();
+        cgi.file_extensions.iter().any(|e| lp.ends_with(e.as_str()))
+    };
+    let want_cgi = matches_cgi_ext(&rel_lower);
+    let canon_res = std::fs::canonicalize(&joined);
+    let canon = match canon_res {
+        Ok(p) => {
+            if !p.starts_with(&root_canon) {
+                return lucky_warning(403, "Forbidden");
+            }
+            p
+        }
+        Err(_) => {
+            if want_cgi {
+                return lucky_warning(404, "Not Found");
+            }
+            return lucky_warning(404, "Not Found");
+        }
+    };
+    let meta = match std::fs::metadata(&canon) {
+        Ok(m) => m,
+        Err(_) => return lucky_warning(404, "Not Found"),
+    };
     if meta.is_dir() {
+        // 1. Static index names first.
         for idx in &sub.file_index_names {
             let candidate = canon.join(idx);
             if let Ok(m) = std::fs::metadata(&candidate) {
                 if m.is_file() {
+                    let candidate_str = format!("{}/{}", eff_rel.trim_end_matches('/'), idx);
+                    if matches_cgi_ext(&candidate_str) && sub.cgi.is_some() {
+                        let body_bytes = match body.collect().await { Ok(b) => b.to_bytes().to_vec(), Err(_) => Vec::new() };
+                        let script_path = if let Some(cgi) = sub.cgi.as_ref() {
+                            if let Some(dr) = &cgi.doc_root {
+                                let p = dr.join(candidate_str.trim_start_matches('/'));
+                                if p.exists() { p } else { candidate.clone() }
+                            } else { candidate.clone() }
+                        } else { candidate.clone() };
+                        return execute_cgi(&parts, &body_bytes, sub, ctx, &script_path, &candidate_str, &root, query, listen_port, client_ip).await;
+                    }
                     if let Ok(f) = std::fs::File::open(&candidate) {
                         return serve_file(&candidate, f, m, &parts, head_only).await;
                     }
                 }
             }
         }
-        if !sub.file_show_dir {
-            return simple_response(403, "text/plain; charset=utf-8", "directory listing disabled");
+        // 2. CGI default index names.
+        if let Some(cgi) = sub.cgi.as_ref() {
+            for idx in &cgi.index_names {
+                let candidate = canon.join(idx);
+                if let Ok(m) = std::fs::metadata(&candidate) {
+                    if m.is_file() {
+                        let candidate_str = format!("{}/{}", eff_rel.trim_end_matches('/'), idx);
+                        let body_bytes = match body.collect().await { Ok(b) => b.to_bytes().to_vec(), Err(_) => Vec::new() };
+                        let script_path = if let Some(dr) = &cgi.doc_root {
+                            let p = dr.join(candidate_str.trim_start_matches('/'));
+                            if p.exists() { p } else { candidate.clone() }
+                        } else { candidate.clone() };
+                        return execute_cgi(&parts, &body_bytes, sub, ctx, &script_path, &candidate_str, &root, query, listen_port, client_ip).await;
+                    }
+                }
+            }
         }
-        let mut html = String::from("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Index of ");
-        html.push_str(&html_escape(req_path));
-        html.push_str("</title></head><body><h1>Index of ");
-        html.push_str(&html_escape(req_path));
-        html.push_str("</h1><ul>");
-        if req_path != "/" {
-            html.push_str("<li><a href=\"../\">../</a></li>");
+        if !sub.file_show_dir {
+            return lucky_warning(403, "Forbidden");
         }
         let rd = match std::fs::read_dir(&canon) {
             Ok(r) => r,
-            Err(e) => return simple_response(500, "text/plain; charset=utf-8", format!("read dir: {e}")),
+            Err(_) => return lucky_warning(500, "Internal Server Error"),
         };
         let mut entries = Vec::new();
         for ent in rd.flatten() {
             let name = ent.file_name().to_string_lossy().to_string();
-            if sub.file_hide_patterns.iter().any(|p| name == *p || glob_match(p, &name)) {
+            if sub.file_hide_patterns.iter().any(|p| !p.is_empty() && (name == *p || glob_match(p, &name))) {
                 continue;
             }
             let is_dir = ent.file_type().map(|t| t.is_dir()).unwrap_or(false);
             entries.push((name, is_dir));
         }
-        entries.sort_by(|a, b| a.0.cmp(&b.0));
-        for (name, is_dir) in entries {
-            let suffix = if is_dir { "/" } else { "" };
-            let href = format!("{}{}", percent_encoding::utf8_percent_encode(&name, percent_encoding::NON_ALPHANUMERIC), suffix);
-            html.push_str(&format!("<li><a href=\"{}\">{}{}</a></li>", href, html_escape(&name), suffix));
-        }
-        html.push_str("</ul></body></html>");
-        let mut resp = simple_response(200, "text/html; charset=utf-8", if head_only { Body::empty() } else { Body::from(html) });
-        resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
-        return resp;
+        entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        let listing: Vec<(String, String, bool)> = entries.into_iter().map(|(name, is_dir)| {
+            let href = percent_encoding::utf8_percent_encode(&name, percent_encoding::NON_ALPHANUMERIC).to_string();
+            (name, href, is_dir)
+        }).collect();
+        return dir_listing_response(eff_rel, listing, head_only, eff_rel != "/", Vec::new());
     }
+    let body_bytes = match body.collect().await { Ok(b) => b.to_bytes().to_vec(), Err(_) => Vec::new() };
+    if want_cgi && sub.cgi.is_some() {
+        let script_path = if let Some(cgi) = sub.cgi.as_ref() {
+            if let Some(dr) = &cgi.doc_root {
+                let p = dr.join(eff_rel.trim_start_matches('/'));
+                if p.exists() { p } else { canon.clone() }
+            } else { canon.clone() }
+        } else { canon.clone() };
+        return execute_cgi(&parts, &body_bytes, sub, ctx, &script_path, eff_rel, &root, query, listen_port, client_ip).await;
+    }
+    let file = match std::fs::File::open(&canon) {
+        Ok(f) => f,
+        Err(_) => return lucky_warning(404, "Not Found"),
+    };
     serve_file(&canon, file, meta, &parts, head_only).await
 }
 
@@ -1513,11 +2244,13 @@ async fn serve_file(
     } else if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
         HeaderValue::from_static("text/html; charset=utf-8")
     } else if ext.eq_ignore_ascii_case("css") {
-        HeaderValue::from_static("text/css")
-    } else if ext.eq_ignore_ascii_case("js") {
-        HeaderValue::from_static("application/javascript")
+        HeaderValue::from_static("text/css; charset=utf-8")
+    } else if ext.eq_ignore_ascii_case("js") || ext.eq_ignore_ascii_case("mjs") {
+        HeaderValue::from_static("text/javascript; charset=utf-8")
     } else if ext.eq_ignore_ascii_case("json") {
-        HeaderValue::from_static("application/json")
+        HeaderValue::from_static("application/json; charset=utf-8")
+    } else if ext.eq_ignore_ascii_case("xml") {
+        HeaderValue::from_static("application/xml; charset=utf-8")
     } else if ext.eq_ignore_ascii_case("svg") {
         HeaderValue::from_static("image/svg+xml")
     } else if ext.eq_ignore_ascii_case("png") {
@@ -1569,6 +2302,35 @@ async fn serve_file(
         }
     }
     let length = if len == 0 { 0 } else { end - start + 1 };
+    // Optional gzip compression for non-range static assets.
+    let accept_gzip = parts.headers.get(header::ACCEPT_ENCODING).and_then(|v| v.to_str().ok()).map(|s| s.to_ascii_lowercase().contains("gzip")).unwrap_or(false);
+    let compressible = matches!(ext.to_ascii_lowercase().as_str(), "html" | "htm" | "css" | "js" | "mjs" | "json" | "xml" | "svg" | "txt" | "wasm" | "map");
+    if accept_gzip && !partial && !head_only && compressible && len > 0 && len <= 8 * 1024 * 1024 {
+        let mut buf = Vec::with_capacity(len as usize);
+        if std::io::Read::read_to_end(&mut file, &mut buf).is_ok() {
+            use std::io::Write;
+            let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            if enc.write_all(&buf).is_ok() {
+                if let Ok(compressed) = enc.finish() {
+                    let mut b = Response::builder()
+                        .status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, content_type)
+                        .header(header::ACCEPT_RANGES, "bytes")
+                        .header(header::CONTENT_ENCODING, "gzip")
+                        .header(header::VARY, "Accept-Encoding")
+                        .header(header::CONTENT_LENGTH, compressed.len().to_string())
+                        .header(header::ETAG, format!("{etag}-gzip"));
+                    if let Some(m) = modified {
+                        if let Ok(dt) = m.duration_since(std::time::UNIX_EPOCH) {
+                            let st = std::time::UNIX_EPOCH + dt;
+                            b = b.header(header::LAST_MODIFIED, httpdate::fmt_http_date(st));
+                        }
+                    }
+                    return b.body(Body::from(compressed)).unwrap();
+                }
+            }
+        }
+    }
     let mut resp_builder = Response::builder()
         .status(if partial { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK })
         .header(header::CONTENT_TYPE, content_type)
@@ -1788,22 +2550,29 @@ pub(crate) fn check_ip_filter(ctx: &ProxyCtx, rule: &CompiledRule, ip_str: &str)
 
 fn check_user_agent_filter(ctx: &ProxyCtx, sub: &SubRule, headers: &axum::http::HeaderMap) -> Option<String> {
     let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("");
-    let mode = sub.other_str("SafeUserAgentMode");
     let cfg = ctx.config.snapshot();
     let filter = cfg.value.pointer("/webservice/userAgentFilter");
-    let mode = if !mode.is_empty() {
-        mode.to_string()
+    let sub_patterns: Vec<String> = sub.raw.get("UserAgentfilter").and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let sub_regex: Vec<String> = sub.raw.get("UserAgentRegex").and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    let has_sub_filter = !sub_patterns.is_empty() || !sub_regex.is_empty();
+    let mode = if has_sub_filter {
+        let sm = sub.other_str("SafeUserAgentMode");
+        if sm.is_empty() { "blacklist".to_string() } else { sm.to_string() }
     } else {
-        filter.and_then(|f| f.get("SafeUserAgentMode")).and_then(|v| v.as_str()).unwrap_or("blacklist").to_string()
+        filter.and_then(|f| f.get("SafeUserAgentMode")).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("blacklist").to_string()
     };
     if mode == "disable" || mode.is_empty() {
         return None;
     }
     let mut patterns: Vec<String> = Vec::new();
-    if let Some(arr) = filter.and_then(|f| f.get("UserAgentfilter")).and_then(|v| v.as_array()) {
-        patterns.extend(arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())));
-    }
-    if let Some(arr) = sub.raw.get("UserAgentfilter").and_then(|v| v.as_array()) {
+    if has_sub_filter {
+        patterns.extend(sub_patterns);
+        patterns.extend(sub_regex);
+    } else if let Some(arr) = filter.and_then(|f| f.get("UserAgentfilter")).and_then(|v| v.as_array()) {
         patterns.extend(arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())));
     }
     if patterns.is_empty() {
@@ -1829,6 +2598,25 @@ pub(crate) fn auth_lines(sub: &SubRule, ctx: &ProxyCtx) -> Vec<(String, String)>
     let mut lines = Vec::new();
     let raw_list = sub.basic_user_list.clone();
     let mut texts = vec![raw_list];
+    if let Some(arr) = sub.raw.get("LocalAuthLoginUserList").and_then(|v| v.as_array()) {
+        for u in arr {
+            if let (Some(a), Some(p)) = (u.get("Account").or_else(|| u.get("Username")).or_else(|| u.get("Name")).and_then(|v| v.as_str()), u.get("Password").and_then(|v| v.as_str())) {
+                lines.push((a.to_string(), p.to_string()));
+            }
+        }
+    }
+    if let (Some(u), Some(p)) = (sub.raw.get("BasicAuthUser").and_then(|v| v.as_str()).filter(|s| !s.is_empty()), sub.raw.get("BasicAuthPasswd").and_then(|v| v.as_str()).filter(|s| !s.is_empty())) {
+        lines.push((u.to_string(), p.to_string()));
+    }
+    if let Some(rule) = ctx.config.snapshot().rules().into_iter().find(|r| r.get("RuleKey").and_then(|v| v.as_str()) == Some(sub.rule_key.as_str())) {
+        if let Some(arr) = rule.get("GlobalLocalAuthLoginUserList").and_then(|v| v.as_array()) {
+            for u in arr {
+                if let (Some(a), Some(p)) = (u.get("Account").or_else(|| u.get("Username")).and_then(|v| v.as_str()), u.get("Password").and_then(|v| v.as_str())) {
+                    lines.push((a.to_string(), p.to_string()));
+                }
+            }
+        }
+    }
     if let Some(g) = ctx.config.snapshot().value.pointer("/base/LocalAuthLoginUserList").and_then(|v| v.as_array()) {
         for u in g {
             if let (Some(a), Some(p)) = (u.get("Account").or_else(|| u.get("Username")).and_then(|v| v.as_str()), u.get("Password").and_then(|v| v.as_str())) {
@@ -1876,74 +2664,405 @@ fn check_basic_auth(req: &Request<Body>, sub: &SubRule, ctx: &ProxyCtx) -> Optio
         return None;
     }
     let mut resp = simple_response(401, "text/plain; charset=utf-8", "Unauthorized");
-    resp.headers_mut().insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Basic realm=\"Lucky\""));
+    resp.headers_mut().insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Basic realm=\"Authorization Required\""));
+    apply_webauth_security_headers(&mut resp);
     Some(resp)
 }
 
-async fn check_webauth(req: &mut Request<Body>, sub: &SubRule, ctx: &ProxyCtx) -> Option<Response<Body>> {
-    let cookie_name = "lucky_webauth";
-    let path = req.uri().path().to_string();
-    let prefix = {
-        let p = sub.other_str("WebAuthPathPrefix");
-        if p.is_empty() { "/__6c75636b79_webauth__".to_string() } else { p.to_string() }
-    };
-    if let Some(raw_cookie) = req.headers().get(header::COOKIE).and_then(|v| v.to_str().ok()) {
-        for pair in raw_cookie.split(';') {
+fn ua_is_browser(ua: &str) -> bool {
+    let l = ua.to_ascii_lowercase();
+    l.contains("mozilla/") || l.contains("chrome/") || l.contains("safari/") || l.contains("firefox/") || l.contains("edg/") || l.contains("gecko/")
+}
+
+fn webauth_cookie_pairs(req: &Request<Body>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    if let Some(raw) = req.headers().get(header::COOKIE).and_then(|v| v.to_str().ok()) {
+        for pair in raw.split(';') {
             if let Some((k, v)) = pair.trim().split_once('=') {
-                if k == cookie_name {
-                    if let Some(s) = ctx.webauth_sessions.get(v) {
-                        if s.sub_key == sub.key && s.expires > crate::util::now_unix() as i64 {
-                            return None;
+                out.push((k.trim().to_string(), v.trim().to_string()));
+            }
+        }
+    }
+    out
+}
+
+fn webauth_cookie_name(token: &str) -> String {
+    format!("LuckyWebAuthBrowserSessionHttp_{token}")
+}
+
+fn webauth_ttl_secs(ctx: &ProxyCtx) -> i64 {
+    let cfg = ctx.config.snapshot();
+    let mins = cfg.value.pointer("/webservice/settings/WebAuthSessionTTLMinutes")
+        .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse().ok())))
+        .unwrap_or(720);
+    (mins.max(1)) * 60
+}
+
+fn webauth_authenticated(req: &Request<Body>, sub: &SubRule, ctx: &ProxyCtx) -> Option<String> {
+    let now = crate::util::now_unix() as i64;
+    for (k, v) in webauth_cookie_pairs(req) {
+        if k == "lucky_webauth" {
+            if let Some(s) = ctx.webauth_sessions.get(&v) {
+                if (s.sub_key == sub.key || s.sub_key.is_empty()) && s.expires > now {
+                    return Some(s.user.clone());
+                }
+            }
+        } else if let Some(token) = k.strip_prefix("LuckyWebAuthBrowserSessionHttp_") {
+            let pkey = format!("{token}::{v}");
+            if let Some(p) = ctx.webauth_pending.get(&pkey) {
+                if p.sub_key == sub.key {
+                    if let Some(sid) = p.session_id.as_ref() {
+                        if let Some(s) = ctx.webauth_sessions.get(sid) {
+                            if s.expires > now && (s.sub_key == sub.key || s.sub_key.is_empty()) {
+                                return Some(s.user.clone());
+                            }
                         }
                     }
                 }
             }
         }
     }
-    let users = auth_lines(sub, ctx);
-    if path.starts_with(&prefix) {
-        if req.method() == Method::POST {
-            let body = match req.body_mut().collect().await {
-                Ok(b) => b.to_bytes(),
-                Err(_) => return Some(simple_response(400, "text/plain", "bad body")),
-            };
-            let text = String::from_utf8_lossy(&body);
-            let mut user = String::new();
-            let mut pass = String::new();
-            if let Ok(v) = serde_json::from_str::<Value>(&text) {
-                user = v.get("username").or_else(|| v.get("account")).and_then(|x| x.as_str()).unwrap_or("").to_string();
-                pass = v.get("password").and_then(|x| x.as_str()).unwrap_or("").to_string();
-            } else {
-                for pair in text.split('&') {
-                    if let Some((k, v)) = pair.split_once('=') {
-                        let v = percent_encoding::percent_decode_str(v).decode_utf8_lossy().to_string();
-                        if k == "username" || k == "account" { user = v; } else if k == "password" { pass = v; }
+    None
+}
+
+fn extract_return_url(req: &Request<Body>) -> String {
+    let Some(q) = req.uri().query() else { return "/".to_string() };
+    for pair in q.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == "return_url" {
+                let dec = percent_encoding::percent_decode_str(v).decode_utf8_lossy().to_string();
+                if dec.starts_with('/') && !dec.starts_with("//") {
+                    return dec;
+                }
+                if let Ok(raw) = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(dec.as_bytes()) {
+                    let s = String::from_utf8_lossy(&raw).to_string();
+                    if let Ok(u) = url::Url::parse(&s) {
+                        let mut pq = u.path().to_string();
+                        if let Some(q) = u.query() { pq.push('?'); pq.push_str(q); }
+                        if pq.starts_with('/') && !pq.starts_with("//") { return pq; }
                     }
                 }
             }
-            let valid = users.iter().any(|(u, p)| u == &user && p == &pass);
-            if valid {
-                let token = crate::util::random_key(32);
-                ctx.webauth_sessions.insert(token.clone(), WebAuthSession {
-                    sub_key: sub.key.clone(),
-                    user,
-                    expires: crate::util::now_unix() as i64 + 3600 * 12,
-                });
-                let mut resp = Response::builder()
-                    .status(StatusCode::FOUND)
-                    .header(header::LOCATION, "/")
-                    .header(header::SET_COOKIE, format!("{cookie_name}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200"))
-                    .body(Body::empty())
-                    .unwrap();
-                resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        }
+    }
+    "/".to_string()
+}
+
+fn webauth_session_frontend(req: &Request<Body>, host: &str, path: &str) -> (String, String) {
+    let hp = if host.is_empty() { path.to_string() } else { format!("{}{}", super::strip_host_port(host), path) };
+    let _ = req;
+    (hp.clone(), hp)
+}
+
+async fn check_webauth(req: &mut Request<Body>, sub: &SubRule, ctx: &ProxyCtx) -> Option<Response<Body>> {
+    let path = req.uri().path().to_string();
+    let prefix = {
+        let p = sub.other_str("WebAuthPathPrefix");
+        if p.is_empty() { "/__6c75636b79_webauth__".to_string() } else { p.trim_end_matches('/').to_string() }
+    };
+    let now = crate::util::now_unix() as i64;
+    if let Some(_user) = webauth_authenticated(req, sub, ctx) {
+        // Authenticated browser session: allow the request through.
+        if !path.starts_with(&prefix) {
+            return None;
+        }
+    }
+    let ua = req.headers().get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    // Legacy Lucky Rust clients did not send User-Agent; keep them on the browser challenge flow.
+    let is_browser = ua.trim().is_empty() || ua_is_browser(&ua);
+    let cookies = webauth_cookie_pairs(req);
+    let browser_cookie = |token: &str| -> Option<String> {
+        let name = webauth_cookie_name(token);
+        cookies.iter().find(|(k, _)| k == &name).map(|(_, v)| v.clone())
+    };
+
+    if !path.starts_with(&prefix) {
+        if !is_browser {
+            let mut resp = json_response(403, json!({"error": "web_auth_required"}));
+            apply_webauth_security_headers(&mut resp);
+            return Some(resp);
+        }
+        let token = crate::util::random_key(16);
+        let value = crate::util::random_key(64);
+        let pkey = format!("{token}::{value}");
+        ctx.webauth_pending.insert(pkey, crate::proxy::WebAuthPending {
+            sub_key: sub.key.clone(),
+            rule_key: sub.rule_key.clone(),
+            session_id: None,
+            created_at: now,
+        });
+        let target = format!("{prefix}/{token}/login/");
+        let html = format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex,nofollow\"></head><body><script>\n(function(){{\n  function b64url(value){{\n    var bytes = new TextEncoder().encode(value);\n    var binary = \"\";\n    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);\n    return btoa(binary).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/g, \"\");\n  }}\n  var target = \"{}\";\n  var sep = target.indexOf(\"?\") === -1 ? \"?\" : \"&\";\n  location.replace(target + sep + \"return_url=\" + b64url(location.href));\n}})();</script></body></html>", target);
+        let mut resp = Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+            .header(header::SET_COOKIE, format!("{}={}; Path=/; HttpOnly; SameSite=Lax", webauth_cookie_name(&token), value))
+            .body(Body::from(html))
+            .unwrap();
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
+    }
+
+    let rest = path[prefix.len()..].trim_start_matches('/');
+    let mut parts_iter = rest.splitn(2, '/');
+    let first = parts_iter.next().unwrap_or("");
+    let second = parts_iter.next().unwrap_or("");
+    let (token, subpath) = if first == "login" {
+        (None, rest)
+    } else if !first.is_empty() && (second == "login" || second.starts_with("login/")) {
+        (Some(first.to_string()), second)
+    } else if !first.is_empty() && second.is_empty() {
+        (Some(first.to_string()), "")
+    } else {
+        (None, rest)
+    };
+    if let Some(tok) = &token {
+        // Ensure we have a pending browser session entry for this token/cookie.
+        if browser_cookie(tok).is_none() {
+            let value = crate::util::random_key(64);
+            ctx.webauth_pending.insert(format!("{tok}::{value}"), crate::proxy::WebAuthPending {
+                sub_key: sub.key.clone(),
+                rule_key: sub.rule_key.clone(),
+                session_id: None,
+                created_at: now,
+            });
+        }
+    }
+    // Legacy direct form login at bare WebAuth prefix (pre-tokenized browser flow).
+    if token.is_none() && first.is_empty() && subpath.is_empty() && req.method() == Method::POST {
+        let body = match req.body_mut().collect().await {
+            Ok(b) => b.to_bytes(),
+            Err(_) => return Some(simple_response(400, "application/json; charset=utf-8", "{\"msg\":\"Incorrect Login request.\",\"ret\":2}")),
+        };
+        let text = String::from_utf8_lossy(&body).to_string();
+        let parsed = serde_json::from_str::<Value>(&text).ok();
+        let mut account = String::new();
+        let mut password = String::new();
+        if let Some(v) = &parsed {
+            account = v.get("username").or_else(|| v.get("account")).and_then(|x| x.as_str()).unwrap_or("").to_string();
+            password = v.get("password").and_then(|x| x.as_str()).unwrap_or("").to_string();
+        } else {
+            for pair in text.split('&') {
+                if let Some((k, v)) = pair.split_once('=') {
+                    let val = percent_encoding::percent_decode_str(v).decode_utf8_lossy().to_string();
+                    if k == "username" || k == "account" { account = val; }
+                    else if k == "password" { password = val; }
+                }
+            }
+        }
+        let users = auth_lines(sub, ctx);
+        if !users.iter().any(|(u, p)| u == &account && p == &password) {
+            let mut resp = json_response(403, json!({"msg": "Incorrect Login request.", "need2FA": false, "ret": 2}));
+            apply_webauth_security_headers(&mut resp);
+            return Some(resp);
+        }
+        let sid = crate::util::random_key(64);
+        let (fe_path, matched_path) = webauth_session_frontend(req, req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or(""), &path);
+        let peer_ip = req.extensions().get::<std::net::SocketAddr>().map(|a| a.ip().to_string()).unwrap_or_else(|| "127.0.0.1".to_string());
+        ctx.webauth_sessions.insert(sid.clone(), WebAuthSession {
+            rule_key: sub.rule_key.clone(),
+            sub_key: sub.key.clone(),
+            user: account,
+            expires: now + webauth_ttl_secs(ctx),
+            created_at: now,
+            last_refresh_at: now,
+            auth_type: "basic".to_string(),
+            auth_source: "local".to_string(),
+            frontend_path: fe_path,
+            matched_frontend_path: matched_path,
+            last_refresh_ip: peer_ip,
+        });
+        let redirect = extract_return_url(req);
+        let cookie = format!("lucky_webauth={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}", webauth_ttl_secs(ctx));
+        let mut resp = Response::builder().status(StatusCode::FOUND).header(header::LOCATION, redirect).body(Body::empty()).unwrap();
+        resp.headers_mut().append(header::SET_COOKIE, HeaderValue::from_str(&cookie).unwrap());
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
+    }
+
+    let token_str = token.clone().unwrap_or_else(|| "login".to_string());
+    let cookie_val = browser_cookie(&token_str).unwrap_or_default();
+    let binding = if cookie_val.is_empty() { format!("webauth:{}:{}", sub.key, token_str) } else { format!("webauth:{}:{}:{}", sub.key, token_str, cookie_val) };
+
+    // Serve minimal login page assets with sensible content types.
+    if let Some(asset) = subpath.split("login/assets/").nth(1) {
+        let (ct, body) = if asset.ends_with(".css") {
+            ("text/css; charset=utf-8", "html{visibility:visible!important}body{margin:0}")
+        } else if asset.ends_with(".js") {
+            ("text/javascript; charset=utf-8", "/* Lucky WebAuth login asset */")
+        } else if asset.ends_with(".svg") {
+            ("image/svg+xml", "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>")
+        } else {
+            ("application/octet-stream", "")
+        };
+        let mut resp = simple_response(200, ct, body);
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
+    }
+
+    // Official encrypted login challenge + login endpoints under the login page.
+    if subpath.contains("api/login/challenge") {
+        let ch = ctx.auth.issue_challenge(&binding);
+        let mut resp = Json(json!({
+            "ret": 0,
+            "challengeId": ch.get("challengeId").cloned().unwrap_or(Value::Null),
+            "nonce": ch.get("nonce").cloned().unwrap_or(Value::Null),
+            "publicKey": ch.get("publicKey").cloned().unwrap_or(Value::Null),
+            "expiresIn": ch.get("expiresIn").cloned().unwrap_or(json!(120)),
+        })).into_response();
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
+    }
+    if subpath.contains("api/login") {
+        let body = match req.body_mut().collect().await {
+            Ok(b) => b.to_bytes(),
+            Err(_) => return Some(simple_response(400, "application/json; charset=utf-8", "{\"msg\":\"Incorrect Login request.\",\"ret\":2}")),
+        };
+        let text = String::from_utf8_lossy(&body).to_string();
+        let parsed = serde_json::from_str::<Value>(&text).ok();
+        let mut account = String::new();
+        let mut password = String::new();
+        let mut encrypted = false;
+        if let Some(v) = &parsed {
+            if let (Some(cid), Some(ct)) = (v.get("challengeId").and_then(|x| x.as_str()), v.get("cipherText").and_then(|x| x.as_str())) {
+                encrypted = true;
+                match ctx.auth.login_with_challenge(cid, &binding, ct) {
+                    Ok(payload) => {
+                        account = payload.account;
+                        password = payload.password;
+                    }
+                    Err(_) => {
+                        let mut resp = json_response(200, json!({"msg": "Incorrect Login request.", "need2FA": false, "ret": 2}));
+                        apply_webauth_security_headers(&mut resp);
+                        return Some(resp);
+                    }
+                }
+            } else {
+                account = v.get("username").or_else(|| v.get("account")).and_then(|x| x.as_str()).unwrap_or("").to_string();
+                password = v.get("password").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            }
+        } else {
+            for pair in text.split('&') {
+                if let Some((k, v)) = pair.split_once('=') {
+                    let val = percent_encoding::percent_decode_str(v).decode_utf8_lossy().to_string();
+                    if k == "username" || k == "account" { account = val; }
+                    else if k == "password" { password = val; }
+                }
+            }
+        }
+        let users = auth_lines(sub, ctx);
+        let valid = users.iter().any(|(u, p)| u == &account && p == &password);
+        if !valid {
+            if parsed.is_some() || subpath.contains("api/login") {
+                let mut resp = if parsed.is_some() {
+                    json_response(200, json!({"msg": "Incorrect Login request.", "need2FA": false, "ret": 2}))
+                } else {
+                    json_response(403, json!({"msg": "Incorrect Login request.", "ret": 2}))
+                };
+                apply_webauth_security_headers(&mut resp);
                 return Some(resp);
             }
-            return Some(simple_response(401, "text/html; charset=utf-8", "<h3>Invalid credentials</h3>"));
+            let mut resp = simple_response(401, "text/html; charset=utf-8", "<h3>Invalid credentials</h3>");
+            apply_webauth_security_headers(&mut resp);
+            return Some(resp);
         }
-        let html = format!(
-            "<!doctype html><html><head><meta charset=utf-8><title>Lucky WebAuth</title></head><body><h3>Sign in</h3><form method=post action=\"{prefix}\"><input name=username placeholder=Username><input name=password type=password placeholder=Password><button type=submit>Login</button></form></body></html>"
-        );
-        return Some(simple_response(200, "text/html; charset=utf-8", html));
+        let sid = crate::util::random_key(64);
+        let expires = now + webauth_ttl_secs(ctx);
+        let (fe_path, matched_path) = webauth_session_frontend(req, req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or(""), &path);
+        let peer_ip = req.extensions().get::<std::net::SocketAddr>().map(|a| a.ip().to_string()).unwrap_or_else(|| "127.0.0.1".to_string());
+        ctx.webauth_sessions.insert(sid.clone(), WebAuthSession {
+            rule_key: sub.rule_key.clone(),
+            sub_key: sub.key.clone(),
+            user: account.clone(),
+            expires,
+            created_at: now,
+            last_refresh_at: now,
+            auth_type: "basic".to_string(),
+            auth_source: "local".to_string(),
+            frontend_path: fe_path,
+            matched_frontend_path: matched_path,
+            last_refresh_ip: peer_ip,
+        });
+        let redirect = extract_return_url(req);
+        let mut set_cookie = format!("lucky_webauth={sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}", webauth_ttl_secs(ctx));
+        let mut set_cookie_browser: Option<String> = None;
+        if let Some(tok) = token.as_ref() {
+            // Rotate browser session cookie and bind it to the new authenticated session.
+            let new_val = crate::util::random_key(64);
+            ctx.webauth_pending.insert(format!("{tok}::{new_val}"), crate::proxy::WebAuthPending {
+                sub_key: sub.key.clone(),
+                rule_key: sub.rule_key.clone(),
+                session_id: Some(sid.clone()),
+                created_at: now,
+            });
+            set_cookie_browser = Some(format!("{}={}; Path=/; HttpOnly; SameSite=Lax", webauth_cookie_name(tok), new_val));
+        }
+        let mut resp = if encrypted || parsed.is_some() {
+            json_response(200, json!({"browserRemembered": false, "redirect": redirect, "ret": 0}))
+        } else {
+            Response::builder().status(StatusCode::FOUND).header(header::LOCATION, redirect).body(Body::empty()).unwrap()
+        };
+        if let Some(c) = set_cookie_browser {
+            resp.headers_mut().append(header::SET_COOKIE, HeaderValue::from_str(&c).unwrap());
+        }
+        resp.headers_mut().append(header::SET_COOKIE, HeaderValue::from_str(&set_cookie).unwrap());
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
     }
-    Some(simple_response(401, "text/html; charset=utf-8", format!("<!doctype html><html><body><h3>Authentication required</h3><a href=\"{prefix}\">Sign in</a></body></html>")))
+
+    // Login page (legacy /prefix/login and dedicated /prefix/<token>/login/).
+    if first == "login" || subpath.starts_with("login") || (token.is_none() && subpath.is_empty()) {
+        let action = if token.is_some() { "webauth_0xa2c2a_/api/login" } else { "webauth_0xa2c2a_/api/login" };
+        let html = format!(r#"<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+    <meta name="description" content="Lucky - 安全身份验证" />
+    <title>安全登录 - Lucky - Lucky WebAuth</title>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <style>html{{visibility:hidden}}html.styles-loaded{{visibility:visible}}body{{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f5f7fb;color:#111827;display:flex;align-items:center;justify-content:center;min-height:100vh}}.card{{background:#fff;border-radius:16px;padding:32px;box-shadow:0 10px 30px rgba(0,0,0,.1);width:min(420px,92vw)}}input{{display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box;border:1px solid #d1d5db;border-radius:8px}}button{{width:100%;padding:12px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:16px}}</style>
+    <script>document.documentElement.classList.add('styles-loaded');</script>
+  </head>
+  <body>
+    <main class="card">
+      <div class="brand">Lucky</div>
+      <h1>Lucky WebAuth</h1>
+      <form id="loginForm" name="login" class="login-form" action="{action}" method="POST" autocomplete="on" novalidate>
+        <input id="accountInput" name="username" type="text" placeholder="用户名 / Username" autocomplete="username" aria-required="true" />
+        <input id="passwordInput" name="password" type="password" placeholder="密码 / Password" autocomplete="current-password" aria-required="true" />
+        <button type="submit">登录</button>
+      </form>
+    </main>
+  </body>
+</html>"#);
+        let mut headers_cookie: Option<String> = None;
+        if let Some(tok) = token.as_ref() {
+            if browser_cookie(tok).is_none() {
+                let value = crate::util::random_key(64);
+                ctx.webauth_pending.insert(format!("{tok}::{value}"), crate::proxy::WebAuthPending {
+                    sub_key: sub.key.clone(),
+                    rule_key: sub.rule_key.clone(),
+                    session_id: None,
+                    created_at: now,
+                });
+                headers_cookie = Some(format!("{}={}; Path=/; HttpOnly; SameSite=Lax", webauth_cookie_name(tok), value));
+            }
+        }
+        let mut resp = Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+            .body(Body::from(html))
+            .unwrap();
+        if let Some(c) = headers_cookie {
+            resp.headers_mut().insert(header::SET_COOKIE, HeaderValue::from_str(&c).unwrap());
+        }
+        apply_webauth_security_headers(&mut resp);
+        return Some(resp);
+    }
+
+    // Unknown path below prefix.
+    let mut resp = lucky_warning(404, "Not Found");
+    apply_webauth_security_headers(&mut resp);
+    Some(resp)
 }
