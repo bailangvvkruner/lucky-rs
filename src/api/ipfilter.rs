@@ -12,7 +12,11 @@ pub async fn dispatch(State(state): State<Arc<AppState>>, req: Request) -> Respo
     let headers = req.headers().clone();
     let path = uri.path().to_string();
     let p = path.strip_prefix("/lucky").unwrap_or(&path);
-    let rel = p.strip_prefix("/api/ipfliter").unwrap_or("").to_string();
+    let rel = p
+        .strip_prefix("/api/ipfliter")
+        .or_else(|| p.strip_prefix("/ipfliter"))
+        .unwrap_or("")
+        .to_string();
     let query = uri.query().unwrap_or("").to_string();
     let body = axum::body::to_bytes(req.into_body(), 8 << 20)
         .await

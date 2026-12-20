@@ -491,7 +491,10 @@ pub fn write_leveldb_dir(dir: &Path, kv: &KvMap, prev_max_seq: u64) -> Result<u6
     if kv.is_empty() {
         start_seq = prev_max_seq;
     }
-    let (payload, last_seq) = ldb_build_batch(kv, start_seq);
+    let (payload, mut last_seq) = ldb_build_batch(kv, start_seq);
+    if kv.is_empty() {
+        last_seq = prev_max_seq;
+    }
     let log_num: u64 = 2;
     let manifest_num: u64 = 1;
     write_0600(&dir.join("000002.log"), &ldb_encode_log(&payload)).map_err(|e| e.to_string())?;

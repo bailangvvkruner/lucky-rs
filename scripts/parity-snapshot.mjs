@@ -207,6 +207,12 @@ const TIME = '<time>';
 function normalize(value, key = '') {
   if (value === null || value === undefined) return value;
   if (key === 'log' && typeof value === 'string') return REDACT;
+  if (key === 'LogContent' && typeof value === 'string') {
+    return value
+      .replace(/^\[PortTrap\] \d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}\.\d+ /, '[PortTrap] <time> ')
+      .replace(/\/(?:tmp|workspace)\/[^\s]+/g, '<path>');
+  }
+  if ((key === 'SafeURL' || key === 'BasicAccount') && typeof value === 'string') return value ? REDACT : value;
   if (key === 'logs' && Array.isArray(value) && value[0] && typeof value[0] === 'object' && 'log' in value[0]) return value.length ? [normalize(value[0], 'log')] : [];
   if (key === 'active' || key === 'publicActive') return typeof value === 'number' ? 0 : value;
   if (key === 'summary' && value && typeof value === 'object' && ('topCPU' in value || 'externalCount' in value)) return { _kind: 'host-summary' };

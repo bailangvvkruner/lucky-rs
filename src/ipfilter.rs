@@ -22,7 +22,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 // ---------------------------------------------------------------------------
@@ -240,7 +240,7 @@ impl PortTrapConfig {
     }
 
     fn is_zero(&self) -> bool {
-        self.enable
+        !(self.enable
             || !self.tcp_ports.as_ref().map_or(true, |v| v.is_empty())
             || !self.udp_ports.as_ref().map_or(true, |v| v.is_empty())
             || !self.target_rule_key.is_empty()
@@ -264,7 +264,7 @@ impl PortTrapConfig {
             || !self.webhook_proxy_password.is_empty()
             || self.webhook_timeout != 0
             || self.script_trigger_interval != 0
-            || self.webhook_trigger_interval != 0
+            || self.webhook_trigger_interval != 0)
     }
 }
 
@@ -620,7 +620,7 @@ pub fn parse_ip_entry(s: &str) -> Result<ParsedEntry, String> {
         let (network, bits) = parse_prefix(t)?;
         return Ok(ParsedEntry::Cidr { network, bits });
     }
-    if t.contains('-') && !t.contains(':') {
+    if t.contains('-') {
         if let Some((a, b)) = t.split_once('-') {
             let start = parse_ip_addr(a.trim())?;
             let end = parse_ip_addr(b.trim())?;
@@ -742,6 +742,7 @@ pub struct Inner {
     pub port_logs: Vec<PortLog>,
     pub blocked_ips: BTreeMap<String, PortBlocked>,
     pub port_stats: PortStats,
+    pub manager: Option<Weak<IpFilterManager>>,
 }
 
 pub struct ListenerHandle {
@@ -756,6 +757,7 @@ pub struct IpFilterManager {
     pub port_dir: PathBuf,
     pub lkcf_path: PathBuf,
     pub inner: Arc<Mutex<Inner>>,
+    pub last_lkcf_hash: Mutex<String>,
     pub listeners: Mutex<Vec<ListenerHandle>>,
     pub lifecycle: Mutex<()>,
     pub runtime: Mutex<Option<tokio::runtime::Handle>>,
@@ -790,7 +792,9 @@ impl IpFilterManager {
                 port_logs: Vec::new(),
                 blocked_ips: BTreeMap::new(),
                 port_stats: PortStats::default(),
+                manager: None,
             })),
+            last_lkcf_hash: Mutex::new(String::new()),
             listeners: Mutex::new(Vec::new()),
             lifecycle: Mutex::new(()),
             runtime: Mutex::new(None),
@@ -802,6 +806,7 @@ impl IpFilterManager {
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             *mgr.runtime.lock() = Some(handle);
         }
+        mgr.inner.lock().manager = Some(Arc::downgrade(&mgr));
         mgr.load();
         mgr
     }
@@ -841,6 +846,27 @@ impl IpFilterManager {
                 _ => {
                     fresh = true;
                 }
+            }
+        } else if self.lkcf_path.exists() {
+            // LKCF v2 backup/fallback when the LevelDB directory is absent.
+            if let Ok(raw) = std::fs::read(&self.lkcf_path) {
+                if let Ok(plain) = decode_lkcf(&raw) {
+                    if let Ok(mut p) = serde_json::from_slice::<PolicyFile>(&plain) {
+                        if !p.configuration.rule_list.is_empty() {
+                            normalize_loaded_policy(&mut p);
+                            p.members.clear();
+                            inner.policy = p;
+                        } else {
+                            fresh = true;
+                        }
+                    } else {
+                        fresh = true;
+                    }
+                } else {
+                    fresh = true;
+                }
+            } else {
+                fresh = true;
             }
         } else {
             fresh = true;
@@ -1070,17 +1096,72 @@ impl IpFilterManager {
                 if let Ok(new_seq) = write_leveldb_dir(&self.db_dir, &kv, inner.max_seq) {
                     inner.max_seq = new_seq;
                 }
-                // Compatibility snapshot (LKCF v2) alongside the LevelDB policy.
-                if let Ok(sealed) = encode_lkcf(&plain) {
+            }
+        }
+        // Compatibility snapshot (LKCF v2) alongside the LevelDB policy. This
+        // snapshot keeps the live subrule texts inline so it is a complete
+        // hot-reload/backup source (members map empty).
+        {
+            let mut lkcf_pol = inner.policy.clone();
+            lkcf_pol.window_version = 2;
+            lkcf_pol.configuration.port_trap_configure = if inner.stored_port_cfg.is_zero() {
+                None
+            } else {
+                Some(inner.stored_port_cfg.clone())
+            };
+            lkcf_pol.members = BTreeMap::new();
+            if let Ok(plain_full) = serde_json::to_vec(&lkcf_pol) {
+                if let Ok(sealed) = encode_lkcf(&plain_full) {
                     let _ = std::fs::create_dir_all(&self.data_dir);
-                    let tmp = self.lkcf_path.with_extension("tmp");
+                    let tmp = self.lkcf_path.with_extension(format!("tmp.{}", std::process::id()));
                     if std::fs::write(&tmp, &sealed).is_ok() {
                         let _ = std::fs::rename(&tmp, &self.lkcf_path);
+                        *self.last_lkcf_hash.lock() = sha256_hex(&sealed);
                     }
                 }
             }
         }
         self.save_port_trap_locked(inner);
+    }
+
+    /// Reload policy from an externally modified lucky_ipfilter.lkcf.
+    /// Returns true when the file differed from our last write and was applied.
+    pub fn reload_from_lkcf(&self) -> bool {
+        let Ok(raw) = std::fs::read(&self.lkcf_path) else { return false };
+        let hash = sha256_hex(&raw);
+        if *self.last_lkcf_hash.lock() == hash {
+            return false;
+        }
+        let Ok(plain) = decode_lkcf(&raw) else { return false };
+        let Ok(mut p) = serde_json::from_slice::<PolicyFile>(&plain) else { return false };
+        if p.configuration.rule_list.is_empty() {
+            return false;
+        }
+        normalize_loaded_policy(&mut p);
+        p.members.clear();
+        let stored = p.configuration.port_trap_configure.clone().unwrap_or_default();
+        let effective = if stored.is_zero() {
+            PortTrapConfig::default_config()
+        } else {
+            stored.clone()
+        };
+        let old_effective_json;
+        let port_changed;
+        {
+            let mut inner = self.inner.lock();
+            old_effective_json = serde_json::to_string(&inner.port_config).unwrap_or_default();
+            let new_json = serde_json::to_string(&effective).unwrap_or_default();
+            port_changed = old_effective_json != new_json;
+            inner.policy = p;
+            inner.stored_port_cfg = stored;
+        }
+        if port_changed {
+            self.apply_port_trap_config(&effective);
+        } else {
+            let mut inner = self.inner.lock();
+            self.save_locked(&mut inner);
+        }
+        true
     }
 
     pub fn save_port_trap_locked(&self, inner: &mut Inner) {
@@ -1138,7 +1219,7 @@ impl IpFilterManager {
             return false;
         };
         for sub in subs {
-            if !sub_rule_valid(sub) {
+            if !sub.enable || !sub_rule_valid(sub) {
                 continue;
             }
             if rule_sub_matches_locked(inner, sub, ip).0 {
@@ -1153,8 +1234,19 @@ impl IpFilterManager {
     pub fn check_request(&self, rule_name: &str, ip_str: &str) -> Option<String> {
         let ip = parse_ip_str_simple(ip_str)?;
         let inner = self.inner.lock();
+        let now = Utc::now();
+        let ban_matches = |rule_key: &str, accept: bool| -> bool {
+            inner.bans.iter().any(|b| {
+                b.rule_key == rule_key
+                    && b.accept == accept
+                    && ban_active(b, now)
+                    && ban_matches_ip(b, ip)
+            })
+        };
         // globalblacklist is always enforced, matching the existing runtime.
-        if self.rule_matches_ip_locked(&inner, "globalblacklist", ip) {
+        if self.rule_matches_ip_locked(&inner, "globalblacklist", ip)
+            || ban_matches("globalblacklist", false)
+        {
             return Some("globalblacklist".into());
         }
         if rule_name.is_empty() || rule_name == "disable" {
@@ -1166,13 +1258,16 @@ impl IpFilterManager {
             .rule_list
             .iter()
             .find(|r| r.key == rule_name || r.name == rule_name)?;
-        let matched = self.rule_matches_ip_locked(&inner, &rule.key, ip);
+        let sub_matched = self.rule_matches_ip_locked(&inner, &rule.key, ip);
         if rule.action == 1 {
-            if matched {
+            if sub_matched || ban_matches(&rule.key, false) {
                 return Some(format!("ip filter rule {}", rule_name));
             }
-        } else if rule.action == 0 && !matched {
-            return Some(format!("not in whitelist {}", rule_name));
+        } else if rule.action == 0 {
+            let allowed = sub_matched || ban_matches(&rule.key, true);
+            if !allowed {
+                return Some(format!("not in whitelist {}", rule_name));
+            }
         }
         None
     }
@@ -1193,6 +1288,91 @@ impl IpFilterManager {
             })
             .collect()
     }
+}
+
+impl IpFilterManager {
+    fn apply_port_trap_config(&self, cfg: &PortTrapConfig) {
+        let _guard = self.lifecycle.lock();
+        let inner_arc = self.inner.clone();
+        let (was_enabled, old_port_count) = {
+            let inner = self.inner.lock();
+            (inner.port_config.enable, inner.port_config.tcp_ports.as_ref().map_or(0, |v| v.len()))
+        };
+        // Stop existing listeners first (outside inner lock so threads can exit).
+        self.stop_listeners();
+        let effective = if cfg.is_zero() {
+            PortTrapConfig::default_config()
+        } else {
+            cfg.clone()
+        };
+        let mut bound = Vec::new();
+        {
+            let mut inner = self.inner.lock();
+            if was_enabled {
+                append_port_log_locked(&mut inner, "Stopping...", "info");
+                append_port_log_locked(&mut inner, "Stop signal sent", "info");
+                append_port_log_locked(&mut inner, &format!("TCP listeners closed: {old_port_count}"), "info");
+                append_port_log_locked(&mut inner, "UDP listeners closed: 0", "info");
+                append_port_log_locked(&mut inner, "Stopped", "info");
+            } else {
+                append_port_log_locked(&mut inner, "Not stopping, already stopped", "info");
+            }
+            inner.stored_port_cfg = effective.clone();
+            inner.port_config = effective.clone();
+            inner.port_cfg_dirty = false;
+            inner.tcp_listener_count = 0;
+            if effective.enable {
+                append_port_log_locked(
+                    &mut inner,
+                    &format!(
+                        "Starting with {} TCP ports (UDP support disabled)",
+                        effective.tcp_ports.as_ref().map_or(0, |v| v.len())
+                    ),
+                    "info",
+                );
+            }
+            recompute_port_stats_locked(&mut inner);
+        }
+        // Bind after stop; capture threads are started on the manager runtime.
+        let tcp_ports = effective.tcp_ports.clone().unwrap_or_default();
+        if effective.enable {
+            bound = bind_port_trap_listeners(
+                &tcp_ports,
+                &inner_arc,
+                &self.port_dir,
+                &self.runtime,
+                &self.webhook_client,
+            );
+            let mut inner = self.inner.lock();
+            inner.tcp_listener_count = bound.len();
+            for p in &tcp_ports {
+                if bound.iter().any(|h| h.port == *p) {
+                    append_port_log_locked(&mut inner, &format!("Listening on TCP port {p}"), "info");
+                }
+            }
+            recompute_port_stats_locked(&mut inner);
+            self.save_locked(&mut inner);
+        } else {
+            let mut inner = self.inner.lock();
+            recompute_port_stats_locked(&mut inner);
+            self.save_locked(&mut inner);
+        }
+        *self.listeners.lock() = bound;
+    }
+
+    fn stop_listeners(&self) {
+        let old = {
+            let mut l = self.listeners.lock();
+            std::mem::take(&mut *l)
+        };
+        for mut h in old {
+            h.stop.store(true, Ordering::Relaxed);
+            if let Some(join) = h.join.take() {
+                let _ = join.join();
+            }
+        }
+    }
+
 }
 
 fn normalize_loaded_policy(p: &mut PolicyFile) {
@@ -1547,8 +1727,9 @@ fn process_port_trap_capture(
                 revision: 1,
             };
             inner.bans.push(ban.clone());
+            let req_key = ban_request_storage_key("porttrap", "", "lucky", &id);
             inner.ban_requests.insert(
-                id.clone(),
+                req_key,
                 BanRequestRecord {
                     request: BanRequest {
                         rule_key: rule.key.clone(),
@@ -1582,19 +1763,25 @@ fn process_port_trap_capture(
             self_log_rule(inner_arc, &mut inner, &rule.key, &format!("added {} {} {} {} {}", ban.address, ban.source, ban.source_name, ban.reason_code, ban.reason), fields);
         }
     }
-    // Persist trap records; policy is saved too in case a ban was added.
-    let mut kv = inner.port_kv_unknown.clone();
-    for (k, b) in &inner.blocked_ips {
-        if let Ok(val) = serde_json::to_vec(b) {
-            kv.insert(format!("\x1eblocked_ips\x1c{k}"), val);
+    // Persist trap records and policy (auto-ban) using the manager when
+    // available so LevelDB and the LKCF snapshot stay in sync.
+    let mgr_opt = inner.manager.as_ref().and_then(|w| w.upgrade());
+    if let Some(mgr) = mgr_opt {
+        mgr.save_locked(&mut inner);
+    } else {
+        let mut kv = inner.port_kv_unknown.clone();
+        for (k, b) in &inner.blocked_ips {
+            if let Ok(val) = serde_json::to_vec(b) {
+                kv.insert(format!("\x1eblocked_ips\x1c{k}"), val);
+            }
         }
-    }
-    kv.insert(
-        "\x1estats\x1ctotal_capture_count".into(),
-        inner.port_stats.total_capture_count.to_string().into_bytes(),
-    );
-    if let Ok(new_seq) = write_leveldb_dir(port_dir, &kv, inner.port_max_seq) {
-        inner.port_max_seq = new_seq;
+        kv.insert(
+            "\x1estats\x1ctotal_capture_count".into(),
+            inner.port_stats.total_capture_count.to_string().into_bytes(),
+        );
+        if let Ok(new_seq) = write_leveldb_dir(port_dir, &kv, inner.port_max_seq) {
+            inner.port_max_seq = new_seq;
+        }
     }
     let webhook = inner.port_config.clone();
     let ban_added = target_key.clone();
@@ -1830,8 +2017,11 @@ pub fn handle_with_manager(
     if seg_ref.len() >= 2 && seg_ref[0] == "porttrap" {
         return ctx.handle_port_trap(&seg_ref[1..]);
     }
-    if seg_ref.len() == 1 && seg_ref[0] == "list" && (method == "GET" || method == "POST") {
+    if seg_ref.len() == 1 && seg_ref[0] == "list" && method == "GET" {
         return ctx.handle_list_root();
+    }
+    if seg_ref.len() == 1 && seg_ref[0] == "list" && method == "POST" {
+        return ctx.handle_add_rule();
     }
     if seg_ref.len() == 1 && seg_ref[0] == "listlite" && method == "GET" {
         return ctx.handle_list_lite();
@@ -1842,50 +2032,59 @@ pub fn handle_with_manager(
     if seg_ref.len() == 4 && seg_ref[0] == "list" && seg_ref[1] == "subrulelist" && seg_ref[2] == "order" && method == "PUT" {
         return ctx.handle_order_sub_rules(seg_ref[3]);
     }
-    if seg_ref.len() == 2 && seg_ref[0] == "list" && method == "GET" {
-        return ctx.handle_get_sub_rule(seg_ref[1], "subrulelist");
+    if seg_ref.len() == 2 && seg_ref[0] == "list" {
+        match method.as_str() {
+            "GET" => return ctx.handle_get_rule(seg_ref[1]),
+            "PUT" => return ctx.handle_put_rule(seg_ref[1]),
+            "DELETE" => return ctx.handle_delete_rule(seg_ref[1]),
+            "POST" => return ctx.handle_add_sub_rule(seg_ref[1]),
+            _ => {}
+        }
     }
-    if seg_ref.len() == 3 && seg_ref[0] == "list" && method == "GET" && seg_ref[2] == "subrulelist" {
-        return ctx.handle_get_sub_rule(seg_ref[1], "subrulelist");
+    if seg_ref.len() == 3 && seg_ref[0] == "list" {
+        match method.as_str() {
+            "GET" => return ctx.handle_get_sub_rule(seg_ref[1], seg_ref[2]),
+            "PUT" => return ctx.handle_put_sub_rule(seg_ref[1], seg_ref[2]),
+            "DELETE" => return ctx.handle_delete_sub_rule(seg_ref[1], seg_ref[2]),
+            _ => {}
+        }
     }
     if seg_ref.len() == 4 && seg_ref[0] == "list" && seg_ref[3] == "match" && method == "POST" {
         return ctx.handle_match_sub_rule(seg_ref[1], seg_ref[2]);
     }
-    if seg_ref.len() == 4 && seg_ref[0] == "list" && seg_ref[3] == "enable" && method == "GET" {
-        return ctx.handle_enable_sub_rule(seg_ref[1], seg_ref[2]);
+    if seg_ref.len() == 4 && seg_ref[0] == "list" && method == "GET" {
+        return ctx.handle_enable_sub_rule(seg_ref[1], seg_ref[2], seg_ref[3]);
     }
-    if seg_ref.len() == 3 && seg_ref[0] == "list" && method == "POST" {
-        return ctx.handle_add_sub_rule(seg_ref[1]);
-    }
-    if seg_ref.len() == 3 && seg_ref[0] == "list" && method == "PUT" {
-        return ctx.handle_put_sub_rule(seg_ref[1], seg_ref[2]);
-    }
-    if seg_ref.len() == 3 && seg_ref[0] == "list" && method == "DELETE" {
-        return ctx.handle_delete_sub_rule(seg_ref[1], seg_ref[2]);
-    }
+    // Rule aliases (/rules) for clients using the newer REST path.
     if seg_ref.len() == 1 && seg_ref[0] == "rules" && method == "GET" {
         return ctx.handle_list_rules();
     }
     if seg_ref.len() == 1 && seg_ref[0] == "rules" && method == "POST" {
         return ctx.handle_add_rule();
     }
-    if seg_ref.len() == 2 && seg_ref[0] == "rules" && method == "GET" {
-        return ctx.handle_get_rule(seg_ref[1]);
+    if seg_ref.len() == 2 && seg_ref[0] == "rules" {
+        match method.as_str() {
+            "GET" => return ctx.handle_get_rule(seg_ref[1]),
+            "PUT" => return ctx.handle_put_rule(seg_ref[1]),
+            "DELETE" => return ctx.handle_delete_rule(seg_ref[1]),
+            _ => {}
+        }
     }
-    if seg_ref.len() == 2 && seg_ref[0] == "rules" && method == "PUT" {
-        return ctx.handle_put_rule(seg_ref[1]);
+    if seg_ref.len() == 4 && seg_ref[0] == "rules" && seg_ref[3] == "members" {
+        match method.as_str() {
+            "GET" => return ctx.handle_get_members(seg_ref[1], seg_ref[2]),
+            "PUT" => return ctx.handle_put_members(seg_ref[1], seg_ref[2]),
+            _ => {}
+        }
     }
-    if seg_ref.len() == 2 && seg_ref[0] == "rules" && method == "DELETE" {
-        return ctx.handle_delete_rule(seg_ref[1]);
+    if seg_ref.len() == 3 && seg_ref[0] == "rules" && seg_ref[2] == "logs" && method == "GET" {
+        return ctx.handle_rule_logs(seg_ref[1], seg_ref[1]);
     }
-    if seg_ref.len() == 4 && seg_ref[0] == "rules" && seg_ref[2] == "members" && method == "GET" {
-        return ctx.handle_get_members(seg_ref[1], seg_ref[3]);
+    if seg_ref.len() == 3 && seg_ref[0] == "rules" && seg_ref[2] == "lastlogs" && method == "GET" {
+        return ctx.handle_rule_logs(seg_ref[1], seg_ref[1]);
     }
-    if seg_ref.len() == 4 && seg_ref[0] == "rules" && seg_ref[2] == "members" && method == "PUT" {
-        return ctx.handle_put_members(seg_ref[1], seg_ref[3]);
-    }
-    if seg_ref.len() == 4 && seg_ref[0] == "rules" && seg_ref[2] == "logs" && method == "GET" {
-        return ctx.handle_rule_logs(seg_ref[1], seg_ref[3]);
+    if seg_ref.len() == 2 && seg_ref[0] == "rule-log" && method == "GET" {
+        return ctx.handle_rule_logs(seg_ref[1], seg_ref[1]);
     }
     if seg_ref.len() == 1 && seg_ref[0] == "bans" && method == "POST" {
         return ctx.handle_add_ban();
@@ -1904,9 +2103,6 @@ pub fn handle_with_manager(
     }
     if seg_ref.len() == 1 && seg_ref[0] == "ban-settings" && method == "PUT" {
         return ctx.handle_put_ban_settings();
-    }
-    if seg_ref.len() == 2 && seg_ref[0] == "collections" && method == "GET" {
-        return ctx.handle_collection_get(seg_ref[1]);
     }
     if seg_ref.len() == 2 && seg_ref[0] == "collections" && method == "PUT" {
         return ctx.handle_collection_put(seg_ref[1]);
@@ -1938,17 +2134,20 @@ pub fn handle_with_manager(
     if seg_ref.len() == 1 && seg_ref[0] == "diagnose" && method == "GET" {
         return ctx.handle_diagnose();
     }
-    if seg_ref.len() == 1 && seg_ref[0] == "member-records" && method == "GET" {
-        return ctx.handle_member_records_or_summary("");
-    }
     if seg_ref.len() == 2 && seg_ref[0] == "member-records" && method == "GET" {
         return ctx.handle_member_records_or_summary(seg_ref[1]);
     }
     if seg_ref.len() == 3 && seg_ref[0] == "member-records" && seg_ref[2] == "summary" && method == "GET" {
         return ctx.handle_member_records_or_summary(seg_ref[1]);
     }
+    if seg_ref.len() == 3 && seg_ref[0] == "member-records" && seg_ref[2] == "remove" && method == "POST" {
+        return ctx.handle_remove_bulk(Some(seg_ref[1]));
+    }
     if seg_ref.len() == 3 && seg_ref[0] == "members" && seg_ref[1] == "remove" && seg_ref[2] == "bulk" && method == "POST" {
-        return ctx.handle_remove_bulk();
+        return ctx.handle_remove_bulk(None);
+    }
+    if seg_ref.len() == 2 && seg_ref[0] == "members" && seg_ref[1] == "remove-exact" && method == "POST" {
+        return ctx.handle_remove_exact();
     }
     if seg_ref.len() == 3 && seg_ref[0] == "members" && seg_ref[1] == "remove" && seg_ref[2] == "exact" && method == "POST" {
         return ctx.handle_remove_exact();
@@ -1992,6 +2191,9 @@ impl<'a> ApiCtx<'a> {
         IpfOut::Json(json!({"msg": msg, "ret": ret}))
     }
     fn bind_error(&self, detail: &str) -> IpfOut {
+        IpfOut::RawJsonStatus(400, json!({"msg": format!("BindJSONError {detail}"), "ret": 2}))
+    }
+    fn bind_error_ret1(&self, detail: &str) -> IpfOut {
         IpfOut::RawJsonStatus(400, json!({"msg": format!("BindJSONError {detail}"), "ret": 1}))
     }
     fn body_str(&self) -> String {
@@ -2413,9 +2615,19 @@ impl<'a> ApiCtx<'a> {
             }
             if !p.exclusions.is_empty() {
                 for f in p.exclusions.split_whitespace() {
-                    let pref = parse_prefix(f).map_err(|_| format!("invalid subnet exclusion \"{f}\""))?;
-                    let is4 = matches!(pref.0, IpAddr::V4(_));
-                    if is4 == is_v6 {
+                    let Some((addr_s, bits_s)) = f.split_once('/') else {
+                        return Err(format!("invalid subnet exclusion \"{f}\""));
+                    };
+                    let Ok(addr) = IpAddr::from_str(addr_s.trim()) else {
+                        return Err(format!("invalid subnet exclusion \"{f}\""));
+                    };
+                    let is4in6 = matches!(addr, IpAddr::V6(v) if v.to_ipv4_mapped().is_some());
+                    let is4 = matches!(addr, IpAddr::V4(_));
+                    let Ok(bits) = bits_s.parse::<u8>() else {
+                        return Err(format!("invalid subnet exclusion \"{f}\""));
+                    };
+                    let max_bits = if is4 { 32 } else { 128 };
+                    if bits > max_bits || is4 == is_v6 || is4in6 {
                         return Err(format!("invalid subnet exclusion \"{f}\""));
                     }
                 }
@@ -2426,11 +2638,9 @@ impl<'a> ApiCtx<'a> {
             }
             let (min, max) = if is_v6 { (24, 64) } else { (16, 28) };
             let prefix_err = format!("invalid subnet policy mode or prefix (/{min} to /{max})");
-            if p.mode != "observe" && p.mode != "block" {
+            if final_action != 1 || (p.mode != "observe" && p.mode != "block") {
                 return Err(prefix_err);
             }
-            // Reference Go's validateSubnetPolicy: mode block requires action=1,
-            // handled by caller via action check below.
             if p.prefix_bits < min || p.prefix_bits > max {
                 return Err(prefix_err);
             }
@@ -2455,16 +2665,6 @@ impl<'a> ApiCtx<'a> {
             if let Err(msg) = validate_policy(&subnet_req.ipv6, true) {
                 return self.ret_msg_json(&msg, 7);
             }
-            // mode "block" requires rule action=1 (restored-go check).
-            if (subnet_req.ipv4.mode == "block" || subnet_req.ipv6.mode == "block") && final_action != 1 {
-                let (min, max) = (16, 28);
-                let msg = if subnet_req.ipv6.mode == "block" && subnet_req.ipv4.mode != "block" {
-                    "invalid subnet policy mode or prefix (/24 to /64)".to_string()
-                } else {
-                    format!("invalid subnet policy mode or prefix (/{min} to /{max})")
-                };
-                return self.ret_msg_json(&msg, 7);
-            }
         }
         if metadata_only {
             if edit_rev != current_rev {
@@ -2479,9 +2679,10 @@ impl<'a> ApiCtx<'a> {
                 rule.subnet_policies = subnet_req;
             }
             let mut fields = Map::new();
+            fields.insert("accept".into(), Value::Bool(false));
             fields.insert("action".into(), Value::String("rule_updated".into()));
-            fields.insert("key".into(), Value::String(key.to_string()));
-            fields.insert("metadataOnly".into(), Value::Bool(true));
+            fields.insert("ruleKey".into(), Value::String(key.to_string()));
+            fields.insert("subRuleKey".into(), Value::String(String::new()));
             self.m.append_rule_log_locked(&mut inner, key, "rule_updated", fields);
             self.m.save_locked(&mut inner);
             return self.ok_ret();
@@ -2559,8 +2760,10 @@ impl<'a> ApiCtx<'a> {
         }
         rule.sub_rule_list = new_subs;
         let mut fields = Map::new();
+        fields.insert("accept".into(), Value::Bool(false));
         fields.insert("action".into(), Value::String("rule_updated".into()));
-        fields.insert("key".into(), Value::String(key.to_string()));
+        fields.insert("ruleKey".into(), Value::String(key.to_string()));
+        fields.insert("subRuleKey".into(), Value::String(String::new()));
         self.m.append_rule_log_locked(&mut inner, key, "rule_updated", fields);
         self.m.save_locked(&mut inner);
         self.ok_ret()
@@ -2598,34 +2801,40 @@ impl<'a> ApiCtx<'a> {
                 let mut vals = Vec::new();
                 for s in subs {
                     let mut obj = Map::new();
-                    obj.insert("Key".into(), json!(s.key));
-                    obj.insert("Remark".into(), json!(s.remark));
-                    obj.insert("Type".into(), json!(s.sub_type));
-                    obj.insert("Enable".into(), json!(s.enable));
-                    obj.insert("LongTermValid".into(), json!(s.long_term_valid));
-                    obj.insert("ValidTimestamp".into(), json!(s.valid_timestamp));
                     if !s.long_term_valid && s.valid_timestamp > 0 {
                         obj.insert("EffectiveDeadline".into(), json!(s.valid_timestamp));
                     }
+                    obj.insert("Key".into(), json!(s.key));
+                    obj.insert("Enable".into(), json!(s.enable));
+                    obj.insert("Remark".into(), json!(s.remark));
+                    obj.insert("Type".into(), json!(s.sub_type));
+                    obj.insert("LongTermValid".into(), json!(s.long_term_valid));
+                    obj.insert("ValidTimestamp".into(), json!(s.valid_timestamp));
                     if !s.member_source.is_empty() {
                         obj.insert("MemberSource".into(), json!(s.member_source));
                     }
                     if !s.collection_key.is_empty() {
                         obj.insert("CollectionKey".into(), json!(s.collection_key));
                     }
+                    obj.insert("IPTextSets".into(), json!(s.ip_text_sets));
+                    obj.insert("InvalidIPTextEntryCount".into(), json!(s.invalid_ip_text_entry_count));
+                    obj.insert("InvalidIPTextEntriesPreview".into(), json!(s.invalid_ip_text_entries_preview));
+                    obj.insert("IPDBKeyWords".into(), json!(s.ipdb_keywords));
                     let count = if s.sub_type == "txt" {
                         s.ip_text_sets.split_whitespace().count() as i64
                     } else {
                         0
                     };
                     obj.insert("IPTextSetsCount".into(), json!(count));
+                    obj.insert("AutoDeleteOnExpiry".into(), json!(s.auto_delete_on_expiry));
+                    obj.insert("IPInfoKeywordFilter".into(), serde_json::to_value(&s.ip_info_keyword_filter).unwrap_or(Value::Null));
                     vals.push(Value::Object(obj));
                 }
                 Value::Array(vals)
             }
             _ => Value::Null,
         };
-        IpfOut::Json(json!({"items": items, "ret": 0}))
+        IpfOut::Json(json!({"ret": 0, "subRuleList": items}))
     }
 
     fn handle_order_sub_rules(&self, key: &str) -> IpfOut {
@@ -2663,20 +2872,30 @@ impl<'a> ApiCtx<'a> {
             .as_ref()
             .map_or(0, |v| v.len());
         if keys.len() != current_count {
-            return self.ret_msg_json("SubRuleOrderCountMismatch", 3);
+            return self.ret_msg_json(
+                &format!(
+                    "OrderListCountMismatch: submitted {} keys but actual subRule count is {}",
+                    keys.len(),
+                    current_count
+                ),
+                3,
+            );
         }
-        let mut map: HashMap<String, SubRule> = HashMap::new();
-        if let Some(subs) = inner.policy.configuration.rule_list[rule_idx].sub_rule_list.take() {
-            for s in subs {
-                map.insert(s.key.clone(), s);
-            }
-        }
+        let existing: HashMap<String, SubRule> = inner.policy.configuration.rule_list[rule_idx]
+            .sub_rule_list
+            .as_ref()
+            .map(|v| v.iter().cloned().map(|s| (s.key.clone(), s)).collect())
+            .unwrap_or_default();
         let mut ordered = Vec::with_capacity(keys.len());
+        let mut seen: HashSet<String> = HashSet::new();
         for k in &keys {
-            let Some(s) = map.remove(k) else {
+            let Some(s) = existing.get(k) else {
                 return self.ret_msg_json(&format!("SubRuleNotFoundForKey {k}"), 3);
             };
-            ordered.push(s);
+            if !seen.insert(k.clone()) {
+                return self.ret_msg_json(&format!("SubRuleNotFoundForKey {k}"), 3);
+            }
+            ordered.push(s.clone());
         }
         let rule = &mut inner.policy.configuration.rule_list[rule_idx];
         rule.sub_rule_list = if ordered.is_empty() { None } else { Some(ordered) };
@@ -2724,7 +2943,7 @@ impl<'a> ApiCtx<'a> {
         fields.insert("subRuleKey".into(), Value::String(sub_key.clone()));
         self.m.append_rule_log_locked(&mut inner, key, &format!("sub_added {sub_key}"), fields);
         self.m.save_locked(&mut inner);
-        IpfOut::Json(json!({"Key": sub_key, "ret": 0}))
+        self.ok_ret()
     }
 
     fn handle_get_sub_rule(&self, key: &str, sub_key: &str) -> IpfOut {
@@ -2804,6 +3023,7 @@ impl<'a> ApiCtx<'a> {
         next.key = sub_key.to_string();
         inner.policy.configuration.rule_list[rule_idx].sub_rule_list.as_mut().unwrap()[sub_idx] = next;
         let mut fields = Map::new();
+        fields.insert("accept".into(), Value::Bool(false));
         fields.insert("action".into(), Value::String("sub_updated".into()));
         fields.insert("ruleKey".into(), Value::String(key.to_string()));
         fields.insert("subRuleKey".into(), Value::String(sub_key.to_string()));
@@ -2835,6 +3055,7 @@ impl<'a> ApiCtx<'a> {
             }
         }
         let mut fields = Map::new();
+        fields.insert("accept".into(), Value::Bool(false));
         fields.insert("action".into(), Value::String("sub_removed".into()));
         fields.insert("ruleKey".into(), Value::String(key.to_string()));
         fields.insert("subRuleKey".into(), Value::String(sub_key.to_string()));
@@ -2893,8 +3114,8 @@ impl<'a> ApiCtx<'a> {
         }))
     }
 
-    fn handle_enable_sub_rule(&self, key: &str, sub_key: &str) -> IpfOut {
-        let enable = self.q.get("enable") == Some("true");
+    fn handle_enable_sub_rule(&self, key: &str, sub_key: &str, value: &str) -> IpfOut {
+        let enable = value == "true";
         let mut inner = self.m.inner.lock();
         let Some(rule_idx) = inner.policy.configuration.rule_list.iter().position(|r| r.key == key) else {
             return self.ret_msg_json(&format!("RuleNotFoundForKey {key}"), 3);
@@ -2907,13 +3128,17 @@ impl<'a> ApiCtx<'a> {
             return self.ret_msg_json(&format!("SubRuleNotFoundForKey [{sub_key}]"), 3);
         };
         inner.policy.configuration.rule_list[rule_idx].sub_rule_list.as_mut().unwrap()[sub_pos].enable = enable;
-        let action = if enable { "sub_enabled" } else { "sub_disabled" };
+        let (action, msg) = if enable {
+            ("sub_enabled", format!("sub_enabled {sub_key}"))
+        } else {
+            ("sub_disabled", format!("sub_disabled {sub_key}"))
+        };
         let mut fields = Map::new();
+        fields.insert("accept".into(), Value::Bool(false));
         fields.insert("action".into(), Value::String(action.into()));
-        fields.insert("enable".into(), Value::Bool(enable));
         fields.insert("ruleKey".into(), Value::String(key.to_string()));
         fields.insert("subRuleKey".into(), Value::String(sub_key.to_string()));
-        self.m.append_rule_log_locked(&mut inner, key, action, fields);
+        self.m.append_rule_log_locked(&mut inner, key, &msg, fields);
         self.m.save_locked(&mut inner);
         self.ok_ret()
     }
@@ -2942,7 +3167,7 @@ impl<'a> ApiCtx<'a> {
                 if seq >= cursor {
                     continue;
                 }
-                if !keywords.is_empty() && !keywords.iter().any(|k| !k.is_empty() && entry.msg.contains(k)) {
+                if !keywords.is_empty() && !keywords.iter().any(|k| entry.msg.contains(k)) {
                     continue;
                 }
                 items.push(serde_json::to_value(entry).unwrap_or(Value::Null));
@@ -3054,16 +3279,11 @@ impl<'a> ApiCtx<'a> {
             }
         }
         let old_sub = inner.policy.configuration.rule_list[rule_idx].sub_rule_list.as_ref().unwrap()[sub_pos].clone();
-        let old_norm: BTreeSet<String> = old_sub
-            .ip_text_sets
-            .split_whitespace()
-            .filter(|f| parse_ip_entry(f).is_ok())
-            .map(|f| parse_entry_norm(f))
-            .collect();
-        let new_norm: BTreeSet<String> = flattened.iter().map(|f| parse_entry_norm(f)).collect();
-        let added = new_norm.difference(&old_norm).count();
-        let removed = old_norm.difference(&new_norm).count();
-        let total = new_norm.len();
+        let old_set: BTreeSet<String> = old_sub.ip_text_sets.split_whitespace().map(|f| f.to_string()).collect();
+        let new_set: BTreeSet<String> = flattened.iter().cloned().collect();
+        let added = new_set.difference(&old_set).count();
+        let removed = old_set.difference(&new_set).count();
+        let total = flattened.len();
         {
             let sub = &mut inner.policy.configuration.rule_list[rule_idx].sub_rule_list.as_mut().unwrap()[sub_pos];
             sub.ip_text_sets = flattened.join("\n");
@@ -3076,7 +3296,7 @@ impl<'a> ApiCtx<'a> {
         fields.insert("added".into(), json!(added));
         fields.insert("removed".into(), json!(removed));
         fields.insert("ruleKey".into(), Value::String(key.to_string()));
-        fields.insert("subRuleKey".into(), Value::String(sub_key.to_string()));
+        fields.insert("subKey".into(), Value::String(sub_key.to_string()));
         fields.insert("total".into(), json!(total));
         let msg = format!("updated {sub_key}: +{added} -{removed}");
         self.m.append_rule_log_locked(&mut inner, key, &msg, fields);
@@ -3156,19 +3376,19 @@ impl<'a> ApiCtx<'a> {
         let now = Utc::now();
         if let Some(exp) = expires_at {
             if exp <= now {
-                return self.ret_msg_json("IP filter member expiry must be in the future", 1);
+                return self.ret_msg_json("member expiry must be in the future", 1);
             }
         }
         let actor = self.actor();
         let mut inner = self.m.inner.lock();
         let Some(rule) = self.find_rule_key_locked(&inner, &rule_key).cloned() else {
-            return self.ret_msg_json("InvalidIPFilterBan", 1);
+            return self.ret_msg_json("IP filter member target action mismatch", 1);
         };
         let action_matches = accept == (rule.action == 0);
         if !action_matches {
             return self.ret_msg_json("IP filter member target action mismatch", 1);
         }
-        let req_key = ban_request_storage_key(&rule_key, &normalized, "manual", "", "manual", &request_id, &actor);
+        let req_key = ban_request_storage_key("manual", "", &actor, &request_id);
         let req = BanRequest {
             rule_key: rule_key.clone(),
             address: normalized.clone(),
@@ -3417,7 +3637,7 @@ impl<'a> ApiCtx<'a> {
         }))
     }
 
-    fn handle_remove_bulk(&self) -> IpfOut {
+    fn handle_remove_bulk(&self, path_rule_key: Option<&str>) -> IpfOut {
         let raw = match self.parse_json_body() {
             Ok(v) => v,
             Err(_) => return self.ret_msg_json("InvalidIPFilterMember", 1),
@@ -3459,11 +3679,15 @@ impl<'a> ApiCtx<'a> {
                 }
             }
         }
-        // rule key is in body for bulk endpoint
-        let rule_key = match obj.get("ruleKey") {
-            Some(Value::String(s)) => s.clone(),
-            None | Some(Value::Null) => String::new(),
-            _ => return self.ret_msg_json("InvalidIPFilterMember", 1),
+        // Rule key comes from the path for /member-records/{key}/remove, or
+        // from the body for the /members/remove/bulk compatibility alias.
+        let rule_key = match path_rule_key {
+            Some(k) => k.to_string(),
+            None => match obj.get("ruleKey") {
+                Some(Value::String(s)) => s.clone(),
+                None | Some(Value::Null) => String::new(),
+                _ => return self.ret_msg_json("InvalidIPFilterMember", 1),
+            },
         };
         let now = Utc::now();
         let actor = self.actor();
@@ -3545,15 +3769,13 @@ impl<'a> ApiCtx<'a> {
                     }
                 }
                 let mut removed = 0i64;
-                let mut skipped = 0i64;
+                let skipped = 0i64;
                 for b in inner.bans.iter_mut() {
                     if b.rule_key == rule_key && ban_active(b, now) && accept.map_or(true, |a| b.accept == a) {
                         b.ended_at = Some(now);
                         b.updated_at = Some(now);
                         b.revision += 1;
                         removed += 1;
-                    } else if b.rule_key == rule_key && ban_active(b, now) {
-                        skipped += 1;
                     }
                 }
                 result.insert("removed".into(), json!(removed));
@@ -3690,7 +3912,7 @@ impl<'a> ApiCtx<'a> {
                 return self.ret_msg_json("invalid IP filter history cursor", 1);
             }
         }
-        IpfOut::Json(json!({"history": {"items": [], "partial": false}, "ret": 0}))
+        IpfOut::Json(json!({"history": {"items": []}, "ret": 0}))
     }
 
     fn handle_export_ban_history(&self) -> IpfOut {
@@ -3813,7 +4035,7 @@ impl<'a> ApiCtx<'a> {
             return self.ret_msg_json("InvalidIPFilterCollection", 1);
         }
         if !source.is_empty() && source != "manual" && source != "subscription" {
-            return self.ret_msg_json("InvalidIPFilterCollection", 1);
+            return self.ret_msg_json("invalid IP filter collection source", 1);
         }
         let lines = split_member_lines(&members_text);
         for line in &lines {
@@ -3832,7 +4054,7 @@ impl<'a> ApiCtx<'a> {
         }
         let mut inner = self.m.inner.lock();
         let Some(c) = inner.collections.get_mut(id) else {
-            return self.ret_msg_json("IP filter collection not found", 1);
+            return self.ret_msg_json("IP filter collection changed", 1);
         };
         if c.revision != revision {
             return self.ret_msg_json("IP filter collection changed", 1);
@@ -3850,12 +4072,15 @@ impl<'a> ApiCtx<'a> {
     fn handle_collection_bind(&self, id: &str) -> IpfOut {
         let raw = match self.parse_json_body() {
             Ok(v) => v,
-            Err(e) => return self.bind_error(&e),
+            Err(_) => return self.ret_msg_json("InvalidIPFilterCollection", 1),
         };
         let Some(obj) = raw.as_object() else {
-            return self.bind_error("expected object");
+            return self.ret_msg_json("InvalidIPFilterCollection", 1);
         };
-        let rule_key = string_field_strict(obj, "ruleKey").unwrap_or_default();
+        let rule_key = match string_field_strict(obj, "ruleKey") {
+            Ok(v) => v,
+            Err(_) => return self.ret_msg_json("InvalidIPFilterCollection", 1),
+        };
         let remark = string_field_strict(obj, "remark").unwrap_or_default();
         if rule_key.trim().is_empty() {
             return self.ret_msg_json("InvalidIPFilterCollection", 1);
@@ -3964,144 +4189,77 @@ impl<'a> ApiCtx<'a> {
     fn handle_put_port_trap_conf(&self) -> IpfOut {
         let raw = match self.parse_json_body() {
             Ok(v) => v,
-            Err(e) => return self.bind_error(&e),
+            Err(e) => return self.bind_error_ret1(&e),
         };
         let cfg: PortTrapConfig = match parse_port_trap_config(&raw) {
             Ok(c) => c,
-            Err(e) => return self.bind_error(&e),
+            Err(e) => return self.bind_error_ret1(&e),
         };
         if let Err(msg) = validate_port_trap_config(&cfg) {
             return self.ret_msg_json(&msg, 2);
         }
-        self.apply_port_trap_config(&cfg);
+        self.m.apply_port_trap_config(&cfg);
         self.ok_ret()
-    }
-
-    fn apply_port_trap_config(&self, cfg: &PortTrapConfig) {
-        let _guard = self.m.lifecycle.lock();
-        let inner_arc = self.m.inner.clone();
-        let (was_enabled, old_port_count) = {
-            let inner = self.m.inner.lock();
-            (inner.port_config.enable, inner.port_config.tcp_ports.as_ref().map_or(0, |v| v.len()))
-        };
-        // Stop existing listeners first (outside inner lock so threads can exit).
-        self.stop_listeners();
-        let effective = if cfg.is_zero() {
-            PortTrapConfig::default_config()
-        } else {
-            cfg.clone()
-        };
-        let mut bound = Vec::new();
-        {
-            let mut inner = self.m.inner.lock();
-            if was_enabled {
-                append_port_log_locked(&mut inner, "Stopping...", "info");
-                append_port_log_locked(&mut inner, "Stop signal sent", "info");
-                append_port_log_locked(&mut inner, &format!("TCP listeners closed: {old_port_count}"), "info");
-                append_port_log_locked(&mut inner, "UDP listeners closed: 0", "info");
-                append_port_log_locked(&mut inner, "Stopped", "info");
-            } else {
-                append_port_log_locked(&mut inner, "Not stopping, already stopped", "info");
-            }
-            inner.stored_port_cfg = effective.clone();
-            inner.port_config = effective.clone();
-            inner.port_cfg_dirty = false;
-            inner.tcp_listener_count = 0;
-            if effective.enable {
-                append_port_log_locked(
-                    &mut inner,
-                    &format!(
-                        "Starting with {} TCP ports (UDP support disabled)",
-                        effective.tcp_ports.as_ref().map_or(0, |v| v.len())
-                    ),
-                    "info",
-                );
-            }
-            recompute_port_stats_locked(&mut inner);
-        }
-        // Bind after stop; capture threads are started on the manager runtime.
-        let tcp_ports = effective.tcp_ports.clone().unwrap_or_default();
-        if effective.enable {
-            bound = bind_port_trap_listeners(
-                &tcp_ports,
-                &inner_arc,
-                &self.m.port_dir,
-                &self.m.runtime,
-                &self.m.webhook_client,
-            );
-            let mut inner = self.m.inner.lock();
-            inner.tcp_listener_count = bound.len();
-            for p in &tcp_ports {
-                if bound.iter().any(|h| h.port == *p) {
-                    append_port_log_locked(&mut inner, &format!("Listening on TCP port {p}"), "info");
-                }
-            }
-            recompute_port_stats_locked(&mut inner);
-            self.m.save_locked(&mut inner);
-        } else {
-            let mut inner = self.m.inner.lock();
-            recompute_port_stats_locked(&mut inner);
-            self.m.save_locked(&mut inner);
-        }
-        *self.m.listeners.lock() = bound;
-    }
-
-    fn stop_listeners(&self) {
-        let old = {
-            let mut l = self.m.listeners.lock();
-            std::mem::take(&mut *l)
-        };
-        for mut h in old {
-            h.stop.store(true, Ordering::Relaxed);
-            if let Some(join) = h.join.take() {
-                let _ = join.join();
-            }
-        }
     }
 
     // ---------------- porttrap runtime endpoints ----------------
 
     fn handle_port_trap(&self, seg: &[&str]) -> IpfOut {
-        if seg.len() == 2 && seg[0] == "stats" && self.method == "GET" {
-            return self.handle_port_trap_stats();
-        }
-        if seg.len() == 3 && seg[0] == "stats" && seg[1] == "reset" && self.method == "POST" {
-            let mut inner = self.m.inner.lock();
-            inner.port_stats.total_capture_count = 0;
-            recompute_port_stats_locked(&mut inner);
-            self.m.save_locked(&mut inner);
-            return self.ok_ret();
-        }
-        if seg.len() == 1 && seg[0] == "logs" && self.method == "GET" {
-            return self.handle_port_trap_logs();
-        }
-        if seg.len() == 2 && seg[0] == "logs" && seg[1] == "last" && self.method == "GET" {
-            return self.handle_port_trap_logs_last();
-        }
-        if seg.len() == 1 && seg[0] == "blockedips" && self.method == "GET" {
-            return self.handle_blocked_ips_list();
-        }
-        if seg.len() == 2 && seg[0] == "blockedips" {
-            match seg[1] {
-                "stats" if self.method == "GET" => return self.handle_blocked_ips_stats(),
-                "export" if self.method == "GET" => return self.handle_blocked_ips_export(),
-                "clear" if self.method == "POST" => return self.handle_blocked_ips_clear(),
-                "batch-delete" if self.method == "POST" => return self.handle_blocked_ips_batch_delete(),
-                "search" if self.method == "GET" => return self.handle_blocked_ips_list(),
-                "refresh-ipinfo" if self.method == "POST" => {
-                    return IpfOut::Json(json!({"count": 0, "ret": 0}));
-                }
-                _ => {}
-            }
-            if self.method == "GET" {
-                return self.handle_blocked_ip_get(seg[1]);
-            }
-            if self.method == "DELETE" {
-                return self.handle_blocked_ip_delete(seg[1]);
-            }
-        }
         if seg.len() == 2 && seg[0] == "exact" && self.method == "DELETE" {
             return self.handle_remove_exact_trap(seg[1]);
+        }
+        if seg.len() == 1 && seg[0] == "stats" && self.method == "GET" {
+            return self.handle_port_trap_stats();
+        }
+        if seg.len() == 2 && seg[0] == "stats" && seg[1] == "reset" && self.method == "POST" {
+            let mut inner = self.m.inner.lock();
+            inner.port_stats.total_capture_count = 0;
+            inner.port_stats.unique_ip_count = 0;
+            self.m.save_port_trap_locked(&mut inner);
+            return self.ok_ret();
+        }
+        if seg.len() >= 1 && seg[0] == "logs" {
+            if seg.len() == 1 && self.method == "GET" {
+                return self.handle_port_trap_logs();
+            }
+            if seg.len() == 2 && seg[1] == "last" && self.method == "GET" {
+                return self.handle_port_trap_logs_last();
+            }
+            return IpfOut::Plain(404, "Are you ok？".into());
+        }
+        if seg.len() >= 1 && seg[0] == "blockedips" {
+            return self.handle_port_trap_blocked(&seg[1..]);
+        }
+        IpfOut::Plain(404, "Are you ok？".into())
+    }
+
+    fn handle_port_trap_blocked(&self, seg: &[&str]) -> IpfOut {
+        if seg.is_empty() && self.method == "GET" {
+            return self.handle_blocked_ips_list(false);
+        }
+        if seg.len() == 1 && seg[0] == "search" && self.method == "GET" {
+            return self.handle_blocked_ips_list(true);
+        }
+        if seg.len() == 1 && seg[0] == "stats" && self.method == "GET" {
+            return self.handle_blocked_ips_stats();
+        }
+        if seg.len() == 1 && seg[0] == "export" && self.method == "GET" {
+            return self.handle_blocked_ips_export();
+        }
+        if seg.len() == 1 && seg[0] == "refresh-ipinfo" && self.method == "POST" {
+            return IpfOut::Json(json!({"count": 0, "ret": 0}));
+        }
+        if seg.len() == 1 && seg[0] == "batch-delete" && self.method == "POST" {
+            return self.handle_blocked_ips_batch_delete();
+        }
+        if seg.len() == 1 && seg[0] == "clear" && self.method == "POST" {
+            return self.handle_blocked_ips_clear();
+        }
+        if seg.len() == 1 && self.method == "GET" {
+            return self.handle_blocked_ip_get(seg[0]);
+        }
+        if seg.len() == 1 && self.method == "DELETE" {
+            return self.handle_blocked_ip_delete(seg[0]);
         }
         IpfOut::Plain(404, "Are you ok？".into())
     }
@@ -4144,13 +4302,15 @@ impl<'a> ApiCtx<'a> {
         // needs start/end in newest-first order.
         let flat: Vec<&PortLog> = inner.port_logs.iter().rev().collect();
         let _ = items;
-        let slice: Vec<Value> = if start < flat.len() {
-            flat[start..end.min(flat.len())]
-                .iter()
-                .map(|e| serde_json::to_value(*e).unwrap_or(Value::Null))
-                .collect()
+        let slice: Value = if start < flat.len() && end > start {
+            Value::Array(
+                flat[start..end.min(flat.len())]
+                    .iter()
+                    .map(|e| serde_json::to_value(*e).unwrap_or(Value::Null))
+                    .collect(),
+            )
         } else {
-            Vec::new()
+            Value::Null
         };
         IpfOut::Json(json!({
             "logs": slice,
@@ -4190,12 +4350,7 @@ impl<'a> ApiCtx<'a> {
         out
     }
 
-    fn handle_blocked_ips_list(&self) -> IpfOut {
-        let search = self.q.get_or("q", "");
-        let mut search_type = self.q.get_or("searchType", "");
-        if search_type != "exact" && search_type != "fuzzy" {
-            search_type = "fuzzy".into();
-        }
+    fn handle_blocked_ips_list(&self, search_mode: bool) -> IpfOut {
         let page = if self.q.int("page") > 0 { self.q.int("page") } else { 1 };
         let mut page_size = self.q.int("pageSize");
         if page_size <= 0 {
@@ -4205,13 +4360,22 @@ impl<'a> ApiCtx<'a> {
             page_size = 100;
         }
         let inner = self.m.inner.lock();
-        let filtered = self.blocked_filtered_ips(&inner, &search, &search_type);
+        let mut filtered: Vec<PortBlocked> = if !search_mode {
+            inner.blocked_ips.values().cloned().collect()
+        } else {
+            let search = self.q.get_or("q", "");
+            let mut search_type = self.q.get_or("searchType", "");
+            if search_type != "exact" && search_type != "fuzzy" {
+                search_type = "fuzzy".into();
+            }
+            self.blocked_filtered_ips(&inner, &search, &search_type)
+        };
         let total = filtered.len();
         let start = ((page - 1) * page_size).max(0) as usize;
         let end = (start + page_size as usize).min(total);
-        let ips: Value = if start < total {
+        let ips: Value = if start < total && start < filtered.len() {
             Value::Array(
-                filtered[start..end]
+                filtered[start..end.min(filtered.len())]
                     .iter()
                     .map(|b| serde_json::to_value(b).unwrap_or(Value::Null))
                     .collect(),
@@ -4219,15 +4383,31 @@ impl<'a> ApiCtx<'a> {
         } else {
             Value::Null
         };
-        IpfOut::Json(json!({
-            "ips": ips,
-            "page": page,
-            "pageSize": page_size,
-            "query": search,
-            "ret": 0,
-            "searchType": search_type,
-            "total": total
-        }))
+        let _ = &mut filtered;
+        if search_mode {
+            let search = self.q.get_or("q", "");
+            let mut search_type = self.q.get_or("searchType", "");
+            if search_type != "exact" && search_type != "fuzzy" {
+                search_type = "fuzzy".into();
+            }
+            IpfOut::Json(json!({
+                "ips": ips,
+                "page": page,
+                "pageSize": page_size,
+                "query": search,
+                "ret": 0,
+                "searchType": search_type,
+                "total": total
+            }))
+        } else {
+            IpfOut::Json(json!({
+                "ips": ips,
+                "page": page,
+                "pageSize": page_size,
+                "ret": 0,
+                "total": total
+            }))
+        }
     }
 
     fn handle_blocked_ips_stats(&self) -> IpfOut {
@@ -4239,10 +4419,12 @@ impl<'a> ApiCtx<'a> {
             *protocols.entry(b.protocol.clone()).or_insert(0) += 1;
         }
         IpfOut::Json(json!({
-            "protocols": protocols,
-            "ports": ports,
             "ret": 0,
-            "total": inner.blocked_ips.len()
+            "stats": {
+                "ports": ports,
+                "protocols": protocols,
+                "total": inner.blocked_ips.len()
+            }
         }))
     }
 
@@ -4298,7 +4480,7 @@ impl<'a> ApiCtx<'a> {
         append_port_log_locked(&mut inner, &format!("Deleted {deleted} IP records"), "info");
         recompute_port_stats_locked(&mut inner);
         self.m.save_locked(&mut inner);
-        IpfOut::Json(json!({"deletedCount": deleted, "ret": 0}))
+        self.ok_ret()
     }
 
     fn handle_blocked_ips_batch_delete(&self) -> IpfOut {
@@ -4331,7 +4513,7 @@ impl<'a> ApiCtx<'a> {
             }
         }
         if ips.is_empty() {
-            return self.ret_msg_json("IP list cannot be empty", 1);
+            return self.ret_msg_json("IPs list is empty", 1);
         }
         let mut inner = self.m.inner.lock();
         let mut deleted = 0i64;
@@ -4356,7 +4538,7 @@ impl<'a> ApiCtx<'a> {
         };
         let rule_key = {
             let k = self.q.get_or("ruleKey", "");
-            if k.trim().is_empty() {
+            if k.is_empty() {
                 "globalblacklist".to_string()
             } else {
                 k
@@ -4381,7 +4563,7 @@ impl<'a> ApiCtx<'a> {
                         "subRuleName": sub.remark,
                         "type": sub.sub_type,
                         "action": rule.action,
-                        "effectiveMatched": false,
+                        "effective": false,
                         "source": source,
                         "lookup": "unavailable"
                     }));
@@ -4391,15 +4573,18 @@ impl<'a> ApiCtx<'a> {
                 if !matched {
                     continue;
                 }
-                let effective = sub.enable && sub_rule_valid(sub);
+                let eff = sub.enable && sub_rule_valid(sub);
                 let mut obj = Map::new();
+                if !sub.long_term_valid && sub.valid_timestamp > 0 {
+                    obj.insert("deadline".into(), json!(sub.valid_timestamp));
+                }
                 obj.insert("ruleKey".into(), json!(rule.key));
                 obj.insert("ruleName".into(), json!(rule.name));
                 obj.insert("subRuleKey".into(), json!(sub.key));
                 obj.insert("subRuleName".into(), json!(sub.remark));
                 obj.insert("type".into(), json!(sub.sub_type));
                 obj.insert("action".into(), json!(rule.action));
-                obj.insert("effectiveMatched".into(), json!(effective));
+                obj.insert("effective".into(), json!(eff));
                 if !entry.is_empty() {
                     obj.insert("address".into(), json!(entry));
                 }
@@ -4409,11 +4594,9 @@ impl<'a> ApiCtx<'a> {
                 if exact && sub.sub_type == "txt" {
                     obj.insert("editable".into(), json!(true));
                 }
-                if !sub_revision(sub).is_empty() {
-                    obj.insert("revision".into(), json!(sub_revision(sub)));
-                }
-                if !sub.long_term_valid && sub.valid_timestamp > 0 {
-                    obj.insert("deadline".into(), json!(sub.valid_timestamp));
+                let rev = sub_revision(sub);
+                if !rev.is_empty() {
+                    obj.insert("revision".into(), json!(rev));
                 }
                 matches.push(Value::Object(obj));
             }
@@ -4431,33 +4614,61 @@ impl<'a> ApiCtx<'a> {
             .iter()
             .find(|r| r.key == rule_key);
         let available = rule.is_some();
-        let (allowed, explicit_allowed) = match rule {
-            Some(r) => {
-                let mut explicit = false;
-                if let Some(subs) = r.sub_rule_list.as_ref() {
-                    for sub in subs {
-                        if sub.sub_type == "collection" && !sub.collection_key.is_empty() {
-                            if let Some(c) = inner.collections.get(&sub.collection_key) {
-                                if c.members > 0 && sub.enable && sub_rule_valid(sub) {
-                                    // collection membership data is not persisted by restored-go
-                                }
-                            }
-                        }
-                        if sub.enable && sub_rule_valid(sub) {
-                            let (m, _, _) = rule_sub_matches_locked(&inner, sub, ip);
-                            if m {
-                                explicit = true;
-                                break;
-                            }
-                        }
+        let mut allowed = false;
+        let mut explicit_allowed = false;
+        if let Some(rule) = rule {
+            let mut global_deny_match = false;
+            let mut global_deny_ban = false;
+            let mut rule_deny_match = false;
+            let mut rule_deny_ban = false;
+            let mut rule_allow_match = false;
+            let mut rule_allow_ban = false;
+            for mt in &matches {
+                let Some(m) = mt.as_object() else { continue };
+                if m.get("type").and_then(|v| v.as_str()) == Some("ip_info_keyword") {
+                    continue;
+                }
+                if m.get("effective").and_then(|v| v.as_bool()) != Some(true) {
+                    continue;
+                }
+                let mk = m.get("ruleKey").and_then(|v| v.as_str()).unwrap_or("");
+                let ma = m.get("action").and_then(|v| v.as_i64()).unwrap_or(0);
+                if mk == "globalblacklist" && ma != 0 {
+                    global_deny_match = true;
+                }
+                if mk == rule_key {
+                    if ma == 0 {
+                        rule_allow_match = true;
+                    } else {
+                        rule_deny_match = true;
                     }
                 }
-                let matched = self.m.rule_matches_ip_locked(&inner, &rule_key, ip);
-                let allowed = if r.action == 0 { matched } else { !matched };
-                (allowed, explicit)
             }
-            None => (false, false),
-        };
+            for bv in &bans {
+                let Some(b) = bv.as_object() else { continue };
+                let bk = b.get("ruleKey").and_then(|v| v.as_str()).unwrap_or("");
+                let ba = b.get("accept").and_then(|v| v.as_bool()).unwrap_or(false);
+                if bk == "globalblacklist" && !ba {
+                    global_deny_ban = true;
+                }
+                if bk == rule_key {
+                    if ba {
+                        rule_allow_ban = true;
+                    } else {
+                        rule_deny_ban = true;
+                    }
+                }
+            }
+            let overall_allowed = !(global_deny_ban || global_deny_match);
+            if rule.action == 0 {
+                explicit_allowed = rule_allow_match || rule_allow_ban;
+                allowed = overall_allowed && explicit_allowed;
+            } else {
+                let rule_deny = rule_deny_match || rule_deny_ban;
+                allowed = overall_allowed && !rule_deny;
+                explicit_allowed = !rule_deny;
+            }
+        }
         IpfOut::Json(json!({
             "diagnosis": {
                 "ip": ip.to_string(),
@@ -4477,48 +4688,42 @@ impl<'a> ApiCtx<'a> {
         let sub_key = self.q.get_or("sub", "");
         let accept = self.q.get("accept") == Some("true");
         let inner = self.m.inner.lock();
-        let rule = inner
+        let mut target = Map::new();
+        target.insert("rule".into(), json!(rule_key));
+        target.insert("accept".into(), json!(accept));
+        target.insert("view".into(), json!(true));
+        target.insert("add".into(), json!(true));
+        target.insert("remove".into(), json!(true));
+        target.insert("name".into(), json!(""));
+        target.insert("type".into(), json!(""));
+        target.insert("available".into(), json!(false));
+        if !sub_key.is_empty() {
+            target.insert("sub".into(), json!(sub_key));
+        }
+        if let Some(rule) = inner
             .policy
             .configuration
             .rule_list
             .iter()
-            .find(|r| r.key == rule_key);
-        let mut target = Map::new();
-        target.insert("rule".into(), json!(rule.map(|r| r.key.clone()).unwrap_or_default()));
-        target.insert("accept".into(), json!(accept));
-        let mut view = rule_key.clone();
-        let mut add = false;
-        let mut remove = false;
-        let mut name = String::new();
-        let mut typ = String::new();
-        let mut available = false;
-        if let Some(r) = rule {
-            let action_ok = (r.action == 0) == accept;
-            if action_ok {
-                available = true;
-                add = true;
-                if let Some(subs) = r.sub_rule_list.as_ref() {
-                    if let Some(s) = subs.iter().find(|s| s.key == sub_key) {
-                        view = s.key.clone();
-                        name = s.remark.clone();
-                        typ = s.sub_type.clone();
-                        add = s.sub_type == "txt" && s.enable;
-                        remove = s.sub_type == "txt";
-                    } else {
-                        add = false;
-                    }
-                } else {
-                    add = false;
+            .find(|r| r.key == rule_key)
+        {
+            if accept == (rule.action == 0) {
+                if sub_key.is_empty() {
+                    target.insert("name".into(), json!(rule.name));
+                    target.insert("type".into(), json!("members"));
+                    target.insert("available".into(), json!(true));
+                } else if let Some(sub) = rule
+                    .sub_rule_list
+                    .as_ref()
+                    .and_then(|v| v.iter().find(|s| s.key == sub_key))
+                {
+                    target.insert("name".into(), json!(format!("{} / {}", rule.name, sub.remark)));
+                    target.insert("type".into(), json!(sub.sub_type));
+                    target.insert("available".into(), json!(true));
                 }
             }
         }
-        target.insert("view".into(), json!(view));
-        target.insert("add".into(), json!(add));
-        target.insert("remove".into(), json!(remove));
-        target.insert("name".into(), json!(name));
-        target.insert("type".into(), json!(typ));
-        target.insert("available".into(), json!(available));
-        IpfOut::Json(json!({"target": target, "ret": 0}))
+        IpfOut::Json(json!({"ret": 0, "target": target}))
     }
 }
 
@@ -4746,12 +4951,11 @@ fn normalize_sub_rule_for(inner: &mut Inner, sub: &mut SubRule, updating: bool) 
                 })));
             }
             if !inner.collections.contains_key(&sub.collection_key) {
-                let msg = if updating {
-                    format!("IP filter collection \"{}\" not found", sub.collection_key)
-                } else {
-                    "InvalidIPFilterMember".to_string()
-                };
-                return Err(IpfOut::Json(json!({"msg": msg, "ret": 3})));
+                if updating {
+                    let msg = format!("IP filter collection \"{}\" not found", sub.collection_key);
+                    return Err(IpfOut::Json(json!({"msg": msg, "ret": 3})));
+                }
+                return Err(IpfOut::Json(json!({"msg": "InvalidIPFilterMember", "ret": 1})));
             }
         }
         _ => {}
@@ -4809,20 +5013,8 @@ fn ban_matches_ip(b: &Ban, ip: IpAddr) -> bool {
     false
 }
 
-fn ban_request_storage_key(
-    rule_key: &str,
-    address: &str,
-    source: &str,
-    source_key: &str,
-    reason_code: &str,
-    request_id: &str,
-    actor: &str,
-) -> String {
-    let h = sha256_hex(
-        format!(
-            "{rule_key}\x1f{address}\x1f{source}\x1f{source_key}\x1f{reason_code}\x1f{request_id}\x1f{actor}"
-        )
-        .as_bytes(),
-    );
+fn ban_request_storage_key(source: &str, source_key: &str, actor: &str, request_id: &str) -> String {
+    let h = sha256_hex(format!("{source}\x00{source_key}\x00{actor}\x00{request_id}").as_bytes());
     format!("ban/request/{h}")
 }
+
