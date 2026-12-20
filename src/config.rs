@@ -170,7 +170,7 @@ fn default_root() -> Value {
     root.insert("wol".into(), json!({"devices": [], "groups": [{"Key":"default","Name":"","Collapsed":false}], "management": {}, "service": {"Enable": false}, "logs": []}));
     root.insert("iconlib".into(), json!({"sources": [{"Alias":"default_http","Type":"http","Path":"https://icons.666666.host/","RcloneKey":"","RcloneRoot":"","StoreKey":"","StoreRoot":"","Enable":true,"Description":"Default HTTP Icon Source"}], "logs": []}));
     root.insert("ipdb".into(), json!({"items": [], "configure": {"customIPDBPath": ""}, "logs": []}));
-    root.insert("webdav".into(), json!({"configure": {"Enable": false, "ListenIP": "", "ListenPort": 18800, "Users": null, "ListenNetwork": "tcp4", "TLSEnable": false, "TLSListenPort": 18800, "HTTPEnable": true, "TrustHostList": ""}, "logs": []}));
+    root.insert("webdav".into(), json!({"configure": {"Enable": false, "ListenIP": "", "ListenPort": 18800, "Users": null, "ListenNetwork": "tcp4", "TLSEnable": false, "TLSListenPort": 18800, "HTTPEnable": true, "AutoFirewall": false, "TrustHostList": "", "WebDavConfVersion": 2}, "logs": []}));
     root.insert("ftpserver".into(), json!({"configure": {"Enable": false, "Network": "tcp", "Port": 12121, "PassivePortStart": 12122, "PassivePortEnd": 12132, "Users": null}, "logs": []}));
     root.insert("nativepasskey".into(), json!({"config": {"allowExpiredBridgeCertificate": true, "version": 1, "enrollmentTtlSeconds": 600, "rpProfiles": []}, "entries": [], "users": [], "logs": []}));
     root.insert("ingress".into(), json!({"config": {"Enable": false, "MaxConnectionsPerIP": 0, "RateLimitPerSecond": 0}, "blocks": [], "history": [], "conns": []}));

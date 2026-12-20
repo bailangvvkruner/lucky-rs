@@ -1275,14 +1275,59 @@ pub async fn webterminal_sftp(Path(key): Path<String>) -> Response {
 
 // ---------------- WEBDAV / FTP ----------------
 pub async fn webdav_configure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    if !body.is_empty() {
-        let b = parse_body(&body);
-        let conf = b.get("configure").cloned().unwrap_or(b);
-        return save_section_field(state, "webdav", "configure", conf).await;
+    if !body.iter().all(|b| b.is_ascii_whitespace()) {
+        let parsed: Value = match serde_json::from_slice::<Value>(&body) {
+            Ok(v) if v.is_object() => v,
+            _ => return json_resp(json!({"msg": "无效的配置数据", "ret": 1})),
+        };
+        let conf_in = match parsed.get("configure") {
+            Some(inner) if inner.is_object() => inner.clone(),
+            _ => parsed,
+        };
+        let mut conf = crate::webdav::normalize_config(conf_in);
+        if let Err(msg) = crate::webdav::validate_config(&mut conf) {
+            return json_resp(json!({"msg": msg, "ret": 1}));
+        }
+        let conf_c = conf.clone();
+        let res = state
+            .config
+            .update(move |root| {
+                let root_o = root.as_object_mut().ok_or_else(|| anyhow::anyhow!("bad root"))?;
+                let sec = root_o.entry("webdav".to_string()).or_insert_with(|| json!({}));
+                if !sec.is_object() {
+                    *sec = json!({});
+                }
+                sec.as_object_mut()
+                    .unwrap()
+                    .insert("configure".into(), conf_c);
+                Ok(())
+            })
+            .await;
+        return match res {
+            Ok(cfg) => {
+                state.webdav.reload_from_config().await;
+                state.emit(json!({"type":"module_changed","module":"webdav","revision":cfg.revision}));
+                json_resp(json!({"ret": 0}))
+            }
+            Err(e) => json_resp(json!({"msg": format!("save failed: {e:#}"), "ret": 1})),
+        };
     }
     let cfg = state.config.snapshot();
-    let conf = cfg.value.pointer("/webdav/configure").cloned().unwrap_or_else(|| json!({}));
+    let conf = crate::webdav::normalize_config(
+        cfg.value.pointer("/webdav/configure").cloned().unwrap_or_else(|| json!({})),
+    );
     json_resp(json!({"ret": 0, "configure": conf}))
+}
+pub async fn webdav_status(State(state): State<Arc<AppState>>) -> Response {
+    let (status, err_msg) = state.webdav.status();
+    json_resp(json!({"errMsg": err_msg, "ret": 0, "status": status}))
+}
+pub async fn webdav_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    let page = if page < 1 { 1 } else { page };
+    let page_size = if page_size < 1 { 10 } else { page_size };
+    json_resp(state.webdav.logs_page(page, page_size))
 }
 pub async fn ftp_configure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if !body.is_empty() {
