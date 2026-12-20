@@ -109,7 +109,7 @@ impl AppState {
         let wol = WolManager::new(data_dir.clone(), logs.clone());
         let cron = CronRuntime::new(config.clone(), logs.clone(), data_dir.clone());
         let ddns = DdnsRuntime::new(config.clone(), logs.clone(), data_dir.clone());
-        let terminal = TerminalManager::new(config.clone(), logs.clone());
+        let terminal = TerminalManager::new(data_dir.clone(), config.clone(), logs.clone());
         let webdav = WebDavRuntime::new(config.clone());
         webdav.start().await;
         let ftp = FtpManager::new(config.clone());

@@ -261,16 +261,23 @@ pub async fn passkey_unavailable() -> Response {
 
 pub async fn issue_temp_ticket(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let method = b.get("method").and_then(|v| v.as_str()).unwrap_or("GET");
-    let path = b.get("path").and_then(|v| v.as_str()).unwrap_or("/");
+    if !b.is_object() {
+        return Json(json!({"msg": "无效的请求", "ret": 1})).into_response();
+    }
+    let method = b.get("method").and_then(|v| v.as_str()).unwrap_or("GET").to_string();
+    let path = b.get("path").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if path.is_empty() || !path.starts_with('/') {
+        return Json(json!({"msg": "无效的临时访问路径", "ret": 1})).into_response();
+    }
     let query = b.get("query").cloned().unwrap_or_else(|| json!({}));
-    let ttl = b.get("ttlSeconds").and_then(|v| v.as_i64()).unwrap_or(60);
-    let t = state.auth.issue_temp_ticket(method, path, query, ttl);
+    let ttl = b.get("ttlSeconds").and_then(|v| v.as_f64()).filter(|v| *v > 0.0).map(|v| v as i64).unwrap_or(300);
+    let effective = if ttl <= 0 { 300 } else if ttl > 3600 { 3600 } else { ttl };
+    let t = state.auth.issue_temp_ticket(&method, &path, query, ttl);
     Json(json!({
+        "expiresIn": effective,
         "ret": 0,
         "ticket": t.ticket,
-        "ticketParam": "Lucky-Temp-Access-Ticket",
-        "expiresAt": t.expires.to_rfc3339()
+        "ticketParam": "Lucky-Temp-Access-Ticket"
     }))
     .into_response()
 }

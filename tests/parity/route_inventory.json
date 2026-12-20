@@ -12,11 +12,11 @@
     "frontendRefsMatchedByBackend": 357,
     "frontendOnlyRefs": 174,
     "frontendOnlyMissingInRust": 45,
-    "rust": 568,
-    "backendMatched": 500,
-    "backendWildcardCovered": 35,
-    "backendMissing": 119,
-    "extraRust": 38
+    "rust": 598,
+    "backendMatched": 533,
+    "backendWildcardCovered": 38,
+    "backendMissing": 86,
+    "extraRust": 49
   },
   "binaryStats": {
     "calls": 781,
@@ -26,50 +26,15 @@
   "t15Audit": {
     "generatedBy": "scripts/extract-official-routes.mjs",
     "classificationCounts": {
-      "implemented": 427,
-      "generic_stub": 35,
-      "remaining_gap": 64,
-      "wildcard_fallback": 35,
-      "deferred": 55,
+      "implemented": 468,
+      "remaining_gap": 51,
+      "generic_stub": 24,
+      "wildcard_fallback": 38,
+      "deferred": 35,
       "intentionally_unsupported_or_removed": 3
     },
-    "implementedNonGeneric": 427,
+    "implementedNonGeneric": 468,
     "genericStubRoutes": [
-      {
-        "route": "/cron/group-operation-catalog",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/cron/groups/collapsed",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/cron/groups/collapsed/states",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/cron/groups/orderadjustment",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/cron/taskgrouporderupdate",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
       {
         "route": "/ddns/router-ssh-host-key",
         "methods": [
@@ -421,21 +386,7 @@
         "dedicatedAlternative": false
       },
       {
-        "route": "/storagemanagement/aliyunpan_auth",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/storagemanagement/aliyunpan_auth_check",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/storagemanagement/aliyunpan_auth_check/:param",
+        "route": "/ssl/sslorderadjustment",
         "methods": [
           "GET"
         ],
@@ -463,44 +414,9 @@
         "dedicatedAlternative": false
       },
       {
-        "route": "/webterminal/connections/:param/ssh-host-key",
-        "methods": [
-          "PUT"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/webterminal/globalshortcuts",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/webterminal/sftp",
-        "methods": [
-          "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
         "route": "/wol/ssh/connection",
         "methods": [
           "GET"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/wol/ssh/connection/test",
-        "methods": [
-          "POST"
-        ],
-        "dedicatedAlternative": false
-      },
-      {
-        "route": "/wol/ssh/test",
-        "methods": [
-          "POST"
         ],
         "dedicatedAlternative": false
       }
@@ -577,32 +493,6 @@
         ]
       },
       {
-        "module": "webterminal",
-        "missing": 20,
-        "routes": [
-          "/api/webterminal/filebrowser/:param/support",
-          "/api/webterminal/sessions/:param/remark",
-          "/api/webterminal/sessions/:param/stats",
-          "/api/webterminal/sftp/:param/chmod",
-          "/api/webterminal/sftp/:param/compress",
-          "/api/webterminal/sftp/:param/copy",
-          "/api/webterminal/sftp/:param/decompress",
-          "/api/webterminal/sftp/:param/download.withoutcompression",
-          "/api/webterminal/sftp/:param/list",
-          "/api/webterminal/sftp/:param/mkdir",
-          "/api/webterminal/sftp/:param/preview-archive",
-          "/api/webterminal/sftp/:param/read",
-          "/api/webterminal/sftp/:param/remove",
-          "/api/webterminal/sftp/:param/rename",
-          "/api/webterminal/sftp/:param/resolve-link",
-          "/api/webterminal/sftp/:param/search",
-          "/api/webterminal/sftp/:param/touch",
-          "/api/webterminal/sftp/:param/upload",
-          "/api/webterminal/sftp/:param/upload-streaming",
-          "/api/webterminal/sftp/:param/write"
-        ]
-      },
-      {
         "module": "ipfilter",
         "missing": 11,
         "routes": [
@@ -648,17 +538,6 @@
         ]
       },
       {
-        "module": "wol",
-        "missing": 5,
-        "routes": [
-          "/api/wol/deviceorderadjustment",
-          "/api/wol/lastlogs",
-          "/api/wol/quickcontrol",
-          "/api/wol/quickcontrol/:param",
-          "/api/wol/service"
-        ]
-      },
-      {
         "module": "ddns",
         "missing": 4,
         "routes": [
@@ -679,38 +558,12 @@
         ]
       },
       {
-        "module": "ssl",
-        "missing": 3,
-        "routes": [
-          "/api/ssl/client-auth/export/:param",
-          "/api/ssl/client-auth/record/:param/:param",
-          "/api/ssl/client-auth/scope/:param/:param"
-        ]
-      },
-      {
-        "module": "storage",
-        "missing": 3,
-        "routes": [
-          "/api/storagemanagement/aliyunpan_auth_post/:param",
-          "/api/storagemanagement/lastlogs",
-          "/api/storagemanagement/mountlistcheck"
-        ]
-      },
-      {
         "module": "thirdPartyAuthManager",
         "missing": 3,
         "routes": [
           "/api/thirdPartyAuthManager/list/:param/:param",
           "/api/thirdPartyAuthManager/oidc-sync/preview",
           "/api/thirdPartyAuthManager/oidc-sync/sources"
-        ]
-      },
-      {
-        "module": "cron",
-        "missing": 2,
-        "routes": [
-          "/api/cron/lastlogs",
-          "/api/cron/taskorderadjustment"
         ]
       },
       {
@@ -932,8 +785,8 @@
           "POST"
         ],
         "module": "cron",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/groups",
@@ -953,8 +806,8 @@
           "PUT"
         ],
         "module": "cron",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/groups/collapsed/states",
@@ -962,8 +815,8 @@
           "GET"
         ],
         "module": "cron",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/groups/orderadjustment",
@@ -971,8 +824,8 @@
           "PUT"
         ],
         "module": "cron",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/groups/taskcount",
@@ -1007,8 +860,8 @@
           "GET"
         ],
         "module": "cron",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/list",
@@ -1046,8 +899,8 @@
           "PUT"
         ],
         "module": "cron",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/cron/taskorderadjustment",
@@ -1055,8 +908,8 @@
           "PUT"
         ],
         "module": "cron",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/ddns",
@@ -4231,8 +4084,8 @@
           "POST"
         ],
         "module": "ssl",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "wildcard_fallback",
+        "detail": "Matched only by Rust catch-all /ssl/client-auth/*"
       },
       {
         "route": "/api/ssl/client-auth/record/:param/:param",
@@ -4240,8 +4093,8 @@
           "GET"
         ],
         "module": "ssl",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "wildcard_fallback",
+        "detail": "Matched only by Rust catch-all /ssl/client-auth/*"
       },
       {
         "route": "/api/ssl/client-auth/scope/:param/:param",
@@ -4249,8 +4102,8 @@
           "GET"
         ],
         "module": "ssl",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "wildcard_fallback",
+        "detail": "Matched only by Rust catch-all /ssl/client-auth/*"
       },
       {
         "route": "/api/ssl/credential-sources",
@@ -4503,8 +4356,8 @@
           "GET"
         ],
         "module": "storage",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/storagemanagement/aliyunpan_auth_check/:param",
@@ -4512,8 +4365,8 @@
           "GET"
         ],
         "module": "storage",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/storagemanagement/aliyunpan_auth_post/:param",
@@ -4521,8 +4374,8 @@
           "GET"
         ],
         "module": "storage",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/storagemanagement/enable",
@@ -4548,8 +4401,8 @@
           "GET"
         ],
         "module": "storage",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/storagemanagement/list",
@@ -4587,8 +4440,8 @@
           "POST"
         ],
         "module": "storage",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/stun/configure",
@@ -6031,8 +5884,8 @@
           "PUT"
         ],
         "module": "webterminal",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/connections/test",
@@ -6049,8 +5902,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/globalshortcuts",
@@ -6059,8 +5912,8 @@
           "PUT"
         ],
         "module": "webterminal",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/logs",
@@ -6096,8 +5949,8 @@
           "PUT"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sessions/:param/stats",
@@ -6105,8 +5958,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/chmod",
@@ -6114,8 +5967,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/compress",
@@ -6123,8 +5976,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/copy",
@@ -6132,8 +5985,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/decompress",
@@ -6141,8 +5994,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/download.withoutcompression",
@@ -6150,8 +6003,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/list",
@@ -6159,8 +6012,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/mkdir",
@@ -6168,8 +6021,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/preview-archive",
@@ -6177,8 +6030,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/read",
@@ -6186,8 +6039,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/remove",
@@ -6195,8 +6048,8 @@
           "DELETE"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/rename",
@@ -6204,8 +6057,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/resolve-link",
@@ -6213,8 +6066,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/search",
@@ -6222,8 +6075,8 @@
           "GET"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/touch",
@@ -6231,8 +6084,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/upload",
@@ -6240,8 +6093,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/upload-streaming",
@@ -6249,8 +6102,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/sftp/:param/write",
@@ -6258,8 +6111,8 @@
           "POST"
         ],
         "module": "webterminal",
-        "classification": "deferred",
-        "detail": "T14 (tracked separately)"
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/webterminal/shells",
@@ -6326,8 +6179,8 @@
           "PUT"
         ],
         "module": "wol",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/devices",
@@ -6371,8 +6224,8 @@
           "GET"
         ],
         "module": "wol",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/layout",
@@ -6407,8 +6260,8 @@
           "GET"
         ],
         "module": "wol",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/quickcontrol/:param",
@@ -6416,8 +6269,8 @@
           "GET"
         ],
         "module": "wol",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/service",
@@ -6425,8 +6278,8 @@
           "GET"
         ],
         "module": "wol",
-        "classification": "remaining_gap",
-        "detail": "Official backend route not covered yet (outside T15 primary scope; see missing routes table)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/service/configure",
@@ -6463,8 +6316,8 @@
           "POST"
         ],
         "module": "wol",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/ssh/test",
@@ -6472,8 +6325,8 @@
           "POST"
         ],
         "module": "wol",
-        "classification": "generic_stub",
-        "detail": "Routed to generic_ok/generic_list_ok stub (secondary control endpoint)."
+        "classification": "implemented",
+        "detail": "Dedicated Rust handler."
       },
       {
         "route": "/api/wol/webhooktest",
@@ -16810,24 +16663,6 @@
     ],
     "backendMissing": [
       {
-        "route": "/api/cron/lastlogs",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/cron/taskorderadjustment",
-        "methods": [
-          "PUT"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
         "route": "/api/ddns/:param/:param",
         "methods": [
           "DELETE"
@@ -17544,33 +17379,6 @@
         ]
       },
       {
-        "route": "/api/ssl/client-auth/export/:param",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/ssl/client-auth/record/:param/:param",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/ssl/client-auth/scope/:param/:param",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
         "route": "/api/status/history/config",
         "methods": [
           "PUT"
@@ -17583,33 +17391,6 @@
         "route": "/api/statusHistory",
         "methods": [
           "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/storagemanagement/aliyunpan_auth_post/:param",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/storagemanagement/lastlogs",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/storagemanagement/mountlistcheck",
-        "methods": [
-          "POST"
         ],
         "sources": [
           "binary"
@@ -17682,233 +17463,6 @@
       },
       {
         "route": "/api/webdav/lastlogs",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/filebrowser/:param/support",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sessions/:param/remark",
-        "methods": [
-          "PUT"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sessions/:param/stats",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/chmod",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/compress",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/copy",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/decompress",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/download.withoutcompression",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary",
-          "js"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/list",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/mkdir",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/preview-archive",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/read",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/remove",
-        "methods": [
-          "DELETE"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/rename",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/resolve-link",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/search",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary",
-          "js"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/touch",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/upload",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/upload-streaming",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/webterminal/sftp/:param/write",
-        "methods": [
-          "POST"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/wol/deviceorderadjustment",
-        "methods": [
-          "PUT"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/wol/lastlogs",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/wol/quickcontrol",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/wol/quickcontrol/:param",
-        "methods": [
-          "GET"
-        ],
-        "sources": [
-          "binary"
-        ]
-      },
-      {
-        "route": "/api/wol/service",
         "methods": [
           "GET"
         ],
@@ -18274,6 +17828,36 @@
           "binary"
         ],
         "coveredBy": "/logscenter/*"
+      },
+      {
+        "route": "/api/ssl/client-auth/export/:param",
+        "methods": [
+          "POST"
+        ],
+        "sources": [
+          "binary"
+        ],
+        "coveredBy": "/ssl/client-auth/*"
+      },
+      {
+        "route": "/api/ssl/client-auth/record/:param/:param",
+        "methods": [
+          "GET"
+        ],
+        "sources": [
+          "binary"
+        ],
+        "coveredBy": "/ssl/client-auth/*"
+      },
+      {
+        "route": "/api/ssl/client-auth/scope/:param/:param",
+        "methods": [
+          "GET"
+        ],
+        "sources": [
+          "binary"
+        ],
+        "coveredBy": "/ssl/client-auth/*"
       }
     ],
     "backendMissingByModule": [
@@ -18316,32 +17900,6 @@
           "/api/message-channels/queue/waiting/cancellations/preview",
           "/api/message-channels/types/:param/binding",
           "/api/message-channels/types/:param/test"
-        ]
-      },
-      {
-        "module": "webterminal",
-        "missing": 20,
-        "routes": [
-          "/api/webterminal/filebrowser/:param/support",
-          "/api/webterminal/sessions/:param/remark",
-          "/api/webterminal/sessions/:param/stats",
-          "/api/webterminal/sftp/:param/chmod",
-          "/api/webterminal/sftp/:param/compress",
-          "/api/webterminal/sftp/:param/copy",
-          "/api/webterminal/sftp/:param/decompress",
-          "/api/webterminal/sftp/:param/download.withoutcompression",
-          "/api/webterminal/sftp/:param/list",
-          "/api/webterminal/sftp/:param/mkdir",
-          "/api/webterminal/sftp/:param/preview-archive",
-          "/api/webterminal/sftp/:param/read",
-          "/api/webterminal/sftp/:param/remove",
-          "/api/webterminal/sftp/:param/rename",
-          "/api/webterminal/sftp/:param/resolve-link",
-          "/api/webterminal/sftp/:param/search",
-          "/api/webterminal/sftp/:param/touch",
-          "/api/webterminal/sftp/:param/upload",
-          "/api/webterminal/sftp/:param/upload-streaming",
-          "/api/webterminal/sftp/:param/write"
         ]
       },
       {
@@ -18390,17 +17948,6 @@
         ]
       },
       {
-        "module": "wol",
-        "missing": 5,
-        "routes": [
-          "/api/wol/deviceorderadjustment",
-          "/api/wol/lastlogs",
-          "/api/wol/quickcontrol",
-          "/api/wol/quickcontrol/:param",
-          "/api/wol/service"
-        ]
-      },
-      {
         "module": "ddns",
         "missing": 4,
         "routes": [
@@ -18421,38 +17968,12 @@
         ]
       },
       {
-        "module": "ssl",
-        "missing": 3,
-        "routes": [
-          "/api/ssl/client-auth/export/:param",
-          "/api/ssl/client-auth/record/:param/:param",
-          "/api/ssl/client-auth/scope/:param/:param"
-        ]
-      },
-      {
-        "module": "storage",
-        "missing": 3,
-        "routes": [
-          "/api/storagemanagement/aliyunpan_auth_post/:param",
-          "/api/storagemanagement/lastlogs",
-          "/api/storagemanagement/mountlistcheck"
-        ]
-      },
-      {
         "module": "thirdPartyAuthManager",
         "missing": 3,
         "routes": [
           "/api/thirdPartyAuthManager/list/:param/:param",
           "/api/thirdPartyAuthManager/oidc-sync/preview",
           "/api/thirdPartyAuthManager/oidc-sync/sources"
-        ]
-      },
-      {
-        "module": "cron",
-        "missing": 2,
-        "routes": [
-          "/api/cron/lastlogs",
-          "/api/cron/taskorderadjustment"
         ]
       },
       {
@@ -19059,6 +18580,15 @@
     ],
     "extraRust": [
       {
+        "route": "/.well-known/acme-challenge/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/ddns/task",
         "methods": [
           "GET"
@@ -19185,9 +18715,36 @@
         "dedicated": true
       },
       {
+        "route": "/local-path-browser/copy",
+        "methods": [
+          "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/download",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/local-path-browser/info",
         "methods": [
           "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/move",
+        "methods": [
+          "POST"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -19206,6 +18763,15 @@
         "route": "/local-path-browser/stat",
         "methods": [
           "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/write",
+        "methods": [
+          "POST"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -19320,9 +18886,63 @@
         "dedicated": true
       },
       {
+        "route": "/portforward/:param/logs",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth/record/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": "/ssl/client-auth/record",
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/ssl/generate",
         "methods": [
           "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/storagemanagement/root/:param/:param",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/storagemanagement/roots/:param/:param",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/stun/:param/logs",
+        "methods": [
+          "GET"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -19392,9 +19012,9 @@
         "dedicated": true
       },
       {
-        "route": "/webterminal/sftp/:param",
+        "route": "/webterminal",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -19404,6 +19024,15 @@
     "rustRoutes": [
       {
         "route": "/",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/.well-known/acme-challenge/:param",
         "methods": [
           "GET"
         ],
@@ -19558,11 +19187,11 @@
       {
         "route": "/cron/group-operation-catalog",
         "methods": [
-          "GET"
+          "POST"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/cron/groups",
@@ -19576,11 +19205,11 @@
       {
         "route": "/cron/groups/collapsed",
         "methods": [
-          "GET"
+          "PUT"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/cron/groups/collapsed/states",
@@ -19588,17 +19217,17 @@
           "GET"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/cron/groups/orderadjustment",
         "methods": [
-          "GET"
+          "PUT"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/cron/groups/taskcount",
@@ -19612,7 +19241,7 @@
       {
         "route": "/cron/ipv6-selection-test",
         "methods": [
-          "GET"
+          "POST"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -19620,6 +19249,15 @@
       },
       {
         "route": "/cron/jobs/trigger",
+        "methods": [
+          "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/cron/lastlogs",
         "methods": [
           "GET"
         ],
@@ -19657,11 +19295,20 @@
       {
         "route": "/cron/taskgrouporderupdate",
         "methods": [
-          "GET"
+          "PUT"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/cron/taskorderadjustment",
+        "methods": [
+          "PUT"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/ddns",
@@ -21500,6 +21147,24 @@
         "dedicated": true
       },
       {
+        "route": "/local-path-browser/copy",
+        "methods": [
+          "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/download",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/local-path-browser/info",
         "methods": [
           "GET"
@@ -21519,6 +21184,15 @@
       },
       {
         "route": "/local-path-browser/mkdir",
+        "methods": [
+          "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/move",
         "methods": [
           "POST"
         ],
@@ -21566,6 +21240,15 @@
         "route": "/local-path-browser/stat",
         "methods": [
           "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/local-path-browser/write",
+        "methods": [
+          "POST"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -22265,6 +21948,15 @@
         "dedicated": true
       },
       {
+        "route": "/portforward/:param/logs",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/portforward/configure",
         "methods": [
           "GET"
@@ -22285,7 +21977,7 @@
       {
         "route": "/portforward/ruleorderadjustment",
         "methods": [
-          "PUT"
+          "GET"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -22517,11 +22209,47 @@
         "dedicated": true
       },
       {
-        "route": "/ssl/client-auth/:param",
+        "route": "/ssl/client-auth",
         "methods": [
           "GET"
         ],
         "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": "/ssl/client-auth",
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth/change",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth/directory",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/ssl/client-auth/record/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": "/ssl/client-auth/record",
         "genericStub": false,
         "dedicated": true
       },
@@ -22639,8 +22367,8 @@
           "GET"
         ],
         "wildcardPrefix": null,
-        "genericStub": false,
-        "dedicated": true
+        "genericStub": true,
+        "dedicated": false
       },
       {
         "route": "/ssl/syncclients",
@@ -22765,8 +22493,8 @@
           "GET"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/storagemanagement/aliyunpan_auth_check",
@@ -22774,8 +22502,8 @@
           "GET"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/storagemanagement/aliyunpan_auth_check/:param",
@@ -22783,8 +22511,17 @@
           "GET"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/storagemanagement/aliyunpan_auth_post/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/storagemanagement/enable",
@@ -22803,6 +22540,15 @@
         "wildcardPrefix": null,
         "genericStub": true,
         "dedicated": false
+      },
+      {
+        "route": "/storagemanagement/lastlogs",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/storagemanagement/list",
@@ -22832,6 +22578,33 @@
         "dedicated": true
       },
       {
+        "route": "/storagemanagement/mountlistcheck",
+        "methods": [
+          "POST"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/storagemanagement/root/:param/:param",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/storagemanagement/roots/:param/:param",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/stun",
         "methods": [
           "GET"
@@ -22842,6 +22615,15 @@
       },
       {
         "route": "/stun/:param",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/stun/:param/logs",
         "methods": [
           "GET"
         ],
@@ -22888,7 +22670,7 @@
       {
         "route": "/stun/ruleorderadjustment",
         "methods": [
-          "PUT"
+          "GET"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -22914,6 +22696,15 @@
       },
       {
         "route": "/stunrule/enable",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/stunrule/logs",
         "methods": [
           "GET"
         ],
@@ -24209,9 +24000,18 @@
         "dedicated": true
       },
       {
+        "route": "/webterminal",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
         "route": "/webterminal/attach/:param",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24220,7 +24020,7 @@
       {
         "route": "/webterminal/config",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24229,7 +24029,7 @@
       {
         "route": "/webterminal/connect/:param",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24238,7 +24038,7 @@
       {
         "route": "/webterminal/connectionorderadjustment",
         "methods": [
-          "PUT"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24247,7 +24047,7 @@
       {
         "route": "/webterminal/connections",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24256,7 +24056,7 @@
       {
         "route": "/webterminal/connections/:param",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24265,7 +24065,7 @@
       {
         "route": "/webterminal/connections/:param/quickaccess",
         "methods": [
-          "PUT"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24274,16 +24074,25 @@
       {
         "route": "/webterminal/connections/:param/ssh-host-key",
         "methods": [
-          "PUT"
+          "ANY"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/webterminal/connections/test",
         "methods": [
-          "POST"
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/webterminal/filebrowser/:param/support",
+        "methods": [
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24292,16 +24101,16 @@
       {
         "route": "/webterminal/globalshortcuts",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/webterminal/logs",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24310,7 +24119,7 @@
       {
         "route": "/webterminal/sessions",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24319,7 +24128,25 @@
       {
         "route": "/webterminal/sessions/:param",
         "methods": [
-          "GET"
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/webterminal/sessions/:param/remark",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/webterminal/sessions/:param/stats",
+        "methods": [
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24328,16 +24155,34 @@
       {
         "route": "/webterminal/sftp",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
-        "route": "/webterminal/sftp/:param",
+        "route": "/webterminal/sftp/:param/:param",
         "methods": [
-          "GET"
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/webterminal/sftp/:param/download.withoutcompression",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/webterminal/sftp/:param/search",
+        "methods": [
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24346,7 +24191,7 @@
       {
         "route": "/webterminal/shells",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24355,7 +24200,7 @@
       {
         "route": "/webterminal/splitlayout",
         "methods": [
-          "GET"
+          "ANY"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24382,7 +24227,7 @@
       {
         "route": "/wol/device/shutdown",
         "methods": [
-          "POST"
+          "GET"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24392,6 +24237,15 @@
         "route": "/wol/device/wakeup",
         "methods": [
           "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/wol/deviceorderadjustment",
+        "methods": [
+          "PUT"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24418,7 +24272,7 @@
       {
         "route": "/wol/group/collapsed",
         "methods": [
-          "GET"
+          "PATCH"
         ],
         "wildcardPrefix": null,
         "genericStub": false,
@@ -24426,6 +24280,15 @@
       },
       {
         "route": "/wol/groups",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/wol/lastlogs",
         "methods": [
           "GET"
         ],
@@ -24453,6 +24316,33 @@
       },
       {
         "route": "/wol/management",
+        "methods": [
+          "GET"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/wol/quickcontrol",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": null,
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/wol/quickcontrol/:param",
+        "methods": [
+          "ANY"
+        ],
+        "wildcardPrefix": "/wol/quickcontrol",
+        "genericStub": false,
+        "dedicated": true
+      },
+      {
+        "route": "/wol/service",
         "methods": [
           "GET"
         ],
@@ -24493,8 +24383,8 @@
           "POST"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/wol/ssh/test",
@@ -24502,8 +24392,8 @@
           "POST"
         ],
         "wildcardPrefix": null,
-        "genericStub": true,
-        "dedicated": false
+        "genericStub": false,
+        "dedicated": true
       },
       {
         "route": "/wol/webhooktest",

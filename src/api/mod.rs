@@ -6,6 +6,7 @@ pub mod luckypanel_lp;
 pub mod modules;
 pub mod system;
 pub mod webservice;
+pub mod webterminal;
 
 use crate::state::{AppState, CachedAsset};
 use axum::body::Body;
@@ -478,23 +479,29 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/local-path-browser/download", get(modules::local_fs_download))
         .route("/local-path-browser/copy", post(modules::local_fs_copy_move))
         .route("/local-path-browser/move", post(modules::local_fs_copy_move).put(modules::local_fs_copy_move))
-        .route("/webterminal/config", get(modules::webterminal_config).put(modules::webterminal_config))
-        .route("/webterminal/connections", get(modules::webterminal_connections).post(modules::webterminal_connections).put(modules::webterminal_connections).delete(modules::webterminal_connections_delete))
-        .route("/webterminal/connections/test", post(modules::webterminal_conn_test))
-        .route("/webterminal/connections/{key}", get(modules::webterminal_conn_get).put(modules::webterminal_conn_upsert).delete(modules::webterminal_conn_delete))
-        .route("/webterminal/connections/{key}/quickaccess", put(modules::webterminal_conn_upsert))
-        .route("/webterminal/connections/{key}/ssh-host-key", put(modules::generic_ok).delete(modules::generic_ok))
-        .route("/webterminal/connectionorderadjustment", put(webservice::rule_order))
-        .route("/webterminal/connect/{key}", get(modules::webterminal_connect))
-        .route("/webterminal/attach/{key}", get(modules::webterminal_attach))
-        .route("/webterminal/sessions", get(modules::webterminal_sessions).post(modules::webterminal_connections).put(modules::webterminal_connections).delete(modules::webterminal_connections_delete))
-        .route("/webterminal/sessions/{key}", get(modules::webterminal_session_get).delete(modules::webterminal_session_delete))
-        .route("/webterminal/shells", get(modules::webterminal_shells).put(modules::generic_ok))
-        .route("/webterminal/splitlayout", get(modules::webterminal_splitlayout).put(modules::webterminal_splitlayout).delete(modules::generic_ok))
-        .route("/webterminal/globalshortcuts", get(modules::generic_ok).put(modules::generic_ok))
-        .route("/webterminal/logs", get(modules::module_logs))
-        .route("/webterminal/sftp/{key}", get(modules::webterminal_sftp))
-        .route("/webterminal/sftp", get(modules::generic_ok).post(modules::generic_ok).put(modules::generic_ok).delete(modules::generic_ok))
+        .route("/webterminal/config", any(webterminal::config))
+        .route("/webterminal/connections", any(webterminal::connections))
+        .route("/webterminal/connections/test", any(webterminal::connection_test))
+        .route("/webterminal/connections/{key}", any(webterminal::connection_item))
+        .route("/webterminal/connections/{key}/quickaccess", any(webterminal::connection_quickaccess))
+        .route("/webterminal/connections/{key}/ssh-host-key", any(webterminal::connection_ssh_host_key))
+        .route("/webterminal/connectionorderadjustment", any(webterminal::connection_order))
+        .route("/webterminal/connect/{key}", any(webterminal::connect_ws))
+        .route("/webterminal/attach/{key}", any(webterminal::attach_ws))
+        .route("/webterminal/sessions", any(webterminal::sessions))
+        .route("/webterminal/sessions/{key}", any(webterminal::session_item))
+        .route("/webterminal/sessions/{key}/remark", any(webterminal::session_remark))
+        .route("/webterminal/sessions/{key}/stats", any(webterminal::session_stats))
+        .route("/webterminal/shells", any(webterminal::shells))
+        .route("/webterminal/splitlayout", any(webterminal::split_layout))
+        .route("/webterminal/globalshortcuts", any(webterminal::global_shortcuts))
+        .route("/webterminal/logs", any(webterminal::logs))
+        .route("/webterminal/filebrowser/{key}/support", any(webterminal::filebrowser_support))
+        .route("/webterminal/sftp/{key}/search", any(webterminal::sftp_search_ws))
+        .route("/webterminal/sftp/{key}/download.withoutcompression", any(webterminal::sftp_download))
+        .route("/webterminal/sftp/{key}/{op}", any(webterminal::sftp_op))
+        .route("/webterminal/sftp", any(webterminal::sftp_root))
+        .route("/webterminal", any(webterminal::sftp_root))
         .route("/webdav/configure", get(modules::webdav_configure).put(modules::webdav_configure).post(modules::webdav_configure))
         .route("/webdav/status", get(modules::webdav_status))
         .route("/webdav/logs", get(modules::webdav_logs))
@@ -844,6 +851,43 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
     }
     let mut authorized = is_public_path(&path);
     let mut open_token_error = false;
+    {
+        let p = path.strip_prefix("/lucky").unwrap_or(&path);
+        let single_after = |prefix: &str| -> bool {
+            p.strip_prefix(prefix)
+                .map(|rest| !rest.is_empty() && !rest.contains('/'))
+                .unwrap_or(false)
+        };
+        let is_connect = single_after("/api/webterminal/connect/");
+        let is_attach = single_after("/api/webterminal/attach/");
+        let sftp_rest = p.strip_prefix("/api/webterminal/sftp/");
+        let is_search = sftp_rest
+            .and_then(|r| r.strip_suffix("/search"))
+            .map(|mid| !mid.is_empty() && !mid.contains('/'))
+            .unwrap_or(false);
+        let is_download = sftp_rest
+            .and_then(|r| r.strip_suffix("/download.withoutcompression"))
+            .map(|mid| !mid.is_empty() && !mid.contains('/'))
+            .unwrap_or(false);
+        if method == Method::GET && (is_connect || is_attach || is_search || is_download) {
+            let ticket = q(req.uri(), "Lucky-Temp-Access-Ticket").unwrap_or_default();
+            if is_connect || is_attach || is_search {
+                if ticket.is_empty() || !state.auth.consume_temp_ticket(&ticket, p, "GET") {
+                    let mut resp = (StatusCode::OK, Json(json!({"ret": -1, "msg": "login invalid"}))).into_response();
+                    add_cors(&state, req.headers(), resp.headers_mut());
+                    return resp;
+                }
+                authorized = true;
+            } else if !ticket.is_empty() {
+                if !state.auth.consume_temp_ticket(&ticket, p, "GET") {
+                    let mut resp = (StatusCode::OK, Json(json!({"ret": -1, "msg": "login invalid"}))).into_response();
+                    add_cors(&state, req.headers(), resp.headers_mut());
+                    return resp;
+                }
+                authorized = true;
+            }
+        }
+    }
     if !authorized {
         let from_query = q(req.uri(), "openToken");
         let from_header = req.headers().get("openToken").and_then(|v| v.to_str().ok()).map(|s| s.to_string());
@@ -888,7 +932,8 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
                 .map(|s| s.to_string())
                 .or_else(|| q(req.uri(), "Lucky-Temp-Access-Ticket"));
             if let Some(t) = ticket {
-                if state.auth.validate_temp_ticket(&t) {
+                let p_norm = path.strip_prefix("/lucky").unwrap_or(&path);
+                if state.auth.consume_temp_ticket(&t, p_norm, method.as_str()) {
                     authorized = true;
                 }
             }

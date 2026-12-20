@@ -4,8 +4,8 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 81,
-    "diff": 81,
+    "matched": 86,
+    "diff": 76,
     "officialErrors": 0,
     "rustErrors": 8
   },
@@ -85,8 +85,8 @@
     {
       "module": "webterminal",
       "endpoints": 7,
-      "matched": 2,
-      "diff": 5,
+      "matched": 7,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -1722,125 +1722,62 @@
     {
       "module": "webterminal",
       "path": "/api/webterminal/connections",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 0,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "connections",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "webterminal",
-      "path": "/api/webterminal/sessions",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 0,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "sessions",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "webterminal",
-      "path": "/api/webterminal/logs",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 1
-      },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "array-length",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 1
-        }
-      ],
-      "diffCount": 6
-    },
-    {
-      "module": "webterminal",
-      "path": "/api/webterminal/shells",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "shells",
-          "kind": "array-length",
-          "official": 4,
-          "rust": 2
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "webterminal",
+      "path": "/api/webterminal/sessions",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "webterminal",
+      "path": "/api/webterminal/logs",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "webterminal",
+      "path": "/api/webterminal/shells",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "webterminal",
@@ -1860,23 +1797,17 @@
     {
       "module": "webterminal",
       "path": "/api/webterminal/globalshortcuts",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "shortcuts",
-          "kind": "missing-in-rust",
-          "official": null
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "wol",

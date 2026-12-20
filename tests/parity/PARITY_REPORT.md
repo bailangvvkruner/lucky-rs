@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **81**
-- Endpoints with differences: **81**
+- Exact structural/value matches: **86**
+- Endpoints with differences: **76**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **8**
 
@@ -25,7 +25,7 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | ftpserver | 3 | 3 | 0 | 0 | 0 |
 | webdav | 2 | 2 | 0 | 0 | 0 |
 | storage | 6 | 6 | 0 | 0 | 0 |
-| webterminal | 7 | 2 | 5 | 0 | 0 |
+| webterminal | 7 | 7 | 0 | 0 | 0 |
 | wol | 4 | 4 | 0 | 0 | 0 |
 | iconlib | 2 | 2 | 0 | 0 | 0 |
 | ipdb | 5 | 2 | 3 | 0 | 0 |
@@ -114,26 +114,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `$status` status official=200 rust=404
 - `/api/ddns/lastlogs` official=200 rust=404, 1 diff(s)
   - `$status` status official=200 rust=404
-
-### webterminal
-
-- `/api/webterminal/connections` official=200 rust=200, 2 diff(s)
-  - `connections` missing-in-official rust=[]
-  - `list` type official="null" rust="array"
-- `/api/webterminal/sessions` official=200 rust=200, 2 diff(s)
-  - `list` type official="null" rust="array"
-  - `sessions` missing-in-official rust=[]
-- `/api/webterminal/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` array-length official=1 rust=0
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=1
-- `/api/webterminal/shells` official=200 rust=200, 1 diff(s)
-  - `shells` array-length official=4 rust=2
-- `/api/webterminal/globalshortcuts` official=200 rust=200, 1 diff(s)
-  - `shortcuts` missing-in-rust official=null
 
 ### ipdb
 

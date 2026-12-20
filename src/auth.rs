@@ -38,8 +38,6 @@ pub struct TempTicket {
     pub path: String,
     pub query: Value,
     pub expires: DateTime<Utc>,
-    pub max_uses: u32,
-    pub uses: u32,
 }
 
 #[derive(Deserialize)]
@@ -224,32 +222,33 @@ impl AuthManager {
     }
 
     pub fn issue_temp_ticket(&self, method: &str, path: &str, query: Value, ttl: i64) -> TempTicket {
+        let ttl = if ttl <= 0 { 300 } else if ttl > 3600 { 3600 } else { ttl };
+        let now = Utc::now();
         let t = TempTicket {
-            ticket: random_hex(24),
+            ticket: random_b64_url(32),
             method: method.to_uppercase(),
             path: path.to_string(),
             query,
-            expires: Utc::now() + chrono::Duration::seconds(ttl.clamp(5, 300)),
-            max_uses: 16,
-            uses: 0,
+            expires: now + chrono::Duration::seconds(ttl),
         };
+        self.temp_tickets.retain(|_, v| v.expires > now);
         self.temp_tickets.insert(t.ticket.clone(), t.clone());
         t
     }
 
-    pub fn validate_temp_ticket(&self, ticket: &str) -> bool {
-        let now = Utc::now();
-        let mut ok = false;
-        if let Some(mut t) = self.temp_tickets.get_mut(ticket) {
-            if t.expires > now && t.uses < t.max_uses {
-                t.uses += 1;
-                ok = true;
-            }
+    /// One-time ticket consumption bound to method and path (matching restored-go).
+    pub fn consume_temp_ticket(&self, ticket: &str, path: &str, method: &str) -> bool {
+        let Some((_, t)) = self.temp_tickets.remove(ticket) else {
+            return false;
+        };
+        if Utc::now() > t.expires {
+            return false;
         }
-        if !ok {
-            self.temp_tickets.remove(ticket);
+        if t.method != method.to_uppercase() {
+            return false;
         }
-        ok
+        let want = t.path.split('?').next().unwrap_or("");
+        want == path
     }
 
     pub fn verify_password_signature(&self, signature: &str, data: &str) -> bool {

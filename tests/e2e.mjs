@@ -958,7 +958,7 @@ async function main() {
   r = await req('GET', '/lucky/api/webterminal/connections', { token });
   check('webterminal connections list', r.json?.list?.some(x => x.Key === 'term1'));
   r = await req('GET', '/lucky/api/webterminal/sessions', { token });
-  check('webterminal sessions list', r.json?.ret === 0 && Array.isArray(r.json.list));
+  check('webterminal sessions list', r.json?.ret === 0 && (r.json.list === null || Array.isArray(r.json.list)));
   r = await req('PUT', '/lucky/api/webterminal/config', { token, body: { config: { idleTimeout: 45, bufferSize: 2048, heartbeatInterval: 30, maxSessions: 10, sessionKeepAlive: 60 } } });
   check('webterminal config save', r.json?.ret === 0);
   r = await req('GET', '/lucky/api/webterminal/config', { token });
