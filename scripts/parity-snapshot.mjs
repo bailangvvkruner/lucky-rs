@@ -253,6 +253,64 @@ function normalize(value, key = '') {
   }
   return value;
 }
+function normalizeModule(module, path, body) {
+  if (module !== 'ingressprotection' || !body || typeof body !== 'object') return body;
+  if (path === '/api/ingress-protection/runtime' && body.runtime && typeof body.runtime === 'object') {
+    const rt = body.runtime;
+    for (const k of ['totalTCPActive', 'totalProtocolActive', 'totalUDPActive']) {
+      if (typeof rt[k] === 'number') rt[k] = 0;
+    }
+    for (const mapKey of ['classTCPActive', 'workActive', 'reasonCounts']) {
+      if (rt[mapKey] && typeof rt[mapKey] === 'object') {
+        for (const k of Object.keys(rt[mapKey])) if (typeof rt[mapKey][k] === 'number') rt[mapKey][k] = 0;
+      }
+    }
+    if (rt.workClassActive && typeof rt.workClassActive === 'object') {
+      for (const wk of Object.keys(rt.workClassActive)) {
+        const m = rt.workClassActive[wk];
+        if (m && typeof m === 'object') for (const k of Object.keys(m)) if (typeof m[k] === 'number') m[k] = 0;
+      }
+    }
+    if (rt.platformResource && typeof rt.platformResource === 'object' && typeof rt.platformResource.current === 'number') rt.platformResource.current = 0;
+    if (rt.processPressure && typeof rt.processPressure === 'object') {
+      if (typeof rt.processPressure.cpuPercent === 'number') rt.processPressure.cpuPercent = 0;
+      if (typeof rt.processPressure.rawCPUPercent === 'number') rt.processPressure.rawCPUPercent = 0;
+    }
+    if (Array.isArray(rt.endpoints)) {
+      for (const e of rt.endpoints) {
+        if (!e || typeof e !== 'object') continue;
+        for (const k of ['active', 'accepted', 'rejected', 'protocolActive', 'udpActive', 'udpAccepted', 'udpRejected']) {
+          if (typeof e[k] === 'number') e[k] = 0;
+        }
+        for (const k of ['id', 'address']) {
+          if (typeof e[k] === 'string') e[k] = e[k].replace(/:(\d+)$/, ':<port>');
+        }
+        if (e.workActive && typeof e.workActive === 'object') {
+          for (const k of Object.keys(e.workActive)) if (typeof e.workActive[k] === 'number') e.workActive[k] = 0;
+        }
+      }
+    }
+    if (Array.isArray(rt.blockedPrefixes)) rt.blockedPrefixes = [];
+    if (Array.isArray(rt.recentDecisions)) rt.recentDecisions = [];
+    return body;
+  }
+  if (path === '/api/ingress-protection/connections' && body.page && Array.isArray(body.page.items)) {
+    const items = body.page.items;
+    const fields = Array.from(new Set(items.flatMap(it => it && typeof it === 'object' ? Object.keys(it) : []))).sort();
+    body.page = {
+      items: items.length ? [{ _kind: 'ingress-connection', fields }] : [],
+      limit: body.page.limit,
+      offset: body.page.offset,
+      total: body.page.total > 0 ? 1 : 0,
+    };
+    return body;
+  }
+  if (path === '/api/ingress-protection/history') {
+    if (typeof body.snapshot === 'string' && /^[A-Z0-9]{26}$/.test(body.snapshot)) body.snapshot = '<snapshot>';
+    return body;
+  }
+  return body;
+}
 function typeOf(v) {
   if (v === null) return 'null';
   if (Array.isArray(v)) return 'array';
@@ -334,7 +392,7 @@ try {
         official = fe;
       } else {
         official = await getJson(oracle.origin, oracle.token, p);
-        const officialNorm = official.body !== null && official.body !== undefined ? normalize(official.body) : official.text;
+        const officialNorm = official.body !== null && official.body !== undefined ? normalizeModule(module, p, normalize(official.body)) : official.text;
         fixture.endpoints[p] = { status: official.status, body: officialNorm };
         if (official.status === 0 || official.status >= 400 || official.body === null) {
           moduleOfficialErr++; totalOfficialErrors++;
@@ -345,8 +403,8 @@ try {
         moduleRustErr++; totalRustErrors++;
       }
       const officialBody = official.body !== undefined ? official.body : null;
-      const normOfficial = officialBody !== null && officialBody !== undefined ? normalize(officialBody) : official.body;
-      const normRust = rustRes.body !== null && rustRes.body !== undefined ? normalize(rustRes.body) : rustRes.text;
+      const normOfficial = officialBody !== null && officialBody !== undefined ? normalizeModule(module, p, normalize(officialBody)) : official.body;
+      const normRust = rustRes.body !== null && rustRes.body !== undefined ? normalizeModule(module, p, normalize(rustRes.body)) : rustRes.text;
       const diffs = [];
       const stats = { missingKeys: 0, extraKeys: 0, valueDiffs: 0, arrayLengthDiffs: 0 };
       if (official.status !== rustRes.status) {

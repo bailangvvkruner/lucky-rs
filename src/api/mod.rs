@@ -385,20 +385,8 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/stun/{key}/logs", get(modules::stun_rule_logs_path))
         .route("/stun/{key}", get(modules::stun_get).put(modules::stun_upsert).delete(modules::stun_delete))
         // ---- security groups / third party auth ----
-        .route("/security-groups", get(modules::sg_list).post(modules::sg_upsert).put(modules::sg_upsert).delete(modules::sg_delete_body))
-        .route("/security-groups/lite", get(modules::sg_list))
-        .route("/security-groups/users", get(modules::sg_users).post(modules::sg_user_upsert))
-        .route("/security-groups/users/{key}", put(modules::sg_user_upsert).delete(modules::sg_user_delete))
-        .route("/security-groups/users/{key}/mounts", put(modules::sg_user_upsert))
-        .route("/security-groups/oauth-users", get(modules::sg_oauth_users).post(modules::sg_oauth_upsert_body))
-        .route("/security-groups/oauth-users/{key}", put(modules::sg_oauth_upsert).delete(modules::sg_delete))
-        .route("/security-groups/grants", get(modules::sg_grants).post(modules::sg_grant_upsert))
-        .route("/security-groups/grants/{key}", delete(modules::sg_grant_delete))
-        .route("/security-groups/grants/delete", post(modules::sg_grant_delete_body))
-        .route("/security-groups/identity-catalog", get(modules::sg_identity_catalog))
-        .route("/security-groups/identity-bindings/preview", post(modules::sg_identity_preview))
-        .route("/security-groups/identity-bindings/apply", post(modules::sg_identity_preview))
-        .route("/security-groups/{key}", put(modules::sg_upsert).delete(modules::sg_delete))
+        .route("/security-groups", any(crate::securitygroups::dispatch))
+        .route("/security-groups/{*rest}", any(crate::securitygroups::dispatch))
         .route("/thirdPartyAuthManager/list", get(modules::thirdparty_list).post(modules::thirdparty_upsert).put(modules::thirdparty_upsert).delete(modules::thirdparty_delete_body))
         .route("/thirdPartyAuthManager/config", get(modules::thirdparty_config).put(modules::thirdparty_config))
         .route("/thirdPartyAuthManager/logs", get(modules::module_logs))
@@ -528,41 +516,11 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/iconlib/browse", get(iconlib::icon_browse))
         .route("/iconlib/icon", get(iconlib::icon_proxy))
         .route("/iconlib/logs", get(iconlib::icon_logs))
-        .route("/ipdb/items", get(modules::ipdb_items).post(modules::ipdb_upsert).put(modules::ipdb_upsert).delete(modules::ipdb_delete))
-        .route("/ipdb/item", get(modules::ipdb_items).post(modules::ipdb_upsert).put(modules::ipdb_upsert).delete(modules::ipdb_delete))
-        .route("/ipdb/item/{key}", get(modules::ipdb_get).put(modules::ipdb_upsert).delete(modules::ipdb_delete))
-        .route("/ipdb/configure", get(modules::ipdb_configure).put(modules::ipdb_configure))
-        .route("/ipdb/query", get(modules::ipdb_query).post(modules::ipdb_query))
-        .route("/ipdb/logs", get(modules::module_logs))
-        .route("/ipdb/avalidDBFiles", get(modules::generic_list_ok))
-        .route("/ipdb/dbfile", get(modules::generic_ok).delete(modules::generic_ok))
-        .route("/ipdb/download", post(modules::generic_ok))
-        .route("/ipdb/download-tasks", get(modules::generic_list_ok).post(modules::generic_ok).delete(modules::generic_ok))
-        .route("/ipdb/download-tasks/{key}", get(modules::generic_ok).post(modules::generic_ok).delete(modules::generic_ok))
-        .route("/ipdb/download-tasks/stream", get(modules::generic_ok))
-        .route("/ipdb/instanceorderadjustment", get(modules::generic_list_ok).put(webservice::rule_order))
-        .route("/ipdb/update-check", get(modules::generic_ok).post(modules::generic_ok))
-        .route("/ipdb/update-runs", get(modules::generic_list_ok).post(modules::generic_ok).delete(modules::generic_ok))
-        .route("/ipdb/update-runs/{key}", get(modules::generic_ok))
-        .route("/ipdb/update-policy/{key}", get(modules::generic_ok).put(modules::generic_ok).post(modules::generic_ok))
-        .route("/ipdb/update-source/{key}", get(modules::generic_ok).put(modules::generic_ok).post(modules::generic_ok))
-        .route("/ipdb/update/{key}", post(modules::generic_ok).put(modules::generic_ok))
-        .route("/ingress-protection/config", get(modules::ingress_config).put(modules::ingress_config))
-        .route("/ingress-protection/capabilities", get(modules::ingress_capabilities))
-        .route("/ingress-protection/runtime", get(modules::ingress_runtime))
-        .route("/ingress-protection/blocks", get(modules::ingress_blocks).post(modules::ingress_blocks))
-        .route("/ingress-protection/blocks/unblock", post(modules::ingress_unblock))
-        .route("/ingress-protection/connections", get(modules::ingress_connections))
-        .route("/ingress-protection/connections/{key}", get(modules::ingress_connections).delete(modules::ingress_close))
-        .route("/ingress-protection/endpoints/close", post(modules::ingress_close))
-        .route("/ingress-protection/ip-groups/close", post(modules::ingress_close))
-        .route("/ingress-protection/history", get(modules::ingress_history).delete(modules::ingress_history_clear))
-        .route("/ingress-protection/history/clear", post(modules::ingress_history_clear))
-        .route("/ingress-protection/exemptions/preview", post(modules::generic_ok))
-        .route("/ingress-protection/manifests", get(modules::generic_ok))
-        .route("/ingress-protection/recent-decisions/{key}", get(modules::ingress_history))
-        .route("/ingress-protection/udp-sessions", get(modules::ingress_udp_sessions))
-        .route("/ingress-protection/udp-sessions/{key}", get(modules::ingress_udp_sessions))
+        .route("/ipdb/download-tasks/stream", get(crate::ipdb::download_stream))
+        .route("/ipdb", any(crate::ipdb::dispatch))
+        .route("/ipdb/{*rest}", any(crate::ipdb::dispatch))
+        .route("/ingress-protection", any(crate::ingressprotection::dispatch))
+        .route("/ingress-protection/{*rest}", any(crate::ingressprotection::dispatch))
         .route("/lightpanel/{*rest}", get(modules::lightpanel_fallback).post(modules::lightpanel_fallback).put(modules::lightpanel_fallback).delete(modules::lightpanel_fallback))
         .route("/nativepasskey/state", get(modules::nativepasskey_state))
         .route("/nativepasskey/config", get(modules::nativepasskey_config).put(modules::nativepasskey_config))
@@ -850,6 +808,18 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
                 .map(|rest| !rest.is_empty() && !rest.contains('/'))
                 .unwrap_or(false)
         };
+        if method == Method::GET && p == "/api/ipdb/download-tasks/stream" {
+            let ticket = q(req.uri(), "Lucky-Temp-Access-Ticket").unwrap_or_default();
+            if !ticket.is_empty() {
+                if state.auth.consume_temp_ticket(&ticket, p, "GET") {
+                    authorized = true;
+                } else {
+                    let mut resp = (StatusCode::UNAUTHORIZED, "invalid ticket").into_response();
+                    add_cors(&state, req.headers(), resp.headers_mut());
+                    return resp;
+                }
+            }
+        }
         let is_connect = single_after("/api/webterminal/connect/");
         let is_attach = single_after("/api/webterminal/attach/");
         let sftp_rest = p.strip_prefix("/api/webterminal/sftp/");

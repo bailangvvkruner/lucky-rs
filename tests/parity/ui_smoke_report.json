@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/parity-ui-smoke.mjs",
   "server": {
-    "origin": "http://127.0.0.1:33943",
-    "pageUrl": "http://127.0.0.1:33943/lucky/official/",
+    "origin": "http://127.0.0.1:43717",
+    "pageUrl": "http://127.0.0.1:43717/lucky/official/",
     "mode": "spawned-lucky-rs"
   },
   "counts": {
@@ -67,13 +67,13 @@
       "module": "settings",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 5,
+      "apiCalls": 3,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
         "hash": "#/set",
         "title": "Lucky | 设置",
-        "textLen": 1852,
+        "textLen": 1855,
         "sample": "Lucky\n3.10.0\n基础安全\nLucky / 设置 / 基础安全\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功",
         "appChildren": 2,
         "hasLogin": false
@@ -84,7 +84,7 @@
       "module": "webservice",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 7,
+      "apiCalls": 10,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -328,7 +328,7 @@
       "page": {
         "hash": "#/ingress-protection",
         "title": "Lucky | 入口防护",
-        "textLen": 957,
+        "textLen": 1089,
         "sample": "Lucky\n3.10.0\n入口防护\nLucky / 安全中心 / 入口防护\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps",
         "appChildren": 2,
         "hasLogin": false

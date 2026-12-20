@@ -3,6 +3,8 @@ use crate::config::ConfigManager;
 use crate::cron::CronRuntime;
 use crate::ddns::DdnsRuntime;
 use crate::ftp::FtpManager;
+use crate::ipdb::IpdbManager;
+use crate::ingressprotection::IngressProtectionManager;
 use crate::logs::LogStore;
 use crate::logscenter::LogsCenterManager;
 use crate::metrics::Metrics;
@@ -10,6 +12,7 @@ use crate::proxy::portforward::PortForwardManager;
 use crate::proxy::stun::StunRuntimeManager;
 use crate::wol::WolManager;
 use crate::proxy::ProxyManager;
+use crate::securitygroups::SecurityGroupManager;
 use crate::ssl::SslManager;
 use crate::status::StatusCollector;
 use crate::storage::StorageManager;
@@ -39,6 +42,7 @@ pub struct AppState {
     pub status: Arc<StatusCollector>,
     pub proxy: Arc<ProxyManager>,
     pub ssl: Arc<SslManager>,
+    pub securitygroups: Arc<SecurityGroupManager>,
     pub portforward: Arc<PortForwardManager>,
     pub stun: Arc<StunRuntimeManager>,
     pub wol: Arc<WolManager>,
@@ -47,6 +51,8 @@ pub struct AppState {
     pub terminal: Arc<TerminalManager>,
     pub webdav: Arc<WebDavRuntime>,
     pub ftp: Arc<FtpManager>,
+    pub ipdb: Arc<IpdbManager>,
+    pub ingress: Arc<IngressProtectionManager>,
     pub storage: Arc<StorageManager>,
     pub web_dir: PathBuf,
     pub data_dir: PathBuf,
@@ -78,7 +84,17 @@ impl AppState {
         let certs_dir = data_dir.join("certs");
         std::fs::create_dir_all(&certs_dir).ok();
 
-        // allow env listen override only used by main for admin binding
+        // Determine admin HTTP/HTTPS ports for ingress protection runtime reporting.
+        let cfg_snapshot_ports = config.snapshot();
+        let override_port = listen_override.as_ref().and_then(|s| s.rsplit(':').next()).and_then(|p| p.parse::<u16>().ok());
+        let http_port = override_port
+            .or_else(|| cfg_snapshot_ports.base().get("AdminWebListenPort").and_then(|v| v.as_u64()).map(|v| v as u16))
+            .unwrap_or(16601);
+        let https_port = if override_port.is_some() {
+            http_port.saturating_add(1)
+        } else {
+            cfg_snapshot_ports.base().get("AdminWebListenHttpsPort").and_then(|v| v.as_u64()).map(|v| v as u16).unwrap_or(http_port.saturating_add(1))
+        };
         let _ = listen_override;
 
         let storage = StorageManager::new(data_dir.clone());
@@ -109,6 +125,7 @@ impl AppState {
             }
         }
         let ssl = SslManager::new(data_dir.clone(), logs.clone());
+        let securitygroups = SecurityGroupManager::new(&data_dir);
         let mut ssl_rx = ssl.subscribe();
         let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone());
         proxy.start();
@@ -123,6 +140,8 @@ impl AppState {
         let webdav = WebDavRuntime::new(config.clone());
         webdav.start().await;
         let ftp = FtpManager::new(config.clone());
+        let ipdb = IpdbManager::new(&data_dir);
+        let ingress = IngressProtectionManager::new(&data_dir, config.clone(), ipdb.clone(), http_port, https_port);
         {
             let cfg = config.snapshot();
             ftp.apply_initial(&cfg).await;
@@ -137,6 +156,7 @@ impl AppState {
             status: status.clone(),
             proxy,
             ssl,
+            securitygroups: securitygroups.clone(),
             portforward,
             stun,
             wol,
@@ -145,6 +165,8 @@ impl AppState {
             terminal,
             webdav,
             ftp: ftp.clone(),
+            ipdb: ipdb.clone(),
+            ingress: ingress.clone(),
             storage: storage.clone(),
             web_dir,
             data_dir: data_dir.clone(),
@@ -154,6 +176,9 @@ impl AppState {
             status_history: parking_lot::Mutex::new(Vec::new()),
         });
 
+        // SecurityGroups hot reload (LKCF external edits and lucky.json securityGroups edits).
+        securitygroups.start_hot_reload(config.clone());
+        ingress.start_hot_reload();
         // FTP hot reload on config changes (API updates and external file reloads).
         {
             let mut rx = config.changed_tx.subscribe();

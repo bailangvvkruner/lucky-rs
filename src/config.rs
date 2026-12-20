@@ -364,6 +364,15 @@ impl ConfigManager {
             f.sync_all().await?;
         }
         tokio::fs::rename(&tmp, &self.path).await?;
+        // Also maintain the official base LKCF snapshot for compatibility/export checks.
+        if let Some(base) = value.get("base") {
+            if let Ok(plain) = serde_json::to_vec(base) {
+                if let Ok(enc) = crate::ssl::encode_lkcf(&plain) {
+                    let lkcf_path = self.path.with_file_name("lucky_base.lkcf");
+                    let _ = tokio::fs::write(&lkcf_path, enc).await;
+                }
+            }
+        }
         Ok(())
     }
 
