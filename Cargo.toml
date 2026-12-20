@@ -75,7 +75,6 @@ globset = "0.4"
 futures = "0.3"
 httpdate = "1"
 flate2 = "1"
-crc32fast = "1"
 memchr = "2"
 smallvec = "1"
 
