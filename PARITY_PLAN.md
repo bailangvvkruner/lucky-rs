@@ -275,12 +275,45 @@ clean.
       no daemon is available (345/0 with Docker).
 
 ### T11. StorageManagement
-- [ ] List/litelist/items/order adjustment, enable, logs, AliyunPan auth flow
+- [x] List/litelist/items/order adjustment, enable, logs, AliyunPan auth flow
       and auth check, storage roots browse/read/write/upload/download/rename/
-      copy/move/delete, path safety.
-- Acceptance: `tests/e2e-storage.mjs` — real filesystem operations in temp
-  root, traversal rejection, persistence, hot reload, logs; official UI
-  StorageManagement page smoke.
+      copy/move/delete, path safety. Implemented real `StorageManager` and
+      LocalPathBrowser in `src/storage.rs` + handlers/routes in
+      `src/api/{mod,modules}.rs`: local/WebDAV/AliyunPan item normalization,
+      validation and computed `Info`/`MountMsg`; official list/litelist/
+      enable/logs/itemorderadjustment shapes and errors; `lastlogs`,
+      `mountlistcheck` and mockable AliyunPan OAuth authorize/poll/callback
+      flow (no external network); LKCF v2 persistence in
+      `lucky_storagemanagement.lkcf` with restart load, config mirroring and
+      file/config watch hot reload; FTP store-change callbacks; real
+      `local-path-browser` roots/list/mkdir/rename/delete (dirs-first
+      metadata, `showFiles`, `confirmName`, Go-style errors) plus admin
+      read/stat/write/download/copy/move helpers; root-confined storage root
+      operations (`/api/storagemanagement/root/{key}/{op}`) with lexical
+      traversal rejection, symlink canonical confinement, disabled/read-only
+      enforcement and real filesystem browse/read/write/upload/download/rename/
+      copy/move/delete/mkdir/stat; WebDAV `Type=store` mounts resolve live
+      enabled local storage items as mount roots with combined writable
+      enforcement and hot reload.
+- [x] Acceptance: `tests/e2e-storage.mjs` — **172 passed / 0 failed**
+  (real temp-root filesystem operations, traversal + symlink escape rejection,
+  read-only/disabled enforcement, validation/errors, order/enable/litelist,
+  logs pagination/lastlogs, AliyunPan mock auth flow, storage root file API,
+  WebDAV store mount browse/read/write/upload/copy/move/delete, live
+  writable/path/enable hot reload, LKCF persistence across restart, auth
+  enforcement and official frontend served); dedicated parity `storage`
+  fixture **6/6 matched, 0 diff** (`--use-fixtures --only storage`); core
+  regression `tests/e2e.mjs` **338/0** (Docker skipped,
+  `DOCKER_HOST=unix:///tmp/no-docker.sock`); FTP regression
+  `tests/e2e-ftpserver.mjs` **136/0**; WebDAV regression
+  `tests/e2e-webdav.mjs` **174/0**; official UI smoke **34/0** including
+  `#/storagemanagement`.
+  Known bounds: AliyunPan token exchange is intentionally mocked/local (no
+  external network); WebDAV `Type=store` mounts support enabled local
+  storage items only (remote WebDAV/AliyunPan items expose metadata/litelist
+  but not local VFS operations); `mountlistcheck` validates item shape only
+  and does not perform OS-level mounts; storage/auth-pending logs/keys are
+  in-memory while items and issued authorization tokens persist in LKCF.
 
 ### T12. IPDB, IPFilter, IngressProtection and SecurityGroups
 - [ ] IPDB items/dbfile/avalidDBFiles/query/configure, update-source/policy/
