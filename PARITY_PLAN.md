@@ -62,9 +62,16 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       check out (`15 passed, 0 failed`, see
       `scripts/check-official-oracle.mjs`). This is not the restored Go build;
       see `GO_RESTORE_PLAN.md` for the Go source-reconstruction gate.
-- [ ] **T0.2 Route inventory diff committed** — reproducible extraction of
-      official JS/binary routes vs `src/api/mod.rs`; report missing routes by
-      module.
+- [x] **T0.2 Route inventory diff committed** — reproducible extraction in
+      `scripts/extract-official-routes.mjs`: official Go binary Gin route
+      registrations (`go tool objdump` on `...RegisterAPI` + helper functions,
+      781 call sites) and official frontend `web/static/js/*.js` references vs
+      `src/api/mod.rs`; committed `tests/parity/route_inventory.json` and
+      `tests/parity/ROUTE_INVENTORY.md`. Result: 619 official backend routes,
+      531 frontend refs (174 frontend-only/optional e.g. Docker), 517 Rust
+      routes, 461 matched, 35 wildcard fallback covered, **158 missing backend
+      routes** grouped by module (reverseproxy 38, messagechannels 35,
+      webterminal 20, ipfilter 11, luckyid 10, ...).
 - [ ] **T0.3 Parity snapshot runner** — capture official module GET snapshots
       (with auth), run the same requests against Rust, diff JSON keys/values,
       save per-module fixtures under `tests/parity/`.
@@ -257,8 +264,11 @@ hot reload; official UI SSL page smoke.
 - Acceptance: all E2E suites 0 failed against release `.raw` and UPX binary;
   benchmark table recorded; image/artifacts checksummed; pushed to GitHub.
 
-## Current baseline (before T0.2)
+## Current baseline (after T0.2)
 
+- Route inventory (T0.2): official backend **619**, frontend refs **531**,
+  Rust **517**, matched **461**, wildcard fallback **35**, missing **158**
+  (see `tests/parity/ROUTE_INVENTORY.md`), frontend-only refs **174**.
 - Official oracle: **verified** (15/15 checks), 25 modules, frontend 372 assets.
 - Rust core E2E: **315 passed / 0 failed**.
 - Rust HTTP/3 E2E: **30 passed / 0 failed**.
