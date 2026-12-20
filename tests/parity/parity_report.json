@@ -4,8 +4,8 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 37,
-    "diff": 125,
+    "matched": 61,
+    "diff": 101,
     "officialErrors": 0,
     "rustErrors": 8
   },
@@ -13,8 +13,8 @@
     {
       "module": "core",
       "endpoints": 21,
-      "matched": 21,
-      "diff": 0,
+      "matched": 19,
+      "diff": 2,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -29,8 +29,8 @@
     {
       "module": "reverseproxy",
       "endpoints": 13,
-      "matched": 0,
-      "diff": 13,
+      "matched": 13,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -45,8 +45,8 @@
     {
       "module": "ssl",
       "endpoints": 7,
-      "matched": 0,
-      "diff": 7,
+      "matched": 7,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -61,16 +61,16 @@
     {
       "module": "ftpserver",
       "endpoints": 3,
-      "matched": 1,
-      "diff": 2,
+      "matched": 3,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
     {
       "module": "webdav",
       "endpoints": 2,
-      "matched": 1,
-      "diff": 1,
+      "matched": 2,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -101,8 +101,8 @@
     {
       "module": "iconlib",
       "endpoints": 2,
-      "matched": 1,
-      "diff": 1,
+      "matched": 2,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -197,8 +197,8 @@
     {
       "module": "luckypanel",
       "endpoints": 2,
-      "matched": 0,
-      "diff": 2,
+      "matched": 2,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -245,17 +245,36 @@
     {
       "module": "core",
       "path": "/api/baseconfigure",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
+        "valueDiffs": 1,
+        "arrayLengthDiffs": 2
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "netinterfaces",
+          "kind": "array-length",
+          "official": 5,
+          "rust": 4
+        },
+        {
+          "path": "netinterfaces[3].addrs",
+          "kind": "array-length",
+          "official": 2,
+          "rust": 1
+        },
+        {
+          "path": "netinterfaces[3].hardwareAddr",
+          "kind": "value",
+          "official": "be:30:1d:6e:ea:9b",
+          "rust": "be:6d:13:e6:df:ea"
+        }
+      ],
+      "diffCount": 3
     },
     {
       "module": "core",
@@ -380,17 +399,24 @@
     {
       "module": "core",
       "path": "/api/netinterfaces",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "data.IPv4NewInterfaces[1].HardwareAddr",
+          "kind": "value",
+          "official": "be:30:1d:6e:ea:9b",
+          "rust": "be:6d:13:e6:df:ea"
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "core",
@@ -1081,7 +1107,7 @@
     {
       "module": "reverseproxy",
       "path": "/api/webservice/rules",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -1090,20 +1116,13 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "ruleList",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/rules_lite",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -1112,539 +1131,73 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/groups",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 1,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "subRuleCounts.default",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/settings",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 7,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "settings.Statistics.DailyRankSamplesEnabled",
-          "kind": "value",
-          "official": true,
-          "rust": false
-        },
-        {
-          "path": "statisticsMemoryPolicy.availableBytes",
-          "kind": "value",
-          "official": 2440130560,
-          "rust": 4294967296
-        },
-        {
-          "path": "statisticsMemoryPolicy.defaultBytes",
-          "kind": "value",
-          "official": 67108864,
-          "rust": 0
-        },
-        {
-          "path": "statisticsMemoryPolicy.effectiveTotalBytes",
-          "kind": "value",
-          "official": 8272044032,
-          "rust": 8589934592
-        },
-        {
-          "path": "statisticsMemoryPolicy.known",
-          "kind": "value",
-          "official": true,
-          "rust": false
-        },
-        {
-          "path": "statisticsMemoryPolicy.maximumBytes",
-          "kind": "value",
-          "official": 536870912,
-          "rust": 0
-        },
-        {
-          "path": "statisticsMemoryPolicy.reserveBytes",
-          "kind": "value",
-          "official": 827204403,
-          "rust": 858993459
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 4,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "totalExact",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/statistics/summary",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 8,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "statistics",
-          "kind": "missing-in-official",
-          "rust": {}
-        },
-        {
-          "path": "summary.bytesIn",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.bytesOut",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.connections",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.pv",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.requests",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.status4xx",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "summary.status5xx",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 8
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/statistics/meta",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 31,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "meta.abnormalClient4xxThreshold",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.abnormalClient5xxThreshold",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.backendEarlyFlushBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.backendStoragePath",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "meta.browserVisitorCookieEnabled",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "meta.dbSizeBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.droppedEvents",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.earliestRecordAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.enabled",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.lastError",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "meta.lastSampleAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.lastWriteAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.latestRecordAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.maskClientIPInUI",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.maxStorageBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.memoryMaxStorageBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.persistStorage",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.recordAccessEvents",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.recordWAFEvents",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.recordingStartedAt",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.retentionDays",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.sessionTimeoutMinutes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.storageMaintenanceActive",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.storageMode",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "meta.storageQuota.disabled",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "meta.storageQuota.diskAvailableBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.storageQuota.diskReserveBytes",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.storageQuota.diskSpaceKnown",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.storageQuota.diskSpaceLow",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "meta.uvMode",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "meta.visitorCookieMaxAgeDays",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "meta.wafAvailable",
-          "kind": "missing-in-rust",
-          "official": false
-        }
-      ],
-      "diffCount": 32
-    },
-    {
-      "module": "reverseproxy",
-      "path": "/api/webservice/statistics/storage/usage",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 3,
-        "valueDiffs": 1,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "limitBytes",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "statistics service unavailable"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": -1,
-          "rust": 0
-        },
-        {
-          "path": "usage",
-          "kind": "missing-in-official",
-          "rust": {
-            "allocatedBytes": 0,
-            "allocationEstimated": false,
-            "disabled": false,
-            "effectiveLimitBytes": 0,
-            "enabled": false,
-            "logicalBytes": 0,
-            "physicalBytes": 0,
-            "reclaiming": false,
-            "reservedBytes": 0,
-            "runtimeReserveBytes": 0,
-            "targetLimitBytes": 0
-          }
-        },
-        {
-          "path": "usageBytes",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 5
-    },
-    {
-      "module": "reverseproxy",
-      "path": "/api/webservice/auth-pages",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 8,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "settings.Builtins[0].form.password",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "settings.Builtins[0].form.passwordVisibility",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "settings.Builtins[0].form.username",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "settings.Builtins[0].form.usernameVisibility",
-          "kind": "missing-in-rust",
-          "official": "editable"
-        },
-        {
-          "path": "settings.Builtins[0].version",
-          "kind": "missing-in-official",
-          "rust": 1
-        },
-        {
-          "path": "settings.ConfigurationIssues",
-          "kind": "missing-in-rust",
-          "official": null
-        },
-        {
-          "path": "settings.Providers",
-          "kind": "missing-in-rust",
-          "official": [
-            "github",
-            "google",
-            "qq",
-            "weibo",
-            "oidc"
-          ]
-        },
-        {
-          "path": "settings.Usage",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "settings.Version",
-          "kind": "missing-in-rust",
-          "official": "fb6297a4f97166e6e20f9a1de541f5a6de026761107db07144e867fc262f8451"
-        }
-      ],
-      "diffCount": 9
-    },
-    {
-      "module": "reverseproxy",
-      "path": "/api/webservice/error-responses",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 4,
-        "extraKeys": 0,
-        "valueDiffs": 2,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "settings.Builtin.Fallback.Body",
-          "kind": "value",
-          "official": "<!DOCTYPE html>\n\t<html  lang=\"zh\">\n\t  <head>\n\t\t<meta charset=\"utf-8\">\n\t\t<title>Lucky Warning</title>\n\t  </head>\n\t  <body>\n\t\t<center><h1>{{status_code}} {{status_text}}</h1></center>\n\t\t<hr>\n\t\t<center><a href=\"https://lucky666.cn\" target=\"_blank\" style=\"color: black\" >Lucky</a>/web</center>\n\t  </body>\n\t</html>",
-          "rust": "<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<title>Lucky Warning</title>\n</head>\n<body>\n<center><h1>{{status_code}} {{status_text}}</h1></center>\n<hr>\n<center><a href=\"https://lucky666.cn\" target=\"_blank\" style=\"color: black\">Lucky</a>/web</center>\n</body>\n</html>"
-        },
-        {
-          "path": "settings.Builtin.Overrides",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "settings.Builtin.WAF.Body",
-          "kind": "value",
-          "official": "<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n\t<meta charset=\"utf-8\">\n\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\t<meta name=\"robots\" content=\"noindex, nofollow\">\n\t<title>{{status_code}} - Lucky WAF</title>\n\t<style>\n\t\t* { margin: 0; padding: 0; box-sizing: border-box; }\n\t\tbody {\n\t\t\tfont-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\n\t\t\tbackground: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);\n\t\t\tmin-height: 100vh;\n\t\t\tdisplay: flex;\n\t\t\talign-items: center;\n\t\t\tjustify-content: center;\n\t\t\tcolor: #e4e4e4;\n\t\t}\n\t\t.container {\n\t\t\ttext-align: center;\n\t\t\tpadding: 40px;\n\t\t\tmax-width: 600px;\n\t\t\twidth: 90%;\n\t\t}\n\t\t.shield {\n\t\t\twidth: 120px;\n\t\t\theight: 120px;\n\t\t\tmargin: 0 auto 30px;\n\t\t\tposition: relative;\n\t\t\tanimation: pulse 2s ease-in-out infinite;\n\t\t}\n\t\t.shield svg {\n\t\t\twidth: 100%;\n\t\t\theight: 100%;\n\t\t\tfilter: drop-shadow(0 0 20px rgba(79, 172, 254, 0.5));\n\t\t}\n\t\t@keyframes pulse {\n\t\t\t0%, 100% { transform: scale(1); opacity: 1; }\n\t\t\t50% { transform: scale(1.05); opacity: 0.9; }\n\t\t}\n\t\t.status-code {\n\t\t\tfont-size: 72px;\n\t\t\tfont-weight: 700;\n\t\t\tbackground: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);\n\t\t\t-webkit-background-clip: text;\n\t\t\t-webkit-text-fill-color: transparent;\n\t\t\tbackground-clip: text;\n\t\t\tmargin-bottom: 10px;\n\t\t\ttext-shadow: 0 0 30px rgba(79, 172, 254, 0.3);\n\t\t}\n\t\t.status-text {\n\t\t\tfont-size: 24px;\n\t\t\tcolor: #a0a0a0;\n\t\t\tmargin-bottom: 30px;\n\t\t\tfont-weight: 500;\n\t\t}\n\t\t.footer {\n\t\t\tmargin-top: 20px;\n\t\t\tpadding-top: 20px;\n\t\t\tborder-top: 1px solid rgba(255, 255, 255, 0.1);\n\t\t}\n\t\t.footer a {\n\t\t\tcolor: #4facfe;\n\t\t\ttext-decoration: none;\n\t\t\tfont-weight: 600;\n\t\t\ttransition: all 0.3s ease;\n\t\t}\n\t\t.footer a:hover {\n\t\t\tcolor: #00f2fe;\n\t\t\ttext-shadow: 0 0 10px rgba(79, 172, 254, 0.5);\n\t\t}\n\t\t.protected-by {\n\t\t\tfont-size: 13px;\n\t\t\tcolor: #666;\n\t\t\tdisplay: flex;\n\t\t\talign-items: center;\n\t\t\tjustify-content: center;\n\t\t\tgap: 6px;\n\t\t}\n\t\t.lock-icon { width: 14px; height: 14px; }\n\t</style>\n</head>\n<body>\n\t<div class=\"container\">\n\t\t<div class=\"shield\">\n\t\t\t<svg viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n\t\t\t\t<path d=\"M12 2L3 7V12C3 17.55 6.84 22.74 12 24C17.16 22.74 21 17.55 21 12V7L12 2Z\" fill=\"url(#shieldGrad)\" stroke=\"url(#strokeGrad)\" stroke-width=\"0.5\"/>\n\t\t\t\t<path d=\"M10 12L11.5 13.5L14.5 10.5\" stroke=\"white\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t\t\t<defs>\n\t\t\t\t\t<linearGradient id=\"shieldGrad\" x1=\"3\" y1=\"2\" x2=\"21\" y2=\"24\">\n\t\t\t\t\t\t<stop offset=\"0%\" stop-color=\"#4facfe\"/>\n\t\t\t\t\t\t<stop offset=\"100%\" stop-color=\"#00f2fe\"/>\n\t\t\t\t\t</linearGradient>\n\t\t\t\t\t<linearGradient id=\"strokeGrad\" x1=\"3\" y1=\"2\" x2=\"21\" y2=\"24\">\n\t\t\t\t\t\t<stop offset=\"0%\" stop-color=\"#6dd5ed\"/>\n\t\t\t\t\t\t<stop offset=\"100%\" stop-color=\"#2193b0\"/>\n\t\t\t\t\t</linearGradient>\n\t\t\t\t</defs>\n\t\t\t</svg>\n\t\t</div>\n\t\t<div class=\"status-code\">{{status_code}}</div>\n\t\t<div class=\"status-text\">{{status_text}}</div>\n\t\t<div class=\"footer\">\n\t\t\t<div class=\"protected-by\">\n\t\t\t\t<svg class=\"lock-icon\" viewBox=\"0 0 24 24\" fill=\"none\">\n\t\t\t\t\t<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\" stroke=\"#4facfe\" stroke-width=\"2\"/>\n\t\t\t\t\t<path d=\"M8 11V7C8 4.79 9.79 3 12 3C14.21 3 16 4.79 16 7V11\" stroke=\"#4facfe\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n\t\t\t\t</svg>\n\t\t\t\tProtected by <a href=\"https://lucky666.cn\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">Lucky</a> / <a href=\"https://coraza.io\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">CorazaWAF</a>\n\t\t\t</div>\n\t\t</div>\n\t</div>\n</body>\n</html>",
-          "rust": "<!DOCTYPE html><html><body><h1>{{status_code}} Blocked by WAF</h1></body></html>"
-        },
-        {
-          "path": "settings.Builtin.WAFUnavailable",
-          "kind": "missing-in-rust",
-          "official": {
-            "Body": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"robots\" content=\"noindex, nofollow\">\n  <title>503 - WAF 防护不可用 - Lucky</title>\n  <style>\n    :root { color-scheme: light dark; }\n    body { margin: 0; font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.7; }\n    main { max-width: 44rem; margin: 4rem auto; padding: 0 1.25rem; text-align: center; }\n    h1 { font-size: 1.75rem; line-height: 1.4; }\n    h2 { font-size: 1.25rem; }\n    .admin-hint { margin: 2rem 0; text-align: start; }\n    hr { margin-top: 2rem; opacity: 0.3; }\n    a { color: inherit; }\n  </style>\n</head>\n<body>\n  <main>\n    <h1>503 Service Unavailable</h1>\n    <h2>WAF 防护不可用</h2>\n    <p>此站点的 Web 应用防火墙（WAF）当前无法提供防护。为保证访问安全，此请求已被拒绝。请稍后重试或联系网站管理员。</p>\n    <p class=\"admin-hint\">网站管理员：请检查 WAF 模块及绑定实例的启用状态、实例绑定是否正确和加载错误，并查看 Coraza 模块日志及对应子规则日志。</p>\n    <hr>\n    <footer><a href=\"https://lucky666.cn\" target=\"_blank\" rel=\"noopener noreferrer\">Lucky</a>/web</footer>\n  </main>\n</body>\n</html>",
-            "ContentType": "text/html; charset=utf-8"
-          }
-        },
-        {
-          "path": "settings.Usage",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "settings.Version",
-          "kind": "missing-in-rust",
-          "official": "846e41d90e3c40122dbed9411395ab1bbfa40f1c8125e03a6b0c660d7b8b8429"
-        }
-      ],
-      "diffCount": 6
-    },
-    {
-      "module": "reverseproxy",
-      "path": "/api/webservice/cgi/list",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -1653,89 +1206,98 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "reverseproxy",
+      "path": "/api/webservice/statistics/storage/usage",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "reverseproxy",
+      "path": "/api/webservice/auth-pages",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "reverseproxy",
+      "path": "/api/webservice/error-responses",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "reverseproxy",
+      "path": "/api/webservice/cgi/list",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/discovery/platform-services",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 2,
-        "extraKeys": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "services",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "supported",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "warnings",
-          "kind": "missing-in-rust",
-          "official": null
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
       "path": "/api/webservice/discovery/active",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 2,
-        "extraKeys": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "active",
-          "kind": "type",
-          "official": "boolean",
-          "rust": "null"
-        },
-        {
-          "path": "job",
-          "kind": "missing-in-official",
-          "rust": null
-        },
-        {
-          "path": "runtimePlatform",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "tcpCompatibilityModeSupported",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "cron",
@@ -1939,7 +1501,7 @@
     {
       "module": "ssl",
       "path": "/api/ssl",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -1948,262 +1510,98 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ssl",
       "path": "/api/ssl/setting",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 4,
-        "extraKeys": 0,
-        "valueDiffs": 2,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "acmeRecursiveNameservers",
-          "kind": "missing-in-rust",
-          "official": "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1"
-        },
-        {
-          "path": "defaultACMEEMail",
-          "kind": "value",
-          "official": "b4ifjrtl@acme.lucky666.cn",
-          "rust": ""
-        },
-        {
-          "path": "defaultACMERecursiveNameservers",
-          "kind": "missing-in-rust",
-          "official": "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1"
-        },
-        {
-          "path": "shortlivedCheckTimesPerDay",
-          "kind": "missing-in-rust",
-          "official": 4
-        },
-        {
-          "path": "shortlivedRenewalThresholdHours",
-          "kind": "missing-in-rust",
-          "official": 24
-        },
-        {
-          "path": "syncClientRevision",
-          "kind": "value",
-          "official": "09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e",
-          "rust": ""
-        }
-      ],
-      "diffCount": 6
-    },
-    {
-      "module": "ssl",
-      "path": "/api/ssl/logs",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 6
-    },
-    {
-      "module": "ssl",
-      "path": "/api/ssl/credential-sources",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "ssl",
-      "path": "/api/ssl/platform/capabilities",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 8,
-        "extraKeys": 2,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "capabilities.available",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "capabilities.canList",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "capabilities.canRead",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "capabilities.canReloadServices",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "capabilities.canUpdateDatabase",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "capabilities.canWatch",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "capabilities.canWrite",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "capabilities.providers",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "capabilities.supported",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "supported",
-          "kind": "missing-in-rust",
-          "official": false
-        }
-      ],
-      "diffCount": 10
-    },
-    {
-      "module": "ssl",
-      "path": "/api/ssl/ip-source/capabilities",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "capabilities",
-          "kind": "missing-in-official",
-          "rust": {
-            "available": false,
-            "providers": []
-          }
-        },
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": {
-            "maxAddresses": 1,
-            "supported": true
-          }
-        }
-      ],
-      "diffCount": 2
-    },
-    {
-      "module": "ssl",
-      "path": "/api/ssl/client-auth",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 2,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "msg",
-          "kind": "value",
-          "official": "ItemNotFoundForKey client-auth",
-          "rust": "certificate not found"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 2,
-          "rust": 1
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "ssl",
+      "path": "/api/ssl/logs",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "ssl",
+      "path": "/api/ssl/credential-sources",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "ssl",
+      "path": "/api/ssl/platform/capabilities",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "ssl",
+      "path": "/api/ssl/ip-source/capabilities",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "ssl",
+      "path": "/api/ssl/client-auth",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "stun",
@@ -2288,118 +1686,17 @@
     {
       "module": "ftpserver",
       "path": "/api/ftpserver/configure",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 20,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "configure.ActiveConnectionsCheck",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "configure.ActiveTransferPortNon20",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.AdvancedParametersShow",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "configure.AutoFireWall",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "configure.ConfVersion",
-          "kind": "missing-in-rust",
-          "official": 2
-        },
-        {
-          "path": "configure.ConnectionTimeout",
-          "kind": "missing-in-rust",
-          "official": 15
-        },
-        {
-          "path": "configure.DefaultTransferType",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "configure.DisableActiveMode",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.DisableLISTArgs ",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.DisableMFMT",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.DisableMLSD",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "configure.DisableMLST",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "configure.DisableSTAT",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.DisableSYST",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.DisableSite",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.EnableCOMB",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.EnableHASH",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "configure.IdleTimeout",
-          "kind": "missing-in-rust",
-          "official": 1800
-        },
-        {
-          "path": "configure.PasvConnectionsCheck",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "configure.TLSRequired",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 20
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ftpserver",
@@ -2419,49 +1716,17 @@
     {
       "module": "ftpserver",
       "path": "/api/ftpserver/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "webdav",
@@ -2481,49 +1746,17 @@
     {
       "module": "webdav",
       "path": "/api/webdav/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "storage",
@@ -3005,12 +2238,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699138,
+              "ModTime": 1797777978,
               "Name": "dev",
               "Path": "/dev",
               "Size": 340,
               "isDir": true,
-              "modTime": 1797699138,
+              "modTime": 1797777978,
               "mode": 16877,
               "name": "dev",
               "path": "/dev",
@@ -3083,12 +2316,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699138,
+              "ModTime": 1797777978,
               "Name": "proc",
               "Path": "/proc",
               "Size": 0,
               "isDir": true,
-              "modTime": 1797699138,
+              "modTime": 1797777978,
               "mode": 16749,
               "name": "proc",
               "path": "/proc",
@@ -3109,12 +2342,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699371,
+              "ModTime": 1797770976,
               "Name": "run",
               "Path": "/run",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797699371,
+              "modTime": 1797770976,
               "mode": 16877,
               "name": "run",
               "path": "/run",
@@ -3135,12 +2368,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797506577,
+              "ModTime": 1797777963,
               "Name": "sys",
               "Path": "/sys",
               "Size": 0,
               "isDir": true,
-              "modTime": 1797506577,
+              "modTime": 1797777963,
               "mode": 16749,
               "name": "sys",
               "path": "/sys",
@@ -3148,16 +2381,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797762676,
+              "ModTime": 1797781676,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 90112,
+              "Size": 114688,
               "isDir": true,
-              "modTime": 1797762676,
+              "modTime": 1797781676,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 90112
+              "size": 114688
             },
             {
               "IsDir": true,
@@ -3187,12 +2420,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797757148,
+              "ModTime": 1797771482,
               "Name": "workspace",
               "Path": "/workspace",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797757148,
+              "modTime": 1797771482,
               "mode": 17901,
               "name": "workspace",
               "path": "/workspace",
@@ -3297,12 +2530,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699138,
+              "ModTime": 1797777978,
               "Name": "dev",
               "Path": "/dev",
               "Size": 340,
               "isDir": true,
-              "modTime": 1797699138,
+              "modTime": 1797777978,
               "mode": 16877,
               "name": "dev",
               "path": "/dev",
@@ -3375,12 +2608,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699138,
+              "ModTime": 1797777978,
               "Name": "proc",
               "Path": "/proc",
               "Size": 0,
               "isDir": true,
-              "modTime": 1797699138,
+              "modTime": 1797777978,
               "mode": 16749,
               "name": "proc",
               "path": "/proc",
@@ -3401,12 +2634,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797699371,
+              "ModTime": 1797770976,
               "Name": "run",
               "Path": "/run",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797699371,
+              "modTime": 1797770976,
               "mode": 16877,
               "name": "run",
               "path": "/run",
@@ -3427,12 +2660,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797506577,
+              "ModTime": 1797777963,
               "Name": "sys",
               "Path": "/sys",
               "Size": 0,
               "isDir": true,
-              "modTime": 1797506577,
+              "modTime": 1797777963,
               "mode": 16749,
               "name": "sys",
               "path": "/sys",
@@ -3440,16 +2673,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797762676,
+              "ModTime": 1797781676,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 90112,
+              "Size": 114688,
               "isDir": true,
-              "modTime": 1797762676,
+              "modTime": 1797781676,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 90112
+              "size": 114688
             },
             {
               "IsDir": true,
@@ -3479,12 +2712,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797757148,
+              "ModTime": 1797771482,
               "Name": "workspace",
               "Path": "/workspace",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797757148,
+              "modTime": 1797771482,
               "mode": 17901,
               "name": "workspace",
               "path": "/workspace",
@@ -3867,49 +3100,17 @@
     {
       "module": "iconlib",
       "path": "/api/iconlib/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 3,
-        "extraKeys": 2,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "hasMore",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "loadedCount",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "logs",
-          "kind": "array-length",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 1
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ipdb",
@@ -10881,180 +10082,32 @@
     {
       "module": "luckypanel",
       "path": "/api/lightpanel/v1/panels",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 4,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "type",
-          "official": "array",
-          "rust": "object"
-        },
-        {
-          "path": "items",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "panels",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "requestId",
-          "kind": "missing-in-rust",
-          "official": "lp_d525176b76ec9e8184bb6640958452cd"
-        },
-        {
-          "path": "ret",
-          "kind": "missing-in-official",
-          "rust": 0
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "luckypanel",
       "path": "/api/lightpanel/v1/settings",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 11,
-        "extraKeys": 4,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data.capabilities",
-          "kind": "missing-in-rust",
-          "official": {
-            "cloudflared": false,
-            "cron": true,
-            "docker": false,
-            "eventcenter": true,
-            "frp": false,
-            "history": true,
-            "iconlib": true,
-            "logscenter": true,
-            "portforward": true,
-            "rclone": false,
-            "storagemanagement": true,
-            "stun": true,
-            "web": true,
-            "wol": true
-          }
-        },
-        {
-          "path": "data.historyStatus",
-          "kind": "missing-in-rust",
-          "official": {
-            "cleaning": false,
-            "releasedBytes": 0
-          }
-        },
-        {
-          "path": "data.listener",
-          "kind": "missing-in-rust",
-          "official": {
-            "address": "",
-            "tls": false
-          }
-        },
-        {
-          "path": "data.listening",
-          "kind": "missing-in-rust",
-          "official": {
-            "address": "",
-            "tls": false
-          }
-        },
-        {
-          "path": "data.network",
-          "kind": "missing-in-rust",
-          "official": {
-            "prefixes": [
-              "127.0.0.0/8",
-              "::1/128",
-              "10.0.0.0/8",
-              "172.16.0.0/12",
-              "192.168.0.0/16",
-              "fc00::/7"
-            ],
-            "trustedProxies": []
-          }
-        },
-        {
-          "path": "data.referenceStatus",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "data.references",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "data.retention",
-          "kind": "missing-in-rust",
-          "official": {
-            "dailyDays": 365,
-            "hourlyDays": 90,
-            "maxBytes": 268435456,
-            "processDays": 5,
-            "rawDays": 7
-          }
-        },
-        {
-          "path": "data.revision",
-          "kind": "missing-in-rust",
-          "official": "lp_788ba61970427b6d0000f6932566c63c"
-        },
-        {
-          "path": "data.settings",
-          "kind": "missing-in-official",
-          "rust": {}
-        },
-        {
-          "path": "data.usedBytes",
-          "kind": "missing-in-rust",
-          "official": 429
-        },
-        {
-          "path": "requestId",
-          "kind": "missing-in-rust",
-          "official": "lp_ea1419537656bdbb1759021bb0233cd0"
-        },
-        {
-          "path": "ret",
-          "kind": "missing-in-official",
-          "rust": 0
-        },
-        {
-          "path": "settings",
-          "kind": "missing-in-official",
-          "rust": {}
-        },
-        {
-          "path": "sources",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 15
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "firewall",

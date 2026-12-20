@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **37**
-- Endpoints with differences: **125**
+- Exact structural/value matches: **61**
+- Endpoints with differences: **101**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **8**
 
@@ -16,18 +16,18 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 
 | Module | Endpoints | Matched | Diff | Official errors | Rust errors |
 |---|---:|---:|---:|---:|---:|
-| core | 21 | 21 | 0 | 0 | 0 |
+| core | 21 | 19 | 2 | 0 | 0 |
 | ddns | 11 | 0 | 11 | 0 | 2 |
-| reverseproxy | 13 | 0 | 13 | 0 | 0 |
+| reverseproxy | 13 | 13 | 0 | 0 | 0 |
 | cron | 7 | 1 | 6 | 0 | 0 |
-| ssl | 7 | 0 | 7 | 0 | 0 |
+| ssl | 7 | 7 | 0 | 0 | 0 |
 | stun | 2 | 0 | 2 | 0 | 0 |
-| ftpserver | 3 | 1 | 2 | 0 | 0 |
-| webdav | 2 | 1 | 1 | 0 | 0 |
+| ftpserver | 3 | 3 | 0 | 0 | 0 |
+| webdav | 2 | 2 | 0 | 0 | 0 |
 | storage | 6 | 0 | 6 | 0 | 0 |
 | webterminal | 7 | 2 | 5 | 0 | 0 |
 | wol | 4 | 1 | 3 | 0 | 0 |
-| iconlib | 2 | 1 | 1 | 0 | 0 |
+| iconlib | 2 | 2 | 0 | 0 | 0 |
 | ipdb | 5 | 2 | 3 | 0 | 0 |
 | portforward | 4 | 1 | 3 | 0 | 0 |
 | ipfilter | 11 | 0 | 11 | 0 | 0 |
@@ -39,12 +39,21 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | logscenter | 5 | 0 | 5 | 0 | 0 |
 | nativepasskey | 4 | 0 | 4 | 0 | 0 |
 | thirdPartyAuthManager | 3 | 1 | 2 | 0 | 0 |
-| luckypanel | 2 | 0 | 2 | 0 | 0 |
+| luckypanel | 2 | 2 | 0 | 0 | 0 |
 | firewall | 1 | 0 | 1 | 0 | 0 |
 
 ## Differences
 
 Detailed diffs are capped at 12 entries per endpoint here; full details are in `tests/parity/parity_report.json`.
+
+### core
+
+- `/api/baseconfigure` official=200 rust=200, 3 diff(s)
+  - `netinterfaces` array-length official=5 rust=4
+  - `netinterfaces[3].addrs` array-length official=2 rust=1
+  - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
+- `/api/netinterfaces` official=200 rust=200, 1 diff(s)
+  - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
 
 ### ddns
 
@@ -106,86 +115,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 - `/api/ddns/lastlogs` official=200 rust=404, 1 diff(s)
   - `$status` status official=200 rust=404
 
-### reverseproxy
-
-- `/api/webservice/rules` official=200 rust=200, 1 diff(s)
-  - `ruleList` type official="null" rust="array"
-- `/api/webservice/rules_lite` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/webservice/groups` official=200 rust=200, 1 diff(s)
-  - `subRuleCounts.default` missing-in-official rust=0
-- `/api/webservice/settings` official=200 rust=200, 7 diff(s)
-  - `settings.Statistics.DailyRankSamplesEnabled` value official=true rust=false
-  - `statisticsMemoryPolicy.availableBytes` value official=2440130560 rust=4294967296
-  - `statisticsMemoryPolicy.defaultBytes` value official=67108864 rust=0
-  - `statisticsMemoryPolicy.effectiveTotalBytes` value official=8272044032 rust=8589934592
-  - `statisticsMemoryPolicy.known` value official=true rust=false
-  - `statisticsMemoryPolicy.maximumBytes` value official=536870912 rust=0
-  - `statisticsMemoryPolicy.reserveBytes` value official=827204403 rust=858993459
-- `/api/webservice/logs` official=200 rust=200, 4 diff(s)
-  - `page` missing-in-rust official=0
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
-  - `totalExact` missing-in-rust official=true
-- `/api/webservice/statistics/summary` official=200 rust=200, 8 diff(s)
-  - `statistics` missing-in-official rust={}
-  - `summary.bytesIn` missing-in-official rust=0
-  - `summary.bytesOut` missing-in-official rust=0
-  - `summary.connections` missing-in-official rust=0
-  - `summary.pv` missing-in-official rust=0
-  - `summary.requests` missing-in-official rust=0
-  - `summary.status4xx` missing-in-official rust=0
-  - `summary.status5xx` missing-in-official rust=0
-- `/api/webservice/statistics/meta` official=200 rust=200, 32 diff(s)
-  - `meta.abnormalClient4xxThreshold` missing-in-rust official=0
-  - `meta.abnormalClient5xxThreshold` missing-in-rust official=0
-  - `meta.backendEarlyFlushBytes` missing-in-rust official=0
-  - `meta.backendStoragePath` missing-in-rust official=""
-  - `meta.browserVisitorCookieEnabled` missing-in-rust official="<redacted>"
-  - `meta.dbSizeBytes` missing-in-rust official=0
-  - `meta.droppedEvents` missing-in-rust official=0
-  - `meta.earliestRecordAt` missing-in-rust official=0
-  - `meta.enabled` missing-in-rust official=false
-  - `meta.lastError` missing-in-rust official=""
-  - `meta.lastSampleAt` missing-in-rust official=0
-  - `meta.lastWriteAt` missing-in-rust official=0
-  - ... 20 more
-- `/api/webservice/statistics/storage/usage` official=200 rust=200, 5 diff(s)
-  - `limitBytes` missing-in-official rust=0
-  - `msg` missing-in-rust official="statistics service unavailable"
-  - `ret` value official=-1 rust=0
-  - `usage` missing-in-official rust={"allocatedBytes":0,"allocationEstimated":false,"disabled":false,"effectiveLimitBytes":0,"enabled":f
-  - `usageBytes` missing-in-official rust=0
-- `/api/webservice/auth-pages` official=200 rust=200, 9 diff(s)
-  - `settings.Builtins[0].form.password` missing-in-rust official="<redacted>"
-  - `settings.Builtins[0].form.passwordVisibility` missing-in-rust official="<redacted>"
-  - `settings.Builtins[0].form.username` missing-in-rust official=""
-  - `settings.Builtins[0].form.usernameVisibility` missing-in-rust official="editable"
-  - `settings.Builtins[0].version` missing-in-official rust=1
-  - `settings.ConfigurationIssues` missing-in-rust official=null
-  - `settings.Providers` missing-in-rust official=["github","google","qq","weibo","oidc"]
-  - `settings.Usage` missing-in-rust official=[]
-  - `settings.Version` missing-in-rust official="fb6297a4f97166e6e20f9a1de541f5a6de026761107db07144e867fc262f8451"
-- `/api/webservice/error-responses` official=200 rust=200, 6 diff(s)
-  - `settings.Builtin.Fallback.Body` value official="<!DOCTYPE html>\n\t<html  lang=\"zh\">\n\t  <head>\n\t\t<meta charset=\"utf-8\">\n\t\t<title>Lucky  rust="<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n<meta charset=\"utf-8\">\n<title>Lucky Warning</title>
-  - `settings.Builtin.Overrides` missing-in-rust official=[]
-  - `settings.Builtin.WAF.Body` value official="<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n\t<meta charset=\"utf-8\">\n\t<meta name=\"viewport\"  rust="<!DOCTYPE html><html><body><h1>{{status_code}} Blocked by WAF</h1></body></html>"
-  - `settings.Builtin.WAFUnavailable` missing-in-rust official={"Body":"<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"
-  - `settings.Usage` missing-in-rust official=[]
-  - `settings.Version` missing-in-rust official="846e41d90e3c40122dbed9411395ab1bbfa40f1c8125e03a6b0c660d7b8b8429"
-- `/api/webservice/cgi/list` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/webservice/discovery/platform-services` official=200 rust=200, 4 diff(s)
-  - `list` missing-in-official rust=[]
-  - `services` type official="null" rust="array"
-  - `supported` missing-in-rust official=false
-  - `warnings` missing-in-rust official=null
-- `/api/webservice/discovery/active` official=200 rust=200, 4 diff(s)
-  - `active` type official="boolean" rust="null"
-  - `job` missing-in-official rust=null
-  - `runtimePlatform` missing-in-rust official="<redacted>"
-  - `tcpCompatibilityModeSupported` missing-in-rust official=true
-
 ### cron
 
 - `/api/cron/list` official=200 rust=200, 2 diff(s)
@@ -211,45 +140,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `path` missing-in-rust official=""
   - `ret` value official=1 rust=0
 
-### ssl
-
-- `/api/ssl` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/ssl/setting` official=200 rust=200, 6 diff(s)
-  - `acmeRecursiveNameservers` missing-in-rust official="doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1"
-  - `defaultACMEEMail` value official="b4ifjrtl@acme.lucky666.cn" rust=""
-  - `defaultACMERecursiveNameservers` missing-in-rust official="doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1"
-  - `shortlivedCheckTimesPerDay` missing-in-rust official=4
-  - `shortlivedRenewalThresholdHours` missing-in-rust official=24
-  - `syncClientRevision` value official="09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e" rust=""
-- `/api/ssl/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` type official="null" rust="array"
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
-- `/api/ssl/credential-sources` official=200 rust=200, 2 diff(s)
-  - `data` missing-in-rust official=[]
-  - `list` missing-in-official rust=[]
-- `/api/ssl/platform/capabilities` official=200 rust=200, 10 diff(s)
-  - `capabilities.available` missing-in-official rust=false
-  - `capabilities.canList` missing-in-rust official=false
-  - `capabilities.canRead` missing-in-rust official=false
-  - `capabilities.canReloadServices` missing-in-rust official=false
-  - `capabilities.canUpdateDatabase` missing-in-rust official="<redacted>"
-  - `capabilities.canWatch` missing-in-rust official=false
-  - `capabilities.canWrite` missing-in-rust official=false
-  - `capabilities.providers` missing-in-official rust=[]
-  - `capabilities.supported` missing-in-rust official=false
-  - `supported` missing-in-rust official=false
-- `/api/ssl/ip-source/capabilities` official=200 rust=200, 2 diff(s)
-  - `capabilities` missing-in-official rust={"available":false,"providers":[]}
-  - `data` missing-in-rust official={"maxAddresses":1,"supported":true}
-- `/api/ssl/client-auth` official=200 rust=200, 2 diff(s)
-  - `msg` value official="ItemNotFoundForKey client-auth" rust="certificate not found"
-  - `ret` value official=2 rust=1
-
 ### stun
 
 - `/api/stunrulelist` official=200 rust=200, 6 diff(s)
@@ -262,40 +152,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 - `/api/stunrulelist_lite` official=200 rust=200, 2 diff(s)
   - `ModuleEnable` missing-in-rust official=true
   - `list` type official="null" rust="array"
-
-### ftpserver
-
-- `/api/ftpserver/configure` official=200 rust=200, 20 diff(s)
-  - `configure.ActiveConnectionsCheck` missing-in-rust official=0
-  - `configure.ActiveTransferPortNon20` missing-in-rust official=false
-  - `configure.AdvancedParametersShow` missing-in-rust official="<redacted>"
-  - `configure.AutoFireWall` missing-in-rust official=true
-  - `configure.ConfVersion` missing-in-rust official=2
-  - `configure.ConnectionTimeout` missing-in-rust official=15
-  - `configure.DefaultTransferType` missing-in-rust official=1
-  - `configure.DisableActiveMode` missing-in-rust official=false
-  - `configure.DisableLISTArgs ` missing-in-rust official=false
-  - `configure.DisableMFMT` missing-in-rust official=false
-  - `configure.DisableMLSD` missing-in-rust official=true
-  - `configure.DisableMLST` missing-in-rust official=true
-  - ... 8 more
-- `/api/ftpserver/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` type official="null" rust="array"
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
-
-### webdav
-
-- `/api/webdav/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` type official="null" rust="array"
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
 
 ### storage
 
@@ -362,16 +218,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `partial` missing-in-rust official=false
   - `total` missing-in-rust official=0
   - `totalExact` missing-in-rust official=true
-
-### iconlib
-
-- `/api/iconlib/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` array-length official=1 rust=0
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=1
 
 ### ipdb
 
@@ -822,30 +668,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `page` missing-in-rust official=1
   - `pageSize` missing-in-rust official=10
   - `total` missing-in-rust official=0
-
-### luckypanel
-
-- `/api/lightpanel/v1/panels` official=200 rust=200, 6 diff(s)
-  - `data` type official="array" rust="object"
-  - `items` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `panels` missing-in-official rust=[]
-  - `requestId` missing-in-rust official="lp_d525176b76ec9e8184bb6640958452cd"
-  - `ret` missing-in-official rust=0
-- `/api/lightpanel/v1/settings` official=200 rust=200, 15 diff(s)
-  - `data.capabilities` missing-in-rust official={"cloudflared":false,"cron":true,"docker":false,"eventcenter":true,"frp":false,"history":true,"iconl
-  - `data.historyStatus` missing-in-rust official={"cleaning":false,"releasedBytes":0}
-  - `data.listener` missing-in-rust official={"address":"","tls":false}
-  - `data.listening` missing-in-rust official={"address":"","tls":false}
-  - `data.network` missing-in-rust official={"prefixes":["127.0.0.0/8","::1/128","10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","fc00::/7"],"trus
-  - `data.referenceStatus` missing-in-rust official=[]
-  - `data.references` missing-in-rust official=[]
-  - `data.retention` missing-in-rust official={"dailyDays":365,"hourlyDays":90,"maxBytes":268435456,"processDays":5,"rawDays":7}
-  - `data.revision` missing-in-rust official="lp_788ba61970427b6d0000f6932566c63c"
-  - `data.settings` missing-in-official rust={}
-  - `data.usedBytes` missing-in-rust official=429
-  - `requestId` missing-in-rust official="lp_ea1419537656bdbb1759021bb0233cd0"
-  - ... 3 more
 
 ### firewall
 
