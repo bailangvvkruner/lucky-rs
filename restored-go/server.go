@@ -39,6 +39,7 @@ type Server struct {
 	stun      *stunManager
 	ipdb      *ipdbManager
 	luckyid   *luckyIDManager
+	sg        *securityGroupManager
 	httpPort  int
 	httpsPort int
 }
@@ -47,7 +48,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage := newStorageManager(cfg.dataDir)
 	ftp := newFTPManager(cfg.dataDir, storage)
 	storage.onChange = ftp.storeItemChanged
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +274,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case strings.HasPrefix(path, "/api/ipdb/"):
 		s.ipdb.handle(w, r, path)
+		return
+	case path == "/api/security-groups" || strings.HasPrefix(path, "/api/security-groups/"):
+		s.sg.handle(w, r, path)
 		return
 	case path == "/api/luckyid" || strings.HasPrefix(path, "/api/luckyid/"):
 		s.luckyid.handle(w, r, path)
