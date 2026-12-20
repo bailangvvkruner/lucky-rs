@@ -667,100 +667,8 @@ pub async fn ssl_client_auth(State(_state): State<Arc<AppState>>, uri: Uri, meth
 }
 
 // ---------------- CRON ----------------
-pub async fn cron_list(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let m = uri_method_hint(&body);
-    if !body.is_empty() && (m == "POST" || m == "PUT") {
-        let path_key = uri.path().rsplit('/').next().filter(|s| *s != "list").map(|s| s.to_string());
-        let resp = upsert_section(state.clone(), "cron", "list", path_key, body, "cron").await;
-        let _ = resp;
-        let cfg = state.config.snapshot();
-        return json_resp(json!({"ret": 0, "list": state.cron.merged_list(&cfg)}));
-    }
-    if uri.query().map(|qq| qq.contains("delete=1") || qq.contains("action=delete")).unwrap_or(false) {
-        return delete_section(state, "cron", "list", None, &uri, &body, "cron").await;
-    }
-    let cfg = state.config.snapshot();
-    json_resp(json!({"ret": 0, "list": state.cron.merged_list(&cfg)}))
-}
-
-fn uri_method_hint(_body: &Bytes) -> &'static str {
-    "POST"
-}
-
-pub async fn cron_upsert(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let _ = &b;
-    let key = uri.path().split('/').nth(4).filter(|s| !s.is_empty() && *s != "list").map(|s| s.to_string());
-    upsert_section(state, "cron", "list", key, body, "cron").await
-}
-
-pub async fn cron_delete(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let cfg = state.config.snapshot();
-    let b = parse_body(&body);
-    let key = key_of(&b).or_else(|| q(&uri, "key")).or_else(|| q(&uri, "Key"));
-    match key {
-        Some(k) => delete_section(state, "cron", "list", Some(k), &uri, &body, "cron").await,
-        None => {
-            let _ = cfg;
-            fail("missing cron key")
-        }
-    }
-}
-
-pub async fn cron_groups(State(state): State<Arc<AppState>>, method: Method, uri: Uri, body: Bytes) -> Response {
-    if method == Method::POST || method == Method::PUT {
-        return upsert_section(state, "cron", "groups", None, body, "cron").await;
-    }
-    if method == Method::DELETE {
-        return delete_section(state, "cron", "groups", None, &uri, &body, "cron").await;
-    }
-    let list = list_section(&state, "cron", "groups").await;
-    json_resp(json!({"ret": 0, "list": list}))
-}
-
-pub async fn cron_boot_status() -> Response {
-    json_resp(json!({"ret": 0, "status": {"available": true, "reason": "ready"}}))
-}
-
 pub async fn enable_toggle() -> Response {
     json_resp(json!({"ret": 0, "enable": true}))
-}
-
-pub async fn cron_dojobs(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let key = b
-        .get("cronKey")
-        .or_else(|| b.get("Key"))
-        .or_else(|| b.get("key"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .or_else(|| q(&uri, "key"))
-        .or_else(|| q(&uri, "cronKey"))
-        .unwrap_or_default();
-    let idx = b.get("jobIndex").or_else(|| b.get("JobIndex")).and_then(|v| v.as_i64()).unwrap_or(0);
-    match state.cron.trigger(&key, idx).await {
-        v => json_resp(v),
-    }
-}
-
-pub async fn cron_trigger(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let key = b.get("cronKey").or_else(|| b.get("CronKey")).or_else(|| b.get("Key")).or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let idx = b.get("jobIndex").or_else(|| b.get("JobIndex")).and_then(|v| v.as_i64()).unwrap_or(0);
-    json_resp(state.cron.trigger(&key, idx).await)
-}
-
-pub async fn cron_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let (ps, page) = page_params(&uri);
-    json_resp(state.cron.logs(ps, page))
-}
-
-pub async fn cron_expressioncheck(uri: Uri, State(state): State<Arc<AppState>>) -> Response {
-    let expr = q(&uri, "expression").or_else(|| q(&uri, "cron")).unwrap_or_default();
-    let fields: Vec<&str> = expr.split_whitespace().collect();
-    let valid = fields.len() == 5 || fields.len() == 6;
-    let _ = state;
-    json_resp(json!({"ret": 0, "valid": valid, "nextRuns": [], "desc": if valid { "valid cron expression" } else { "invalid cron expression" }}))
 }
 
 // ---------------- IP FILTER ----------------
@@ -3000,3 +2908,4 @@ pub async fn lightpanel_settings() -> Response {
 pub async fn lightpanel_fallback() -> Response {
     json_resp(json!({"ret": 0, "panels": [], "list": [], "items": [], "settings": {}, "data": {}}))
 }
+

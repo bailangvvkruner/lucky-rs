@@ -1,3 +1,4 @@
+pub mod cron;
 pub mod iconlib;
 pub mod luckypanel;
 pub mod luckypanel_lp;
@@ -307,22 +308,24 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/ssl/client-auth/record/{*rest}", get(modules::ssl_client_auth_record).post(modules::ssl_not_found))
         .route("/ssl/client-auth/{*rest}", get(modules::ssl_not_found).post(modules::ssl_not_found).put(modules::ssl_not_found).delete(modules::ssl_not_found))
         // ---- cron ----
-        .route("/cron/list", get(modules::cron_list).post(modules::cron_upsert).put(modules::cron_upsert).delete(modules::cron_delete))
-        .route("/cron/groups", get(modules::cron_groups).post(modules::generic_ok).put(modules::generic_ok).delete(modules::generic_ok))
-        .route("/cron/groups/collapsed", get(modules::generic_list_ok).put(modules::generic_ok))
-        .route("/cron/groups/collapsed/states", get(modules::generic_list_ok).put(modules::generic_ok))
-        .route("/cron/groups/taskcount", get(modules::cron_groups))
-        .route("/cron/groups/orderadjustment", get(modules::generic_ok).put(modules::generic_ok))
-        .route("/cron/taskgrouporderupdate", get(modules::generic_ok).put(modules::generic_ok))
-        .route("/cron/group-operation-catalog", get(modules::generic_list_ok).post(modules::generic_list_ok))
-        .route("/cron/boot-status", get(modules::cron_boot_status).post(modules::cron_boot_status))
-        .route("/cron/enable", get(modules::enable_toggle))
-        .route("/cron/dojobs", get(modules::cron_dojobs).post(modules::cron_dojobs))
-        .route("/cron/jobs/trigger", get(modules::cron_trigger).post(modules::cron_trigger))
-        .route("/cron/logs", get(modules::cron_logs))
-        .route("/cron/expressioncheck", get(modules::cron_expressioncheck).put(modules::cron_expressioncheck))
-        .route("/cron/ipv6-selection-test", get(modules::ddns_ip_test).post(modules::ddns_ip_test))
-        .route("/cron/odhcpdclients", get(modules::ddns_odhcpd))
+        .route("/cron/list", get(cron::list).post(cron::list).put(cron::list).delete(cron::list))
+        .route("/cron/groups", get(cron::groups).post(cron::groups).put(cron::groups).delete(cron::groups))
+        .route("/cron/groups/collapsed", put(cron::group_collapsed))
+        .route("/cron/groups/collapsed/states", get(cron::group_collapsed_states))
+        .route("/cron/groups/taskcount", get(cron::group_taskcount))
+        .route("/cron/groups/orderadjustment", put(cron::group_order))
+        .route("/cron/taskgrouporderupdate", put(cron::task_group_order_update))
+        .route("/cron/taskorderadjustment", put(cron::task_order_adjustment))
+        .route("/cron/group-operation-catalog", post(cron::group_operation_catalog))
+        .route("/cron/boot-status", get(cron::boot_status))
+        .route("/cron/enable", get(cron::enable))
+        .route("/cron/dojobs", get(cron::dojobs))
+        .route("/cron/jobs/trigger", post(cron::jobs_trigger))
+        .route("/cron/logs", get(cron::logs))
+        .route("/cron/lastlogs", get(cron::lastlogs))
+        .route("/cron/expressioncheck", get(cron::expressioncheck))
+        .route("/cron/ipv6-selection-test", post(cron::ipv6_selection_test))
+        .route("/cron/odhcpdclients", get(cron::odhcpdclients))
         // ---- ipfilter ----
         .route("/ipfliter/list", get(modules::ipfilter_list).post(modules::ipfilter_save).put(modules::ipfilter_save).delete(modules::ipfilter_delete_body))
         .route("/ipfliter/listlite", get(modules::ipfilter_list_lite))
@@ -798,6 +801,22 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
             Some(method == Method::GET || method == Method::PATCH)
         } else if p == "/api/webservice/message-callback-channels" {
             Some(method == Method::GET)
+        } else if p.starts_with("/api/cron/") || p == "/api/cron" {
+            let allowed = match p {
+                "/api/cron/list" | "/api/cron/groups" => {
+                    method == Method::GET || method == Method::POST || method == Method::PUT || method == Method::DELETE
+                }
+                "/api/cron/dojobs" | "/api/cron/enable" | "/api/cron/expressioncheck"
+                | "/api/cron/logs" | "/api/cron/lastlogs" | "/api/cron/boot-status"
+                | "/api/cron/odhcpdclients" | "/api/cron/groups/taskcount"
+                | "/api/cron/groups/collapsed/states" => method == Method::GET,
+                "/api/cron/groups/collapsed" | "/api/cron/groups/orderadjustment"
+                | "/api/cron/taskgrouporderupdate" | "/api/cron/taskorderadjustment" => method == Method::PUT,
+                "/api/cron/jobs/trigger" | "/api/cron/group-operation-catalog"
+                | "/api/cron/ipv6-selection-test" => method == Method::POST,
+                _ => true,
+            };
+            Some(allowed)
         } else {
             None
         };

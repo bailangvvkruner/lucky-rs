@@ -103,7 +103,7 @@ impl AppState {
 
         let portforward = PortForwardManager::new(config.clone(), logs.clone());
         let stun = StunRuntime::new(config.clone(), logs.clone());
-        let cron = CronRuntime::new(config.clone(), logs.clone());
+        let cron = CronRuntime::new(config.clone(), logs.clone(), data_dir.clone());
         let ddns = DdnsRuntime::new(config.clone(), logs.clone());
         let terminal = TerminalManager::new(config.clone(), logs.clone());
         let webdav = WebDavRuntime::new(config.clone());
