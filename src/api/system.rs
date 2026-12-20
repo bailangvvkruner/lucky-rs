@@ -1554,18 +1554,16 @@ pub async fn account_recovery() -> Response {
     Json(json!({"ret": 0, "available": false, "status": "unavailable"})).into_response()
 }
 
-pub async fn firewall_status(State(state): State<Arc<AppState>>) -> Response {
-    let cfg = state.config.snapshot();
+pub async fn firewall_status(_state: State<Arc<AppState>>) -> Response {
+    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, false);
     Json(json!({
         "ret": 0,
         "status": {
-            "available": false,
-            "enabled": cfg.base().get("AutoOptionsFirewall").and_then(|v| v.as_bool()).unwrap_or(false),
-            "backend": "none",
-            "message": "host firewall management is delegated to OpenWrt fw4",
-            "plans": []
-        },
-        "detect": {"available": false}
+            "backend": "",
+            "detectedAt": now,
+            "lastChecked": now,
+            "state": "unavailable"
+        }
     }))
     .into_response()
 }
