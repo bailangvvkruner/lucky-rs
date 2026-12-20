@@ -222,6 +222,17 @@ function normalize(value, key = '') {
     };
   }
   if (Array.isArray(value)) {
+    // Local path browser directory listings are host/filesystem dependent
+    // (timestamps, sizes, filenames, paths). Keep structural properties only.
+    if (value.length && value[0] && typeof value[0] === 'object' && 'isDir' in value[0] && 'readable' in value[0] && 'modTime' in value[0] && 'name' in value[0] && 'path' in value[0]) {
+      const dirs = value.filter(v => v.isDir === true);
+      const files = value.filter(v => v.isDir === false);
+      const keys = Array.from(new Set(value.flatMap(v => Object.keys(v)))).sort();
+      const firstFile = value.findIndex(v => v.isDir !== true);
+      const lastDir = value.map(v => v.isDir === true).lastIndexOf(true);
+      const dirsFirst = firstFile === -1 || firstFile > lastDir;
+      return [{ _kind: 'local-path-entries', hasDirs: dirs.length > 0, hasFiles: files.length > 0, dirsFirst, readable: value.every(v => v.readable === true), fields: keys }];
+    }
     if (value.length && value[0] && typeof value[0] === 'object' && 'command' in value[0] && 'username' in value[0]) return value.length ? [{ _kind: 'host-process' }] : [];
     if (value.length && value[0] && typeof value[0] === 'object' && 'protocol' in value[0] && 'localPort' in value[0]) return value.length ? [{ _kind: 'host-connection' }] : [];
     return value.map((v) => normalize(v, key));

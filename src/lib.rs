@@ -10,6 +10,7 @@ pub mod proxy;
 pub mod ssl;
 pub mod state;
 pub mod status;
+pub mod storage;
 pub mod terminal;
 pub mod util;
 pub mod webdav;

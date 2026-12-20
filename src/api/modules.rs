@@ -1220,96 +1220,536 @@ pub async fn eventcenter_event(Path(key): Path<String>) -> Response {
 }
 
 // ---------------- STORAGE ----------------
+async fn mirror_storage_config(state: &Arc<AppState>) {
+    let items = state.storage.items_raw();
+    let res = state
+        .config
+        .update(move |root| {
+            if let Some(o) = root.as_object_mut() {
+                let sec = o.entry("storage".to_string()).or_insert_with(|| json!({}));
+                if let Some(so) = sec.as_object_mut() {
+                    so.insert("list".to_string(), Value::Array(items));
+                }
+            }
+            Ok(())
+        })
+        .await;
+    if let Ok(cfg) = res {
+        state.emit(json!({"type":"module_changed","module":"storage","revision":cfg.revision}));
+    }
+}
+
 pub async fn storage_list(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "storage", "list").await;
-    json_resp(json!({"ret": 0, "list": list, "aliyunpanAuthorizationList": null, "os": "linux"}))
+    json_resp(state.storage.list_response())
 }
-pub async fn storage_upsert(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let path_key = uri.path().split('/').nth(4).filter(|s| !s.is_empty() && *s != "list" && *s != "storagemanagement").map(|s| s.to_string());
-    upsert_section(state, "storage", "list", path_key, body, "storagemanagement").await
+
+pub async fn storage_litelist(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.storage.litelist_response())
 }
+
+pub async fn storage_upsert(State(state): State<Arc<AppState>>, method: Method, body: Bytes) -> Response {
+    if method != Method::POST && method != Method::PUT {
+        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+    }
+    let parsed: Value = match serde_json::from_slice::<Value>(&body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"msg": format!("请求解析出错:{e}"), "ret": 1})),
+            )
+                .into_response();
+        }
+    };
+    if !parsed.is_object() {
+        return json_resp(json!({"msg": "无效的配置数据", "ret": 1}));
+    }
+    if method == Method::POST {
+        match state.storage.create_item(&parsed) {
+            Ok(key) => {
+                mirror_storage_config(&state).await;
+                state.ftp.log_store_callback("add", &key);
+                state.logs.info("storagemanagement", format!("saved item {key}"));
+                json_resp(json!({"key": key, "ret": 0, "warning": ""}))
+            }
+            Err(msg) => json_resp(json!({"msg": msg, "ret": 1})),
+        }
+    } else {
+        match state.storage.update_item(&parsed) {
+            Ok(key) => {
+                mirror_storage_config(&state).await;
+                state.ftp.log_store_callback("update", &key);
+                state.logs.info("storagemanagement", format!("updated item {key}"));
+                json_resp(json!({"key": key, "ret": 0, "warning": ""}))
+            }
+            Err(msg) => json_resp(json!({"msg": msg, "ret": 1})),
+        }
+    }
+}
+
 pub async fn storage_delete(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "storage", "list", None, &uri, &body, "storagemanagement").await
-}
-
-fn list_fs(path: &std::path::Path) -> Result<Vec<Value>, std::io::Error> {
-    let mut out = Vec::new();
-    for e in std::fs::read_dir(path)? {
-        let e = e?;
-        let md = e.metadata()?;
-        let name = e.file_name().to_string_lossy().to_string();
-        let p = e.path();
-        let modified = md.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
-        out.push(json!({
-            "name": name,
-            "Name": name,
-            "path": p.to_string_lossy(),
-            "Path": p.to_string_lossy(),
-            "isDir": md.is_dir(),
-            "IsDir": md.is_dir(),
-            "size": md.len(),
-            "Size": md.len(),
-            "mode": md.permissions().mode(),
-            "modTime": modified,
-            "ModTime": modified
-        }));
+    let b = parse_body(&body);
+    let key = q(&uri, "key")
+        .or_else(|| b.get("Key").and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .or_else(|| b.get("key").and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .unwrap_or_default();
+    let deleted = state.storage.delete_item(&key);
+    if deleted {
+        mirror_storage_config(&state).await;
+        state.ftp.log_store_callback("delete", &key);
+        state.logs.info("storagemanagement", format!("deleted item {key}"));
     }
-    out.sort_by(|a, b| {
-        let da = a.get("isDir").and_then(|v| v.as_bool()).unwrap_or(false);
-        let db = b.get("isDir").and_then(|v| v.as_bool()).unwrap_or(false);
-        db.cmp(&da).then_with(|| a.get("name").and_then(|v| v.as_str()).cmp(&b.get("name").and_then(|v| v.as_str())))
-    });
-    Ok(out)
+    json_resp(json!({"ret": 0}))
 }
 
-fn fs_path(uri: &Uri) -> PathBuf {
-    let p = q(uri, "path").or_else(|| q(uri, "Path")).unwrap_or_else(|| "/".into());
-    PathBuf::from(p)
-}
-
-pub async fn local_fs_list(uri: Uri) -> Response {
-    let p = fs_path(&uri);
-    match list_fs(&p) {
-        Ok(items) => json_resp(json!({"ret": 0, "list": items, "files": items, "path": p.to_string_lossy()})),
-        Err(e) => json_resp(json!({"ret": 1, "msg": format!("{e}"), "list": []})),
+pub async fn storage_enable(State(state): State<Arc<AppState>>, method: Method, uri: Uri, body: Bytes) -> Response {
+    if method == Method::GET || method == Method::PUT || method == Method::POST {
+        let b = if body.is_empty() { json!({}) } else { parse_body(&body) };
+        let key = q(&uri, "key")
+            .or_else(|| b.get("key").and_then(|v| v.as_str()).map(|s| s.to_string()))
+            .or_else(|| b.get("Key").and_then(|v| v.as_str()).map(|s| s.to_string()))
+            .unwrap_or_default();
+        let en = q(&uri, "enable")
+            .or_else(|| b.get("enable").map(|v| match v {
+                Value::Bool(x) => if *x { "true".into() } else { "false".into() },
+                Value::String(s) => s.clone(),
+                _ => "false".into(),
+            }))
+            .unwrap_or_default();
+        match state.storage.enable_item(&key, &en) {
+            Ok(_) => {
+                mirror_storage_config(&state).await;
+                state.ftp.log_store_callback("enable", &key);
+                json_resp(json!({"ret": 0, "warning": ""}))
+            }
+            Err(msg) => json_resp(json!({"msg": msg, "ret": 1})),
+        }
+    } else {
+        (StatusCode::NOT_FOUND, "Are you ok？").into_response()
     }
+}
+
+pub async fn storage_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(10);
+    json_resp(state.storage.logs_page(page, page_size))
+}
+
+pub async fn storage_lastlogs(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.storage.last_log())
+}
+
+pub async fn storage_order(State(state): State<Arc<AppState>>, method: Method, body: Bytes) -> Response {
+    if method != Method::PUT && method != Method::POST {
+        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+    }
+    let parsed: Value = match serde_json::from_slice::<Value>(&body) {
+        Ok(v) => v,
+        Err(e) => {
+            let msg = if body.is_empty() { "unexpected end of JSON input".to_string() } else { e.to_string() };
+            return (StatusCode::BAD_REQUEST, Json(json!({"msg": msg, "ret": 1}))).into_response();
+        }
+    };
+    let mut keys = Vec::new();
+    match &parsed {
+        Value::Array(arr) => {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    keys.push(s.to_string());
+                } else {
+                    return (StatusCode::BAD_REQUEST, Json(json!({"msg": "json: cannot unmarshal into Go value of type []string", "ret": 1}))).into_response();
+                }
+            }
+        }
+        Value::Object(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"msg": "json: cannot unmarshal object into Go value of type []string", "ret": 1})),
+            )
+                .into_response();
+        }
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"msg": "json: cannot unmarshal value into Go value of type []string", "ret": 1})),
+            )
+                .into_response();
+        }
+    }
+    if let Err(e) = state.storage.reorder(&keys) {
+        return json_resp(json!({"msg": e, "ret": 1}));
+    }
+    mirror_storage_config(&state).await;
+    json_resp(json!({"ret": 0}))
+}
+
+pub async fn storage_aliyunpan_auth(State(state): State<Arc<AppState>>, method: Method, uri: Uri) -> Response {
+    if method != Method::GET {
+        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+    }
+    let cb = q(&uri, "cburl");
+    json_resp(state.storage.aliyunpan_auth(cb))
+}
+
+pub async fn storage_aliyunpan_auth_check(State(state): State<Arc<AppState>>, key: Option<Path<String>>, uri: Uri) -> Response {
+    let key = key
+        .map(|p| p.0)
+        .or_else(|| q(&uri, "key"))
+        .unwrap_or_default();
+    json_resp(state.storage.aliyunpan_auth_check(&key))
+}
+
+pub async fn storage_aliyunpan_auth_post(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
+    let code = q(&uri, "code");
+    json_resp(state.storage.aliyunpan_auth_post(&key, code))
+}
+
+pub async fn storage_mountlistcheck(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let parsed: Value = match serde_json::from_slice::<Value>(&body) {
+        Ok(v) => v,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"msg": "Bind error:json: cannot unmarshal object into Go value of type []common.Mount", "ret": 1})),
+            )
+                .into_response();
+        }
+    };
+    let Some(arr) = parsed.as_array() else {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"msg": "Bind error:json: cannot unmarshal object into Go value of type []common.Mount", "ret": 1})),
+        )
+            .into_response();
+    };
+    for (i, raw_item) in arr.iter().enumerate() {
+        let item = crate::storage::normalize_storage_item(raw_item, None);
+        if let Err(err) = crate::storage::validate_storage_item(&item) {
+            let msg = format!(
+                "第 {} 条挂载设置检测失败：{}",
+                i + 1,
+                err.strip_prefix("UnsupportedStorageType ").unwrap_or(&err)
+            );
+            return json_resp(json!({"msg": msg, "ret": 2}));
+        }
+    }
+    let _ = state;
+    json_resp(json!({"ret": 0}))
+}
+
+// ---- root-confined local storage file operations ----
+fn rel_from_body(b: &Value, field: &str) -> String {
+    b.get(field)
+        .or_else(|| match field {
+            "path" => b.get("Path"),
+            "from" => b.get("oldPath").or_else(|| b.get("source")),
+            "to" => b.get("newPath").or_else(|| b.get("destination")).or_else(|| b.get("target")),
+            _ => None,
+        })
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string()
+}
+
+pub async fn storage_root_op(
+    State(state): State<Arc<AppState>>,
+    Path((key, op)): Path<(String, String)>,
+    method: Method,
+    uri: Uri,
+    headers: axum::http::HeaderMap,
+    body: Bytes,
+) -> Response {
+    let b = if body.is_empty() { json!({}) } else { parse_body(&body) };
+    match (method.as_str(), op.as_str()) {
+        ("GET", "browse") | ("GET", "list") => {
+            let rel = q(&uri, "path").unwrap_or_default();
+            let show = q(&uri, "showFiles").map(|v| v != "false" && v != "0").unwrap_or(true);
+            json_resp(state.storage.root_browse(&key, &rel, show))
+        }
+        ("GET", "stat") => {
+            let rel = q(&uri, "path").unwrap_or_default();
+            let r = state.storage.root_browse(&key, &rel, true);
+            if r.get("ret").and_then(|v| v.as_i64()) != Some(0) {
+                return json_resp(r);
+            }
+            let parent_rel = std::path::Path::new(&rel).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+            let name = std::path::Path::new(&rel).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            let browse = state.storage.root_browse(&key, &parent_rel, true);
+            let entry = browse
+                .get("entries")
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.iter().find(|e| e.get("name").and_then(|v| v.as_str()) == Some(name.as_str())))
+                .cloned()
+                .unwrap_or_else(|| json!({"name": name, "path": rel, "isDir": false}));
+            let mut out = entry;
+            if let Some(o) = out.as_object_mut() {
+                o.insert("ret".into(), json!(0));
+            }
+            json_resp(out)
+        }
+        ("GET", "read") => {
+            let rel = q(&uri, "path").unwrap_or_default();
+            let max = q(&uri, "maxSize").and_then(|v| v.parse::<usize>().ok());
+            json_resp(state.storage.root_read(&key, &rel, max))
+        }
+        ("GET", "download") => {
+            let rel = q(&uri, "path").unwrap_or_default();
+            match state.storage.root_download(&key, &rel) {
+                Ok((path, data)) => {
+                    let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "download".into());
+                    let ct = mime_guess::from_path(&path).first_or_octet_stream().to_string();
+                    Response::builder()
+                        .status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, ct)
+                        .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\""))
+                        .body(Body::from(data))
+                        .unwrap_or_else(|_| fail("download failed"))
+                }
+                Err(e) => json_resp(json!({"ret": 1, "msg": e})),
+            }
+        }
+        ("PUT", "write") | ("POST", "write") => {
+            let rel = q(&uri, "path")
+                .or_else(|| b.get("path").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                .or_else(|| b.get("Path").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                .unwrap_or_default();
+            let data: Vec<u8> = if let Some(content) = b.get("content").and_then(|v| v.as_str()) {
+                content.as_bytes().to_vec()
+            } else if let Some(b64) = b.get("contentBase64").and_then(|v| v.as_str()) {
+                crate::util::decode_base64(b64).unwrap_or_default()
+            } else {
+                body.to_vec()
+            };
+            json_resp(state.storage.root_write(&key, &rel, &data))
+        }
+        ("POST", "upload") => {
+            let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            let (file_name, data) = if ct.to_ascii_lowercase().starts_with("multipart/form-data") {
+                match crate::storage::parse_multipart_file(&ct, &body) {
+                    Some(v) => v,
+                    None => return json_resp(json!({"ret": 1, "msg": "missing upload file"})),
+                }
+            } else {
+                let name = q(&uri, "name").or_else(|| b.get("name").and_then(|v| v.as_str()).map(|s| s.to_string())).unwrap_or_default();
+                (name, body.to_vec())
+            };
+            let mut rel = q(&uri, "path").or_else(|| b.get("path").and_then(|v| v.as_str()).map(|s| s.to_string())).unwrap_or_default();
+            if rel.is_empty() {
+                rel = file_name.clone();
+            } else if !rel.ends_with('/') && !rel.ends_with(&format!("/{file_name}")) && !file_name.is_empty() && std::path::Path::new(&rel).extension().is_none() && !std::path::Path::new(&rel).is_absolute() && q(&uri, "path").is_some() && q(&uri, "name").is_some() {
+                rel = format!("{}/{}", rel.trim_end_matches('/'), file_name);
+            } else if !file_name.is_empty() && q(&uri, "path").is_none() && q(&uri, "name").is_some() {
+                rel = file_name.clone();
+            }
+            json_resp(state.storage.root_upload(&key, &rel, &data))
+        }
+        ("POST", "mkdir") => {
+            let rel = q(&uri, "path").unwrap_or_else(|| rel_from_body(&b, "path"));
+            json_resp(state.storage.root_mkdir(&key, &rel))
+        }
+        ("POST", "rename") | ("PUT", "rename") => {
+            let from = q(&uri, "from").unwrap_or_else(|| rel_from_body(&b, "path"));
+            let new_name = b.get("newName").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let to = rel_from_body(&b, "to");
+            let res = if new_name.is_some() {
+                state.storage.root_rename(&key, &from, "", new_name.as_deref())
+            } else {
+                state.storage.root_rename(&key, &from, &to, None)
+            };
+            let mut res = res;
+            if let Some(o) = res.as_object_mut() {
+                if new_name.is_some() {
+                    if let Some(nn) = new_name.as_deref() {
+                        let parent = std::path::Path::new(&from).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+                        o.insert("path".into(), json!(if parent.is_empty() { nn.to_string() } else { format!("{parent}/{nn}") }));
+                    }
+                }
+            }
+            json_resp(res)
+        }
+        ("POST", "copy") | ("PUT", "copy") => {
+            let from = rel_from_body(&b, "from");
+            let to = rel_from_body(&b, "to");
+            json_resp(state.storage.root_copy(&key, &from, &to))
+        }
+        ("POST", "move") | ("PUT", "move") => {
+            let from = rel_from_body(&b, "from");
+            let to = rel_from_body(&b, "to");
+            json_resp(state.storage.root_move(&key, &from, &to))
+        }
+        ("DELETE", "delete") | ("POST", "delete") | ("DELETE", "path") => {
+            let rel = q(&uri, "path")
+                .unwrap_or_else(|| rel_from_body(&b, "path"));
+            json_resp(state.storage.root_delete(&key, &rel))
+        }
+        _ => (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
+    }
+}
+
+// ---- Local path browser ----
+fn parse_show_files(uri: &Uri) -> bool {
+    match q(uri, "showFiles") {
+        Some(v) if !v.is_empty() => v != "false" && v != "0",
+        _ => true,
+    }
+}
+
+pub async fn local_fs_list(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let p = q(&uri, "path").or_else(|| q(&uri, "Path"));
+    json_resp(crate::storage::local_path_list(&state.data_dir, p, parse_show_files(&uri)))
 }
 pub async fn local_fs_read(uri: Uri) -> Response {
-    let p = fs_path(&uri);
+    let p = q(&uri, "path").or_else(|| q(&uri, "Path")).unwrap_or_else(|| "/".into());
     let max = q(&uri, "maxSize").and_then(|v| v.parse::<usize>().ok()).unwrap_or(1024 * 1024);
     match tokio::fs::read(&p).await {
         Ok(data) => {
             let truncated = data.len() > max;
             let slice = &data[..data.len().min(max)];
             let text = String::from_utf8_lossy(slice).to_string();
-            json_resp(json!({"ret": 0, "content": text, "text": text, "truncated": truncated, "size": data.len(), "path": p.to_string_lossy()}))
+            json_resp(json!({"ret": 0, "content": text, "text": text, "truncated": truncated, "size": data.len(), "path": p}))
         }
         Err(e) => json_resp(json!({"ret": 1, "msg": format!("{e}")})),
     }
 }
 pub async fn local_fs_stat(uri: Uri) -> Response {
-    let p = fs_path(&uri);
+    let p = q(&uri, "path").or_else(|| q(&uri, "Path")).unwrap_or_else(|| "/".into());
     match tokio::fs::metadata(&p).await {
         Ok(md) => json_resp(json!({
             "ret": 0, "exists": true, "isDir": md.is_dir(), "size": md.len(),
-            "path": p.to_string_lossy(), "name": p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
+            "path": p, "name": std::path::Path::new(&p).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
             "modTime": md.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0)
         })),
         Err(_) => json_resp(json!({"ret": 0, "exists": false, "isDir": false, "size": 0})),
     }
 }
-pub async fn local_fs_roots() -> Response {
-    let mut roots = vec![json!({"name": "/", "path": "/"})];
-    for p in ["/mnt", "/data", "/opt", "/tmp", "/etc", "/var", "/root", "/home"] {
-        if std::path::Path::new(p).exists() {
-            roots.push(json!({"name": p, "path": p}));
-        }
-    }
-    json_resp(json!({"ret": 0, "roots": roots, "list": roots}))
+pub async fn local_fs_roots(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(crate::storage::local_path_roots(&state.data_dir))
 }
 pub async fn local_fs_info(uri: Uri) -> Response {
-    let p = fs_path(&uri);
-    json_resp(json!({"ret": 0, "path": p.to_string_lossy(), "exists": p.exists(), "separator": "/"}))
+    let p = q(&uri, "path").or_else(|| q(&uri, "Path")).unwrap_or_else(|| "/".into());
+    json_resp(json!({"ret": 0, "path": p, "exists": std::path::Path::new(&p).exists(), "separator": "/"}))
+}
+pub async fn local_fs_mkdir(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let resp = crate::storage::local_path_mkdir(&state.data_dir, &b);
+    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
+        state.storage.add_log("info", format!("local path mkdir {}", resp.get("path").and_then(|v| v.as_str()).unwrap_or("")));
+    }
+    json_resp(resp)
+}
+pub async fn local_fs_rename(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let resp = crate::storage::local_path_rename(&state.data_dir, &b);
+    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
+        state.storage.add_log("info", format!("local path rename {}", resp.get("path").and_then(|v| v.as_str()).unwrap_or("")));
+    }
+    json_resp(resp)
+}
+pub async fn local_fs_delete(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let resp = crate::storage::local_path_delete(&state.data_dir, &b);
+    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
+        state.storage.add_log("info", "local path delete");
+    }
+    json_resp(resp)
+}
+
+// Local path browser extra file operations (scoped to absolute paths, admin only).
+pub async fn local_fs_write(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+    let p = q(&uri, "path").unwrap_or_default();
+    if p.trim().is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "path is required"}));
+    }
+    let b = parse_body(&body);
+    let data = if let Some(c) = b.get("content").and_then(|v| v.as_str()) {
+        c.as_bytes().to_vec()
+    } else if let Some(b64) = b.get("contentBase64").and_then(|v| v.as_str()) {
+        crate::util::decode_base64(b64).unwrap_or_default()
+    } else {
+        body.to_vec()
+    };
+    let abs = if std::path::Path::new(&p).is_absolute() {
+        crate::storage::lexical_clean(std::path::Path::new(&p))
+    } else {
+        std::env::current_dir().unwrap_or_default().join(&p)
+    };
+    if let Some(parent) = abs.parent() {
+        let _ = tokio::fs::create_dir_all(parent).await;
+    }
+    match tokio::fs::write(&abs, &data).await {
+        Ok(_) => {
+            state.storage.add_log("info", format!("local path write {}", abs.display()));
+            json_resp(json!({"ret": 0, "path": abs.to_string_lossy(), "size": data.len()}))
+        }
+        Err(e) => json_resp(json!({"ret": 1, "msg": format!("write failed: {e}")})),
+    }
+}
+pub async fn local_fs_download(uri: Uri) -> Response {
+    let p = q(&uri, "path").unwrap_or_default();
+    if p.trim().is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "path is required"}));
+    }
+    let path = std::path::PathBuf::from(&p);
+    match tokio::fs::read(&path).await {
+        Ok(data) => {
+            let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "download".into());
+            let ct = mime_guess::from_path(&path).first_or_octet_stream().to_string();
+            Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, ct)
+                .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\""))
+                .body(Body::from(data))
+                .unwrap_or_else(|_| fail("download failed"))
+        }
+        Err(e) => json_resp(json!({"ret": 1, "msg": format!("{e}")})),
+    }
+}
+pub async fn local_fs_copy_move(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let from = b.get("from").or_else(|| b.get("oldPath")).or_else(|| b.get("source")).or_else(|| b.get("path")).and_then(|v| v.as_str()).unwrap_or("");
+    let to = b.get("to").or_else(|| b.get("newPath")).or_else(|| b.get("destination")).or_else(|| b.get("target")).and_then(|v| v.as_str()).unwrap_or("");
+    if from.trim().is_empty() || to.trim().is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "from and to are required"}));
+    }
+    let is_move = uri.path().ends_with("/move");
+    let src = std::path::PathBuf::from(from);
+    let dst = std::path::PathBuf::from(to);
+    if let Some(parent) = dst.parent() {
+        let _ = tokio::fs::create_dir_all(parent).await;
+    }
+    let res = if is_move {
+        tokio::fs::rename(&src, &dst).await.map(|_| ())
+    } else {
+        let md = tokio::fs::metadata(&src).await;
+        match md {
+            Ok(m) if m.is_dir() => {
+                let mut stack = vec![(src.clone(), dst.clone())];
+                let mut r = Ok(());
+                while let Some((s, d)) = stack.pop() {
+                    if let Err(e) = tokio::fs::create_dir_all(&d).await { r = Err(e); break; }
+                    let mut rd = match tokio::fs::read_dir(&s).await { Ok(x) => x, Err(e) => { r = Err(e); break; } };
+                    while let Ok(Some(ent)) = rd.next_entry().await {
+                        let p = ent.path();
+                        let t = d.join(ent.file_name());
+                        if let Ok(m) = tokio::fs::metadata(&p).await {
+                            if m.is_dir() { stack.push((p, t)); }
+                            else if let Err(e) = tokio::fs::copy(&p, &t).await { r = Err(e); break; }
+                        }
+                    }
+                }
+                r
+            }
+            Ok(_) => tokio::fs::copy(&src, &dst).await.map(|_| ()),
+            Err(e) => Err(e),
+        }
+    };
+    match res {
+        Ok(_) => {
+            state.storage.add_log("info", format!("local path {} {} -> {}", if is_move { "move" } else { "copy" }, from, to));
+            json_resp(json!({"ret": 0, "from": from, "path": to}))
+        }
+        Err(e) => json_resp(json!({"ret": 1, "msg": format!("{} failed: {e}", if is_move { "move" } else { "copy" })})),
+    }
 }
 
 // ---------------- WEBTERMINAL ----------------
@@ -2453,54 +2893,6 @@ pub async fn webterminal_connections_delete(State(state): State<Arc<AppState>>, 
 }
 
 // ---------------- EXTRA ADMIN HELPERS ----------------
-pub async fn local_fs_mkdir(State(_state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let p = b.get("path").or_else(|| b.get("Path")).and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| fs_path(&uri).to_string_lossy().to_string());
-    if p.trim().is_empty() {
-        return fail("path is required");
-    }
-    match tokio::fs::create_dir_all(&p).await {
-        Ok(_) => json_resp(json!({"ret": 0, "path": p, "msg": "created"})),
-        Err(e) => fail(format!("mkdir failed: {e}")),
-    }
-}
-
-pub async fn local_fs_rename(State(_state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let src = b.get("path").or_else(|| b.get("Path")).or_else(|| b.get("oldPath")).and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| fs_path(&uri).to_string_lossy().to_string());
-    let new_name = b.get("newName").or_else(|| b.get("name")).and_then(|v| v.as_str()).unwrap_or("");
-    if src.trim().is_empty() || new_name.trim().is_empty() {
-        return fail("path and newName are required");
-    }
-    if new_name.contains('/') || new_name.contains('\\') || new_name == "." || new_name == ".." {
-        return fail("invalid newName");
-    }
-    let src_path = std::path::Path::new(&src);
-    let Some(parent) = src_path.parent() else { return fail("invalid path") };
-    let dst = parent.join(new_name);
-    match tokio::fs::rename(&src, &dst).await {
-        Ok(_) => json_resp(json!({"ret": 0, "path": dst.to_string_lossy(), "oldPath": src})),
-        Err(e) => fail(format!("rename failed: {e}")),
-    }
-}
-
-pub async fn local_fs_delete(State(_state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let p = b.get("path").or_else(|| b.get("Path")).and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| fs_path(&uri).to_string_lossy().to_string());
-    if p.trim().is_empty() || p == "/" {
-        return fail("refusing to delete root");
-    }
-    let md = match tokio::fs::symlink_metadata(&p).await {
-        Ok(m) => m,
-        Err(e) => return fail(format!("stat failed: {e}")),
-    };
-    let res = if md.is_dir() { tokio::fs::remove_dir_all(&p).await } else { tokio::fs::remove_file(&p).await };
-    match res {
-        Ok(_) => json_resp(json!({"ret": 0, "deleted": p})),
-        Err(e) => fail(format!("delete failed: {e}")),
-    }
-}
-
 pub async fn wol_groups_save(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     let b = parse_body(&body);
     if uri.path().contains("collapsed") && b.get("groups").is_none() {

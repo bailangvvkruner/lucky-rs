@@ -400,9 +400,56 @@ impl WebDavRuntime {
         if let Some(arr) = user.get("MountList").and_then(|v| v.as_array()) {
             for mv in arr {
                 if let Some(obj) = mv.as_object() {
-                    let typ = map_str(obj, "Type");
-                    if typ.is_empty() || typ == "local" {
+                    let mut typ = map_str(obj, "Type");
+                    if typ.is_empty() {
+                        typ = "local".into();
+                    }
+                    if typ == "local" {
                         mounts.push(Value::Object(obj.clone()));
+                    } else if typ == "store" {
+                        // Resolve a StorageManagement item as a live mount root.
+                        // The config snapshot is read on every request, so item
+                        // update/enable/disable applies immediately (hot reload).
+                        let key = map_str(obj, "Param");
+                        let storage_list = cfg
+                            .value
+                            .pointer("/storage/list")
+                            .and_then(|v| v.as_array())
+                            .cloned()
+                            .unwrap_or_default();
+                        let found = storage_list.iter().find(|it| {
+                            it.get("Key").and_then(|v| v.as_str()) == Some(key.as_str())
+                        });
+                        let Some(item) = found else { continue };
+                        if item.get("Type").and_then(|v| v.as_str()) != Some("local") {
+                            continue;
+                        }
+                        if item.get("Enable").and_then(|v| v.as_bool()) == Some(false) {
+                            continue;
+                        }
+                        let local = item
+                            .pointer("/Params/LocalPath")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
+                        if local.trim().is_empty() {
+                            continue;
+                        }
+                        let root = abs_path(local);
+                        if !root.is_dir() {
+                            continue;
+                        }
+                        let item_writable = item.get("Writable").and_then(|v| v.as_bool()).unwrap_or(true);
+                        let mount_wr = mount_writable(mv) && item_writable;
+                        let mut eff = obj.clone();
+                        eff.insert("Param".into(), json!(root.to_string_lossy()));
+                        eff.insert("Writable".into(), json!(mount_wr));
+                        if !eff.contains_key("DisplayName") {
+                            let remark = item.get("Remark").and_then(|v| v.as_str()).unwrap_or("");
+                            if !remark.is_empty() {
+                                eff.insert("DisplayName".into(), json!(remark));
+                            }
+                        }
+                        mounts.push(Value::Object(eff));
                     }
                 }
             }

@@ -9,6 +9,7 @@ use crate::proxy::l4::{PortForwardManager, StunRuntime};
 use crate::proxy::ProxyManager;
 use crate::ssl::SslManager;
 use crate::status::StatusCollector;
+use crate::storage::StorageManager;
 use crate::terminal::TerminalManager;
 use crate::webdav::WebDavRuntime;
 use bytes::Bytes;
@@ -18,6 +19,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime};
 use tokio::sync::broadcast;
+use notify::Watcher;
 
 pub struct CachedAsset {
     pub modified: SystemTime,
@@ -40,6 +42,7 @@ pub struct AppState {
     pub terminal: Arc<TerminalManager>,
     pub webdav: Arc<WebDavRuntime>,
     pub ftp: Arc<FtpManager>,
+    pub storage: Arc<StorageManager>,
     pub web_dir: PathBuf,
     pub data_dir: PathBuf,
     pub events: broadcast::Sender<Value>,
@@ -65,6 +68,33 @@ impl AppState {
         // allow env listen override only used by main for admin binding
         let _ = listen_override;
 
+        let storage = StorageManager::new(data_dir.clone());
+        {
+            let cfg = config.snapshot();
+            let cfg_items = cfg
+                .value
+                .pointer("/storage/list")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let mgr_items = storage.items_raw();
+            if mgr_items.is_empty() && !cfg_items.is_empty() {
+                storage.load_items_from_config(&cfg_items);
+            } else if mgr_items != cfg_items {
+                let items_c = mgr_items.clone();
+                let _ = config
+                    .update(move |root| {
+                        if let Some(o) = root.as_object_mut() {
+                            let sec = o.entry("storage".to_string()).or_insert_with(|| json!({}));
+                            if let Some(so) = sec.as_object_mut() {
+                                so.insert("list".to_string(), Value::Array(items_c));
+                            }
+                        }
+                        Ok(())
+                    })
+                    .await;
+            }
+        }
         let ssl = SslManager::new(data_dir.clone(), logs.clone());
         let mut ssl_rx = ssl.subscribe();
         let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone());
@@ -99,6 +129,7 @@ impl AppState {
             terminal,
             webdav,
             ftp: ftp.clone(),
+            storage: storage.clone(),
             web_dir,
             data_dir: data_dir.clone(),
             events: events.clone(),
@@ -120,6 +151,82 @@ impl AppState {
                     }
                 }
             });
+        }
+        // Mirror external lucky.json storage list changes into the StorageManager.
+        {
+            let mut rx = config.changed_tx.subscribe();
+            let storage_watch = storage.clone();
+            tokio::spawn(async move {
+                loop {
+                    match rx.recv().await {
+                        Ok(cfg) => {
+                            let list = cfg
+                                .value
+                                .pointer("/storage/list")
+                                .and_then(|v| v.as_array())
+                                .cloned()
+                                .unwrap_or_default();
+                            storage_watch.sync_from_config_values(&list);
+                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+            });
+        }
+        // Watch the storage LKCF file for external hot-reload edits.
+        {
+            let storage_watch = storage.clone();
+            let config_watch = config.clone();
+            let watch_path = storage.path.clone();
+            let watch_dir = watch_path.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| data_dir.clone());
+            let file_name = watch_path.file_name().map(|s| s.to_os_string());
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+            if let Ok(mut watcher) = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+                if let Ok(ev) = res {
+                    if let Some(fname) = file_name.as_ref() {
+                        if ev.paths.iter().any(|p| p.file_name() == Some(fname.as_os_str())) {
+                            let _ = tx.send(());
+                        }
+                    }
+                }
+            }) {
+                if watcher.watch(&watch_dir, notify::RecursiveMode::NonRecursive).is_ok() {
+                    tokio::spawn(async move {
+                        let mut _watcher = watcher;
+                        let mut debounce: Option<tokio::time::Instant> = None;
+                        loop {
+                            let timeout = match debounce {
+                                Some(t) => t.saturating_duration_since(tokio::time::Instant::now()),
+                                None => std::time::Duration::from_secs(3600),
+                            };
+                            tokio::select! {
+                                r = rx.recv() => {
+                                    if r.is_none() { break; }
+                                    debounce = Some(tokio::time::Instant::now() + std::time::Duration::from_millis(150));
+                                }
+                                _ = tokio::time::sleep(timeout), if debounce.is_some() => {
+                                    debounce = None;
+                                    if storage_watch.reload_from_file() {
+                                        let items = storage_watch.items_raw();
+                                        let _ = config_watch
+                                            .update(move |root| {
+                                                if let Some(o) = root.as_object_mut() {
+                                                    let sec = o.entry("storage".to_string()).or_insert_with(|| json!({}));
+                                                    if let Some(so) = sec.as_object_mut() {
+                                                        so.insert("list".to_string(), Value::Array(items));
+                                                    }
+                                                }
+                                                Ok(())
+                                            })
+                                            .await;
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
         }
         // Keep the reverse-proxy TLS resolver in sync with SSL certificate store changes.
         let st_ssl = Arc::clone(&state);
