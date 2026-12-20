@@ -898,6 +898,31 @@ impl StorageManager {
         })
     }
 
+    pub fn root_stat(&self, key: &str, rel: &str) -> Value {
+        let (_root, target, _writable) = match self.confine_root(key, rel) {
+            Ok(v) => v,
+            Err(e) => return json!({"ret": 1, "msg": e}),
+        };
+        let md = match fs::metadata(&target) {
+            Ok(m) => m,
+            Err(e) => return json!({"ret": 1, "msg": io_err_go("lstat", &target, &e)}),
+        };
+        let name = target
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        json!({
+            "ret": 0,
+            "key": key,
+            "name": name,
+            "path": rel,
+            "isDir": md.is_dir(),
+            "size": md.len(),
+            "modTime": md.modified().map(rfc3339_time).unwrap_or_default(),
+            "readable": fs::File::open(&target).is_ok()
+        })
+    }
+
     pub fn root_read(&self, key: &str, rel: &str, max_size: Option<usize>) -> Value {
         let (_root, target, _writable) = match self.confine_root(key, rel) {
             Ok(v) => v,

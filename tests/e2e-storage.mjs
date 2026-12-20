@@ -455,7 +455,7 @@ try {
   check('root write creates file', r.json?.ret === 0 && r.json?.size === 18 &&
     fs.readFileSync(path.join(rootDir, 'uploads', 'u.txt'), 'utf8') === 'uploaded-via-write', r.text);
   r = await api('POST', `/api/storagemanagement/root/${key1}/upload?path=${encodeURIComponent('uploads/up.bin')}&name=up.bin`, { token, rawBuf: Buffer.from('binary-up-bytes') });
-  check('root upload raw bytes', r.json?.ret === 0 && r.json?.size === 16 &&
+  check('root upload raw bytes', r.json?.ret === 0 && r.json?.size === 15 &&
     fs.readFileSync(path.join(rootDir, 'uploads', 'up.bin'), 'utf8') === 'binary-up-bytes', r.text);
   r = await api('GET', `/api/storagemanagement/root/${key1}/download?path=${encodeURIComponent('docs/readme.txt')}`, { token });
   check('root download bytes + headers', r.status === 200 && r.buf.toString() === 'hello storage' &&

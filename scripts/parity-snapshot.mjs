@@ -249,7 +249,7 @@ function normalize(value, key = '') {
     // LightPanel request/revision ids are random per process.
     if (/^lp_[0-9a-f]{32}$/.test(value)) return '<lp-id>';
     // Normalize host-specific absolute data directories out of fixture values.
-    if (/^\/(?:tmp|workspace)\//.test(value)) return '<path>';
+    if (/^\/(?:tmp|workspace)(?:\/|$)/.test(value)) return '<path>';
   }
   return value;
 }

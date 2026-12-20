@@ -1468,24 +1468,7 @@ pub async fn storage_root_op(
         }
         ("GET", "stat") => {
             let rel = q(&uri, "path").unwrap_or_default();
-            let r = state.storage.root_browse(&key, &rel, true);
-            if r.get("ret").and_then(|v| v.as_i64()) != Some(0) {
-                return json_resp(r);
-            }
-            let parent_rel = std::path::Path::new(&rel).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-            let name = std::path::Path::new(&rel).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            let browse = state.storage.root_browse(&key, &parent_rel, true);
-            let entry = browse
-                .get("entries")
-                .and_then(|v| v.as_array())
-                .and_then(|a| a.iter().find(|e| e.get("name").and_then(|v| v.as_str()) == Some(name.as_str())))
-                .cloned()
-                .unwrap_or_else(|| json!({"name": name, "path": rel, "isDir": false}));
-            let mut out = entry;
-            if let Some(o) = out.as_object_mut() {
-                o.insert("ret".into(), json!(0));
-            }
-            json_resp(out)
+            json_resp(state.storage.root_stat(&key, &rel))
         }
         ("GET", "read") => {
             let rel = q(&uri, "path").unwrap_or_default();
