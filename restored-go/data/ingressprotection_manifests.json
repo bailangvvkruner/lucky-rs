@@ -1,0 +1,514 @@
+{
+  "manifests": [
+    {
+      "module": "LuckyWeb",
+      "protectionKind": "direct",
+      "coverageLevel": "partial",
+      "hooks": [
+        "ResourceHooksV8",
+        "atomic_fd_reservation",
+        "authentication",
+        "connection_context",
+        "exact_anomaly_source",
+        "first_byte",
+        "global_httputils_outbound_tcp",
+        "http_request",
+        "listener",
+        "listener_socket_lifecycle",
+        "module_api_task",
+        "origin_class_propagation",
+        "public_api_classification",
+        "repeated_forwarded_chain",
+        "safe_entry_probe",
+        "tls_handshake",
+        "tls_pre_clienthello_admission",
+        "weighted_authentication"
+      ],
+      "gaps": [
+        "HTTP/2 control-frame churn still relies on the patched Go runtime and stream caps",
+        "admin route-specific decompression, parser, file and storage work hooks are pending",
+        "direct net.Dial and third-party HTTP stacks require their own hook and are not covered by the httputils safety net"
+      ],
+      "notes": "admin classify/session pools and expensive authentication work are isolated; shared httputils dials inherit public, admin-session or core origin without double charging module-specific dials"
+    },
+    {
+      "module": "SharedMux",
+      "protectionKind": "direct",
+      "coverageLevel": "partial",
+      "hooks": [
+        "atomic_fd_reservation",
+        "bounded_client_hello_parser",
+        "bounded_proxy_v2_header",
+        "connection_close",
+        "listener",
+        "proxy_protocol_effective_client",
+        "tls_record_limit",
+        "transport",
+        "trusted_proxy_physical_peer",
+        "untrusted_proxy_v2_fail_closed"
+      ],
+      "gaps": [
+        "protocol-specific flow admission remains owned by routed modules"
+      ]
+    },
+    {
+      "module": "acme",
+      "protectionKind": "logical",
+      "coverageLevel": "partial",
+      "hooks": [
+        "actual_key_and_protocol_parser",
+        "actual_worker_response_handling_lifetime",
+        "bounded_wire_and_decoded_control_response",
+        "ca_and_dns_provider_http",
+        "http_and_tls_challenge_present",
+        "legov5_prelaunch_worker_task",
+        "logical_dns_query",
+        "module_api_task",
+        "ssl_api_task_handoff",
+        "transfer_io_64KiB"
+      ],
+      "gaps": [
+        "DNS UDP/shared resolver internals have logical query admission without independent physical leases",
+        "Parser conservatively spans synchronous engine work, network waits and challenge cleanup; retries have no independent Task",
+        "full physical socket budgets require the full runtime",
+        "legacy lego engines are outside this adaptation",
+        "local challenge cleanup deliberately bypasses canceled admission so stored responses can always be removed"
+      ],
+      "notes": "Optional neutral engine preparation and DNS exchange hooks preserve standalone use; Lucky policy belongs to the host legov5 implementation"
+    },
+    {
+      "module": "cron",
+      "protectionKind": "task_only",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task",
+        "scheduled_manual_iot_task_admission",
+        "shell_process"
+      ],
+      "gaps": [
+        "individual parallel subjob and non-HTTP outbound budgets are pending"
+      ]
+    },
+    {
+      "module": "ddns",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "actual_provider_response_parser_scope",
+        "configured_outbound_dial",
+        "configured_provider_callback_and_webhook_http",
+        "control_response_limit_4MiB",
+        "ip_script_process_and_odhcpd_file",
+        "logical_dns_stun_and_ipv6_probe_queries",
+        "module_api_task",
+        "periodic_and_manual_task_handoff",
+        "physical_http_transfer_64KiB",
+        "provider_check_and_record_delete"
+      ],
+      "gaps": [
+        "DNS/STUN and IPv6 verification use logical outbound query admission; individual UDP sockets, shared resolver/probe workers and their cleanup do not have module-owned physical leases",
+        "Parser is conservatively retained for the entire synchronous update/check/delete operation, including network waits and actual SDK decoding; provider-specific retry internals have no separate task budget",
+        "physical HTTP sockets require the full runtime; omitted-module DialContext retains its transparent stable contract"
+      ],
+      "notes": "Periodic work defaults to Core; manual work inherits trusted caller attribution and retains Task across queueing and actual execution. Optional client configuration preserves proxy/TLS/DNS and concrete provider capabilities. Host production imports only stable contracts"
+    },
+    {
+      "module": "eventcenter",
+      "protectionKind": "task_only",
+      "coverageLevel": "partial",
+      "hooks": [
+        "bounded_incident_sink",
+        "critical_action_and_handoff_work",
+        "existing_eventcenter_pipeline",
+        "formal_event_mapping",
+        "incident_deduplication",
+        "module_api_task"
+      ],
+      "gaps": [
+        "per-event intake does not hold a resource lease"
+      ]
+    },
+    {
+      "module": "ftpserver",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "abort_command_context",
+        "active_dial",
+        "authentication",
+        "bounded_directory_listing",
+        "cancellable_rate_pacing",
+        "command_scoped_filesystem",
+        "compressed_transfer_codec",
+        "connection_close",
+        "control_listener",
+        "control_transport",
+        "data_tls",
+        "explicit_tls",
+        "file_operation",
+        "file_transfer_chunks",
+        "implicit_tls",
+        "module_api_task",
+        "open_file_lifecycle",
+        "passive_socket",
+        "passive_transport",
+        "storage_operation"
+      ],
+      "gaps": [
+        "backend I/O without per-operation cancellation cannot be forcibly interrupted; file leases remain held until it exits",
+        "backend-internal enumeration and independent remote outbound connections require backend-specific hooks"
+      ],
+      "notes": "Backend operations use command/session contexts and 64 KiB transfer credits; COMB reserves storage and two file slots before side effects. When MODE Z is enabled, codec admission precedes file opens"
+    },
+    {
+      "module": "iconlib",
+      "protectionKind": "task_only",
+      "coverageLevel": "partial",
+      "hooks": [
+        "icon_list_search_parser",
+        "module_api_task",
+        "public_icon_file"
+      ],
+      "gaps": [
+        "background download, cache and storage budgets are pending"
+      ]
+    },
+    {
+      "module": "ingressprotection",
+      "protectionKind": "inherited",
+      "coverageLevel": "full",
+      "hooks": [
+        "module_api_task",
+        "process_runtime_provider"
+      ]
+    },
+    {
+      "module": "ipdb",
+      "protectionKind": "task_only",
+      "coverageLevel": "partial",
+      "hooks": [
+        "database_load_file",
+        "database_load_parser",
+        "module_api_task"
+      ],
+      "gaps": [
+        "download, decompression and per-byte storage budgets are pending"
+      ]
+    },
+    {
+      "module": "ipfilter",
+      "protectionKind": "logical",
+      "coverageLevel": "partial",
+      "hooks": [
+        "bounded_sensor_worker",
+        "global_static_blacklist_packet_edge_projection",
+        "module_api_task",
+        "porttrap_tcp_listener",
+        "porttrap_transport",
+        "single_worker_coalesced_snapshot_refresh"
+      ],
+      "gaps": [
+        "cross-platform firewall provider is pending",
+        "dynamic IPDB and port-trap evaluators remain above the packet edge to avoid per-datagram rule-engine cost"
+      ]
+    },
+    {
+      "module": "logscenter",
+      "protectionKind": "task_only",
+      "coverageLevel": "partial",
+      "hooks": [
+        "bounded_local_write_queue",
+        "bounded_memory_ring",
+        "constant_work_drop_oldest",
+        "module_api_task"
+      ],
+      "gaps": [
+        "log ingest, query, storage and retention-operation budgets are pending"
+      ]
+    },
+    {
+      "module": "luckyid",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task",
+        "public_oidc_authentication"
+      ],
+      "gaps": [
+        "identity storage-operation and separately weighted token-signing budgets are pending"
+      ]
+    },
+    {
+      "module": "luckypanel",
+      "protectionKind": "external",
+      "coverageLevel": "uncovered",
+      "hooks": [
+        "module_api_task"
+      ],
+      "gaps": [
+        "module has no declared ingress protection contract"
+      ]
+    },
+    {
+      "module": "messagechannels",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "delivery_work_admission",
+        "gateway_http_and_task",
+        "module_api_task",
+        "reserved_provider_windows",
+        "reserved_queue_capacity",
+        "weighted_gateway_targets"
+      ],
+      "gaps": [
+        "external provider availability and platform window capacity remain outside Lucky"
+      ]
+    },
+    {
+      "module": "nativepasskey",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task",
+        "webauth_authentication",
+        "webservice_passkey_authentication"
+      ],
+      "gaps": [
+        "credential parsing and storage-operation budgets are pending"
+      ]
+    },
+    {
+      "module": "portforward",
+      "protectionKind": "direct",
+      "coverageLevel": "partial",
+      "hooks": [
+        "accept_check_parser_work",
+        "atomic_fd_reservation",
+        "bounded_accept_check",
+        "connection_close",
+        "module_api_task",
+        "tcp_listener",
+        "tcp_outbound",
+        "tls_deadline",
+        "tls_handshake",
+        "tls_pre_clienthello_admission",
+        "udp_anti_amplification",
+        "udp_backend_socket_reservation",
+        "udp_data_check_parser_work",
+        "udp_egress",
+        "udp_packet",
+        "udp_session",
+        "udp_session_close",
+        "untrusted_proxy_v2_fail_closed"
+      ],
+      "gaps": [
+        "QUIC logical-flow admission is pending",
+        "inbound/outbound leases are not yet reserved as one atomic pair"
+      ]
+    },
+    {
+      "module": "reverseproxy",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "application_parser",
+        "basic_and_webauth_authentication",
+        "cgi_process",
+        "file_operation",
+        "first_byte",
+        "http2_streams",
+        "http3_egress",
+        "http3_packet",
+        "http3_pre_validation_anti_amplification",
+        "http3_streams",
+        "http3_tls_handshake",
+        "http3_udp_session",
+        "http_request",
+        "module_api_task",
+        "module_task",
+        "shared_tcp_listener",
+        "sni_outbound_tcp",
+        "tls_deadline",
+        "tls_handshake",
+        "udp_peer_validation",
+        "upstream_outbound_tcp",
+        "waf"
+      ],
+      "gaps": [
+        "HTTP/2 control-frame churn still relies on the patched Go runtime and stream caps",
+        "generic request-body byte/rate and decompression hooks are pending; opaque reverse-proxy bodies are intentionally not parsed",
+        "pooled upstream connections are intentionally charged to the endpoint rather than permanently to the first client identity"
+      ]
+    },
+    {
+      "module": "securitygroups",
+      "protectionKind": "logical",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task"
+      ],
+      "gaps": [
+        "security-group decisions are not yet exposed as ingressguard admission hooks"
+      ]
+    },
+    {
+      "module": "ssl",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "acme_response_task_parser_handoff",
+        "api_task_owner_and_trusted_origin",
+        "certificate_file_limit_4MiB_and_transfer_64KiB",
+        "configuration_cancellation_before_publication",
+        "configured_sync_http_and_outbound",
+        "download_parser_decompression_and_transfer_before_headers",
+        "encrypted_sync_intake_public_task_parser_decompression_storage_transfer",
+        "json_parser_before_binding",
+        "mapping_directory_file_admission",
+        "mapping_script_process_handoff",
+        "module_api_task",
+        "native_queries_recovery_and_watch_initialization_scope",
+        "path_and_platform_read_parser_storage",
+        "platform_deployment_task_parser_storage_file_process",
+        "ssh_file_process_and_duplex_transfer_owner",
+        "staged_mapping_commit_and_owned_rollback",
+        "sync_intake_cancellation_and_cleanup_owner",
+        "sync_receiver_mapping_transaction_and_sender_failure_retry",
+        "sync_worker_prelaunch_task"
+      ],
+      "gaps": [
+        "SSH overlapping duplex I/O shares one Transfer admission until all physical calls return; its rate accounting is per overlapping admission interval rather than per concurrent chunk",
+        "each mapped file is atomically replaced, but the multi-file bundle has sequential metadata publication; native filesystem failures can prevent rollback and are returned",
+        "encrypted sync intake retains conservative Parser/Decompression/Storage admission through its synchronous operation, with 16MiB raw and 32MiB decoded limits",
+        "interrupting unread HTTP bodies requires ResponseWriter read-deadline support; custom writers hiding this capability cannot force an underlying read or Close to return",
+        "native database CLI output and certificate-watch descriptors/lifetimes have no separate Transfer/FD budgets; native query/read/deploy and watch initialization retain logical admission",
+        "native platform deployment and SSH remote file/process operations use logical operation reservations, rather than individual file descriptors, remote processes or database calls",
+        "physical HTTP/SSH sockets require the full runtime; omitted-module DialContext preserves its transparent stable contract",
+        "platform deployment queues use Core worker admission rather than retaining the force-deploy API task and caller class",
+        "startup InitCertData parsing has a size limit but no separate Parser reservation; operation parsing retains the enclosing Parser scope"
+      ],
+      "notes": "SSL remains independent of the ingress business module. Static work budgets, optional Task retention, bounded certificate I/O and operation owners remain available; accepted workers keep trusted attribution until actual execution/cleanup ends. Native deployment verification used local providers rather than real platform mutation"
+    },
+    {
+      "module": "storagemanagement",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "aliyun_response_json_decode",
+        "bounded_control_response_parser",
+        "configured_backend_outbound_dial",
+        "crud_validation_and_construction_task_storage",
+        "module_api_task",
+        "mount_list_validation_and_auth_callback",
+        "mount_view_file_and_transfer",
+        "owned_cleanup_and_mount_worker",
+        "shared_webdav_and_aliyun_http_exchange",
+        "webdav_validation_http_parser_and_transfer",
+        "webdav_xml_parser_scope"
+      ],
+      "gaps": [
+        "Aliyun cached provider metadata, token refresh and retry waits do not inherit individual caller cancellation; bounded HTTP attempts and retained operation admission remain",
+        "GET/PUT are streaming backend exchanges without inner transfer/parser charges; provider-specific non-file GET parsing, native mount internals and asynchronous provider callbacks have no dedicated budgets",
+        "physical sockets require the full runtime; unavailable DialContext preserves its transparent stable contract",
+        "shared filesystem consumer file/transfer budgets belong to FileBrowser, WebDAV, FTP or mount views; storage does not wrap or double-charge the shared Fs"
+      ],
+      "notes": "Core depends only on stable contracts. Shared clients retain no initiating HTTP request lifetime. Cleanup retains operation admission until actual mount/backend workers finish; no real native mount or cloud credentials were used in verification"
+    },
+    {
+      "module": "stun",
+      "protectionKind": "direct",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task"
+      ],
+      "gaps": [
+        "UDP packet/session, outbound transaction and response-amplification budgets are pending"
+      ]
+    },
+    {
+      "module": "thirdPartyAuthManager",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "authentication",
+        "module_api_task",
+        "oauth_callback",
+        "oauth_status",
+        "oauth_tmpcode"
+      ],
+      "gaps": [
+        "outbound identity-provider dial and response parsing budgets are pending"
+      ]
+    },
+    {
+      "module": "webdav",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "bounded_directory_listing",
+        "bounded_propfind_response",
+        "bounded_xml_body",
+        "cancellable_rate_pacing",
+        "compound_mutation_admission",
+        "copy_file_slot_reservation",
+        "download_url_query",
+        "file_operation",
+        "file_transfer_chunks",
+        "first_byte",
+        "http1_only_alpn",
+        "http_request",
+        "module_api_task",
+        "open_file_lifecycle",
+        "password_authentication",
+        "quota_query",
+        "request_scoped_filesystem",
+        "shared_listener",
+        "storage_operation",
+        "tls_deadline",
+        "tls_handshake",
+        "tls_pre_clienthello_admission",
+        "webdav_parser"
+      ],
+      "gaps": [
+        "backend I/O without per-operation cancellation cannot be forcibly interrupted; file leases remain held until it exits",
+        "backend-internal enumeration and independent remote outbound connections require backend-specific hooks",
+        "content/image/media parsers do not have separate work budgets"
+      ],
+      "notes": "Actual request filesystem operations and 64 KiB transfer chunks are admitted; COPY reserves two file slots before replacing a target, and PROPFIND commits only a complete bounded response"
+    },
+    {
+      "module": "webterminal",
+      "protectionKind": "inherited",
+      "coverageLevel": "partial",
+      "hooks": [
+        "local_process",
+        "module_api_task",
+        "proxy_outbound_tcp",
+        "ssh_outbound_tcp",
+        "telnet_outbound_tcp",
+        "websocket_task"
+      ],
+      "gaps": [
+        "SFTP/SCP file and storage-operation budgets are pending",
+        "remote command/parser work still runs inside the bounded terminal session rather than separate operation pools"
+      ]
+    },
+    {
+      "module": "wol",
+      "protectionKind": "direct",
+      "coverageLevel": "partial",
+      "hooks": [
+        "module_api_task",
+        "ssh_command_process",
+        "ssh_physical_outbound",
+        "ssh_wake_shutdown_probe_test_task",
+        "wake_operation_task"
+      ],
+      "gaps": [
+        "LAN-aware local WOL packet and local ICMP budgets are pending",
+        "closing SSH does not guarantee termination of a remote process"
+      ]
+    }
+  ]
+}
