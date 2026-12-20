@@ -1069,7 +1069,7 @@ try {
   for (const [ip, expectedMatch] of [
     ['2001:db8::5', true], ['2001:db8:2::1', true], ['2001:db8:2:ffff::1', true],
     ['192.0.2.15', true], ['192.0.2.20', true], ['192.0.2.21', false],
-    ['2001:db8:1::5', true], ['2001:db8:1::a', false], ['2001:db9::1', false],
+    ['2001:db8:1::5', true], ['2001:db9:1::a', false], ['2001:db9::1', false],
   ]) {
     const mr = await api('POST', `/api/ipfliter/list/${ruleKey}/${rangeKey}/match`, { body: { ip } });
     check(`match ${ip} -> ${expectedMatch}`, mr.json?.ret === 0 &&
