@@ -226,8 +226,8 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/ddns/taskorderadjustment", get(webservice::rule_order).put(webservice::rule_order))
         .route("/ddns/recordOrderadjustment/{key}", put(webservice::rule_order))
         // ---- ssl ----
-        .route("/ssl", get(modules::ssl_list).post(modules::ssl_save).put(modules::ssl_save).delete(modules::ssl_delete_body))
-        .route("/ssl/setting", get(modules::ssl_setting).put(modules::ssl_setting))
+        .route("/ssl", get(modules::ssl_list).post(modules::ssl_create).put(modules::ssl_update).delete(modules::ssl_delete_body))
+        .route("/ssl/setting", get(modules::ssl_setting_get).put(modules::ssl_setting_put))
         .route("/ssl/generate", post(modules::ssl_generate))
         .route("/ssl/{key}", get(modules::ssl_get).put(modules::ssl_update_enable).delete(modules::ssl_delete))
         .route("/ssl/{key}/ip-check", post(modules::ssl_ip_check))
@@ -235,19 +235,23 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/ssl/download", get(modules::ssl_download))
         .route("/ssl/flush", put(modules::ssl_flush))
         .route("/ssl/logs", get(modules::ssl_logs))
-        .route("/ssl/lastlogs", get(modules::ssl_logs))
+        .route("/ssl/lastlogs", get(modules::ssl_lastlogs))
         .route("/ssl/manualsync/{key}", get(modules::ssl_manual_sync).post(modules::ssl_manual_sync).put(modules::ssl_manual_sync))
         .route("/ssl/syncclients", get(modules::ssl_syncclients))
         .route("/ssl/credential-sources", get(modules::ssl_credentials))
         .route("/ssl/platform/capabilities", get(modules::platform_capabilities).post(modules::platform_capabilities))
         .route("/ssl/platform/certificates", get(modules::platform_certificates))
-        .route("/ssl/ip-source/capabilities", get(modules::platform_capabilities).post(modules::platform_capabilities))
-        .route("/ssl/ip-source/preview", get(modules::ddns_ip_test).post(modules::ddns_ip_test))
-        .route("/ssl/sslorderadjustment", get(webservice::rule_order).put(webservice::rule_order))
-        .route("/ssl/{key}/platform-deploy", post(modules::platform_certificates))
-        .route("/ssl/{key}/platform-deploy/{rid}", get(modules::platform_certificates))
-        .route("/ssl/{key}/platform-deployment", get(modules::platform_certificates).put(modules::ssl_update_enable))
-        .route("/ssl/client-auth/{action}", get(modules::ssl_client_auth).post(modules::ssl_client_auth))
+        .route("/ssl/ip-source/capabilities", get(modules::ssl_ip_source_capabilities).post(modules::ssl_ip_source_capabilities))
+        .route("/ssl/ip-source/preview", get(modules::ssl_ip_source_preview).post(modules::ssl_ip_source_preview))
+        .route("/ssl/sslorderadjustment", get(modules::generic_ok).put(modules::ssl_order_adjustment))
+        .route("/ssl/{key}/platform-deploy", post(modules::platform_deploy))
+        .route("/ssl/{key}/platform-deploy/{rid}", get(modules::platform_deploy_status))
+        .route("/ssl/{key}/platform-deployment", get(modules::platform_deployment_get).put(modules::platform_deployment_put))
+        .route("/ssl/client-auth", get(modules::ssl_client_auth).post(modules::ssl_client_auth).put(modules::ssl_client_auth).delete(modules::ssl_client_auth))
+        .route("/ssl/client-auth/directory", get(modules::ssl_client_auth).post(modules::ssl_not_found))
+        .route("/ssl/client-auth/change", get(modules::ssl_not_found).post(modules::ssl_client_auth_change))
+        .route("/ssl/client-auth/record/{*rest}", get(modules::ssl_client_auth_record).post(modules::ssl_not_found))
+        .route("/ssl/client-auth/{*rest}", get(modules::ssl_not_found).post(modules::ssl_not_found).put(modules::ssl_not_found).delete(modules::ssl_not_found))
         // ---- cron ----
         .route("/cron/list", get(modules::cron_list).post(modules::cron_upsert).put(modules::cron_upsert).delete(modules::cron_delete))
         .route("/cron/groups", get(modules::cron_groups).post(modules::generic_ok).put(modules::generic_ok).delete(modules::generic_ok))
@@ -588,6 +592,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/lucky/version", get(system::version))
         .route("/LoginPageConfig", get(system::login_page_config))
         .route("/lucky/LoginPageConfig", get(system::login_page_config))
+        .route("/.well-known/acme-challenge/{token}", get(acme_challenge_http))
         .nest("/lucky/api", api)
         .nest("/api", api_router())
         .fallback(spa_fallback)
@@ -615,6 +620,13 @@ async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Respo
         serve_cached_file(&state, state.web_dir.join("index.html"), true).await
     } else {
         (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    }
+}
+
+async fn acme_challenge_http(State(state): State<Arc<AppState>>, axum::extract::Path(token): axum::extract::Path<String>) -> Response {
+    match state.ssl.acme_challenge(&token) {
+        Some(body) => ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response(),
+        None => (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
     }
 }
 

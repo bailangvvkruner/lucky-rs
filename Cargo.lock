@@ -1505,6 +1505,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "chrono",
+ "crc32fast",
  "dashmap",
  "dns-update",
  "encoding_rs",
@@ -1536,6 +1537,7 @@ dependencies = [
  "rcgen",
  "regex",
  "reqwest 0.12.28",
+ "ring",
  "rsa",
  "rustls",
  "rustls-pemfile",
@@ -1558,6 +1560,7 @@ dependencies = [
  "url",
  "uuid",
  "webpki-roots 0.26.11",
+ "x509-parser",
 ]
 
 [[package]]

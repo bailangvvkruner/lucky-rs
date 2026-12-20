@@ -127,16 +127,41 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
   routes smoke clean (`tests/parity/UI_SMOKE.md`, 34/0).
 
 ### T2. SSL certificates and ACME
-- [ ] SSL store CRUD, upload/paste, expiry, SNI selection, hot reload,
-      certificate download, lastlogs, manual sync, syncclients, ordering,
-      IP source preview/capabilities, platform deploy capabilities.
-- [ ] Real ACME client (HTTP-01 at minimum; TLS-ALPN-01/DNS-01 where supported)
-      with account storage, issue/renew/cancel, challenge wiring to web
-      service listener, platform deploy adapters.
-- [ ] Official `/api/ssl/*` shapes and `/api/acme/*` runtime behaviour.
-- Acceptance: `tests/e2e-ssl-acme.mjs` — local test ACME server or Pebble
-container, issue/renew/cancel, cert served by TLS listener, restart persist,
-hot reload; official UI SSL page smoke.
+- [x] SSL store CRUD, upload/paste/path/fnos/platform sources, mapping-path
+      writes, computed `CertsInfo` (Domains/SAN/MD5/SHA1/SHA256/Serial/UTC
+      validity), enable/toggle, ordering, download ZIP, flush/path refresh,
+      logs/lastlogs, manual sync restriction, syncclients, settings/revision,
+      IP-source preview/capabilities, client-auth directory/record/change,
+      platform deployment config/status/capabilities.
+- [x] Real ACME client (built-in HTTP-01; TLS-ALPN-01/DNS-01 configuration
+      accepted but not implemented as separate challenge solvers) with
+      RFC 8555 directory/nonce/account/newOrder/authz/challenge/finalize/cert
+      flow, JWS ES256 + JWK thumbprint, persistent account storage
+      (`acme_accounts.json`), HTTP-01 challenge wiring to the web/admin
+      listeners, RSA-2048/4096 and ECDSA P-256/P-384 CSR generation, issue,
+      flush renewal, background renewal scheduler, cancellation, per-cert
+      ACME logs, and local filesystem platform deployment adapter.
+- [x] Official `/api/ssl/*` shapes: parity snapshot **7/7 matched, 0 diff**
+      (committed `tests/parity/fixtures/ssl.json`; ssl-only report run kept
+      out of tracked report files). `/api/acme/*` verified against official:
+      no separate runtime routes (404), with ACME driven through
+      `/api/ssl/*` and `/.well-known/acme-challenge/*`.
+- [x] LKCF v2 AES-256-GCM/CRC16/CRC32 persistence for `lucky_ssl.lkcf`
+      (zstd read via system libzstd, uncompressed on write), restart reload,
+      and live TLS resolver refresh on cert CRUD/settings/ACME completion.
+- Acceptance: `tests/e2e_ssl.mjs` (**161 passed / 0 failed**) — local mock ACME
+CA verifying JWS signatures, issuing SAN certificates from OpenSSL-verified
+CSRs over real HTTP-01, RSA + EC issuance, flush renewal, account reuse,
+cancel, validation failures, mapping/path flush, ZIP download, TLS/SNI,
+default-cert precedence, hot reload, restart persistence/LKCF, RSA challenge
+login with `Lucky-Login-Session`, client-auth/platform/IP-source shapes.
+Companion checks: `tests/parity/UI_SMOKE.md` **34/0**; core
+`tests/e2e.mjs` **338 passed / 3 failed** in this container only because the
+shared `/var/run/docker.sock` mount is stale (`Connection refused` on the
+three Docker control-plane checks; the non-Docker baseline is unaffected —
+**345/0** when a Docker daemon is reachable). `cargo test` **9/0** (fixed a
+pre-existing sticky-cookie unit-test header setup bug) and `cargo check`
+clean.
 
 ### T3. Web service (reverse proxy / file server / redirect / text / SNI / WebAuth)
 - [ ] Close remaining runtime gaps: `ProxyProtocolV2` inbound/outbound, real

@@ -139,6 +139,13 @@ pub async fn handle_http(
         .to_string();
     let req_path = req.uri().path().to_string();
     let req_query = req.uri().query().unwrap_or("").to_string();
+    if let Some(challenge_token) = req_path.strip_prefix("/.well-known/acme-challenge/") {
+        if !challenge_token.is_empty() && !challenge_token.contains('/') {
+            if let Some(body) = ctx.ssl.acme_challenge(challenge_token) {
+                return Ok(simple_response(200, "text/plain; charset=utf-8", body));
+            }
+        }
+    }
     let req_method = req.method().clone();
     let header_bytes: usize = req
         .headers()

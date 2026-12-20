@@ -16,7 +16,8 @@ pub struct CertEntry {
 }
 
 pub struct CertStore {
-    pub default_key: Arc<CertifiedKey>,
+    pub fallback_key: Arc<CertifiedKey>,
+    pub configured_default: Option<Arc<CertifiedKey>>,
     pub entries: Vec<CertEntry>,
 }
 
@@ -56,7 +57,26 @@ fn names_from_cert(cert: &CertificateDer<'_>) -> Vec<String> {
 
 impl CertStore {
     pub fn new() -> Self {
-        Self { default_key: self_signed(), entries: Vec::new() }
+        Self { fallback_key: self_signed(), configured_default: None, entries: Vec::new() }
+    }
+
+    pub fn from_ssl_manager(mgr: &crate::ssl::SslManager) -> Self {
+        let (raw_entries, default_id) = crate::ssl::certs_for_tls(mgr);
+        let fallback_key = self_signed();
+        let mut entries = Vec::new();
+        let mut configured_default: Option<Arc<CertifiedKey>> = None;
+        for (key_id, names, cert_pem, key_pem) in raw_entries {
+            match parse_cert_pem(&cert_pem, &key_pem) {
+                Ok(ck) => {
+                    if default_id.as_deref() == Some(key_id.as_str()) {
+                        configured_default = Some(ck.clone());
+                    }
+                    entries.push(CertEntry { names, key: ck });
+                }
+                Err(e) => warn!("failed to load SSL certificate {key_id}: {e:#}"),
+            }
+        }
+        Self { fallback_key, configured_default, entries }
     }
 
     pub fn build(config: &Value, certs_dir: &Path) -> Self {
@@ -127,33 +147,42 @@ impl CertStore {
             }
         }
         if let Some(dk) = default_key {
-            Self { default_key: dk, entries }
+            Self { fallback_key: self_signed(), configured_default: Some(dk), entries }
         } else {
-            Self { default_key: self_signed(), entries }
+            Self { fallback_key: self_signed(), configured_default: None, entries }
         }
     }
 
     pub fn resolve_name(&self, sni: Option<&str>) -> Option<Arc<CertifiedKey>> {
+        // Official/restored semantics: an explicit defaultCertificateKey takes
+        // precedence for every SNI, then exact/wildcard SNI match, then first
+        // enabled certificate, then the generated self-signed fallback.
+        if let Some(d) = &self.configured_default {
+            return Some(d.clone());
+        }
         if let Some(sni) = sni {
-            let sni = sni.to_lowercase();
-            // exact match first
-            for e in &self.entries {
-                if e.names.iter().any(|n| n == &sni) {
-                    return Some(e.key.clone());
+            let sni = sni.trim_end_matches('.').to_lowercase();
+            if !sni.is_empty() {
+                for e in &self.entries {
+                    if e.names.iter().any(|n| n == &sni) {
+                        return Some(e.key.clone());
+                    }
                 }
-            }
-            // wildcard match
-            for e in &self.entries {
-                for n in &e.names {
-                    if let Some(suffix) = n.strip_prefix("*.") {
-                        if sni.ends_with(&format!(".{suffix}")) || sni == suffix {
-                            return Some(e.key.clone());
+                for e in &self.entries {
+                    for n in &e.names {
+                        if let Some(suffix) = n.strip_prefix("*.") {
+                            if sni.ends_with(&format!(".{suffix}")) || sni == suffix {
+                                return Some(e.key.clone());
+                            }
                         }
                     }
                 }
             }
         }
-        Some(self.default_key.clone())
+        if let Some(e) = self.entries.first() {
+            return Some(e.key.clone());
+        }
+        Some(self.fallback_key.clone())
     }
 }
 
