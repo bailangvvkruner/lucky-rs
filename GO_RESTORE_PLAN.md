@@ -97,7 +97,16 @@ Not recoverable from the binary alone:
 - [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
 - [ ] **G5 `portforward`** — TCP/UDP forwarding, rules, enable/order, logs.
 - [ ] **G6 `stun`** — STUN client/server, mappings, results/logs/hot reload.
-- [ ] **G7 `cron`** — groups/tasks/commands/webhooks, expression, scheduler.
+- [~] **G7 `cron`** — core done: 18 API routes (list CRUD, enable, dojobs,
+      jobs/trigger, expressioncheck, logs pagination, boot-status, odhcpdclients,
+      groups CRUD/taskcount/orderadjustment/collapsed states, taskgrouporderupdate,
+      taskorderadjustment, group-operation-catalog, ipv6-selection-test), official
+      5/6-field cron parser + next-run calculation for all 11 schedule types,
+      real scheduler + parallel/sequential job engine with shell/sleep/callweb
+      execution, RunState tracking, Chinese log messages, LKCF persistence,
+      boot/lucky-start hook; 113 E2E + official Vue `#/cron` smoke. Remaining:
+      IOT DianDeng/Bemfa actions, group operation runtime for WOL/portforward/
+      STUN/webservice, backup/docker/frp/cloudflared subtask types.
 - [ ] **G8 `logscenter`** — locations/streams/memory+disk store/query/WS/export.
 - [ ] **G9 `eventcenter`** — events, automation rules/objects/actions, outbox,
       executions, gateway/delivery push, storage cleanup.
@@ -172,13 +181,14 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
-  `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**; Go unit tests pass;
+  `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
+  `e2e_cron.mjs` **113/0**; Go unit tests pass;
   LKCF v2 verified compatible with the official binary; official Vue UI logs in
   and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
-  `#/storagemanagement`, `#/ftpserver` with clean API calls. Next: next module by
-  size/priority (one at a time).
+  `#/storagemanagement`, `#/ftpserver`, `#/cron` with clean API calls. Next:
+  next module by size/priority (one at a time).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
