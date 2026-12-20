@@ -137,7 +137,7 @@ Not recoverable from the binary alone:
       boot/lucky-start hook; 113 E2E + official Vue `#/cron` smoke. Remaining:
       IOT DianDeng/Bemfa actions, group operation runtime for WOL/portforward/
       STUN/webservice, backup/docker/frp/cloudflared subtask types.
-- [ ] **G8 `logscenter`** — locations/streams/memory+disk store/query/WS/export.
+- [~] **G8 `logscenter`** — core done: official /api/logscenter config/stats/locations CRUD+validate/streams+settings+orphan delete/local-files/local-path-files/query/export/cleanup/storage inventory+jobs+operations (preview/clear/export/compress)/backup export/import+jobs+download+cancel routes, LKCF `lucky_logscenter.lkcf` persistence, 20 builtin streams + imported/unknown/orphan stream handling, real memory ring + disk catalog/manifest rotation/cleanup/zstd compression/NDJSON query/filter/pagination/export, zip backup/import + storage selection export, temp-access-ticket single-use export/download auth, legacy `/api/logs` and in-process lucky logs integration; `e2e_logscenter.mjs` **306/0** + core regression **49/0** + Go tests pass. Remaining: automatic periodic retention scheduler, archive/external remote upload backends (`Archive`/`Remote` config only; archive feature reserved), graceful shutdown drain/final-sync semantics, live stream WebSocket (no official logscenter WS route found; UI polls query).
 - [ ] **G9 `eventcenter`** — events, automation rules/objects/actions, outbox,
       executions, gateway/delivery push, storage cleanup.
 - [~] **G10 `messagechannels`** — core done: channels CRUD, queue/storage,
@@ -282,9 +282,9 @@ Not recoverable from the binary alone:
   `e2e_securitygroups.mjs` **175/0**, `e2e_messagechannels.mjs` **147/0**,
   `e2e_thirdparty.mjs` **194/0**, `e2e_reverseproxy.mjs` **194/0**,
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
-  `e2e_nativepasskey.mjs` **166/0**; all suites 0 failed; Go unit tests
+  `e2e_nativepasskey.mjs` **166/0**, `e2e_logscenter.mjs` **306/0**; all suites 0 failed; Go unit tests
   pass; LKCF v2 compatible; official Vue UI renders module pages cleanly.
-  Next: G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G15 `ipfilter`
-  (subagent), G25 final integration/route audit.
+  Next: G4 `ddns`, G9 `eventcenter`, G15 `ipfilter` (subagent), G25 final
+  integration/route audit; G8 remaining archive/remote/auto-retention polish.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
