@@ -108,7 +108,7 @@ impl AppState {
         let stun = StunRuntimeManager::new(data_dir.clone(), logs.clone());
         let wol = WolManager::new(data_dir.clone(), logs.clone());
         let cron = CronRuntime::new(config.clone(), logs.clone(), data_dir.clone());
-        let ddns = DdnsRuntime::new(config.clone(), logs.clone());
+        let ddns = DdnsRuntime::new(config.clone(), logs.clone(), data_dir.clone());
         let terminal = TerminalManager::new(config.clone(), logs.clone());
         let webdav = WebDavRuntime::new(config.clone());
         webdav.start().await;

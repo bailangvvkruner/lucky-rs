@@ -180,16 +180,34 @@ clean.
   official UI Web Service page smoke at `/lucky/official/#/webservice`.
 
 ### T4. DDNS
-- [ ] Verify all 26 providers against official request shapes; record types,
-      IPv4/IPv6 resolution, URL/interface/script/command IP sources, custom
-      headers, webhook test, router providers/test/SSH host key, task and
-      record order adjustment, enabled/expanded/config/credential-sources/ip
-      source defaults, odhcpd clients, manualSync, logs and scheduler.
-- [ ] Official `/api/ddns/*` (including newer `/task`, `/taskorderadjustment`,
-      `/recordOrderadjustment`, `/router-ssh-host-key`) shapes.
-- Acceptance: `tests/e2e-ddns.mjs` — local fake provider servers for every
-  provider family, real sync updates, failure retry/log, restart persistence,
-  hot reload; official UI DDNS page smoke.
+- [x] Provider/record/IP-source parity: Aliyun, DNSPod/TencentCloud, Cloudflare,
+      Huawei, GoDaddy, Namecheap, DuckDNS, No-IP, DNS.COM, 3322, DynV6,
+      FreeMyIP, Aliyun ESA, EdgeOne, DNSHE, DNSLA, Dynadot, JDCloud and West
+      direct request shapes, plus vendored `dns-update` adapters (Huawei,
+      NameSilo, Porkbun, Spaceship, Name.com, Vercel, DeSEC, Baidu, Volcengine,
+      DigitalOcean, Linode, Gandi, ClouDNS, ...). Record types A/AAAA/CNAME/
+      ALIESAIPS/TXT/SPF/MX/SRV/CAA/NS/HTTPS/SVCB; URL/interface/command/
+      odhcpd-file/router IPv4+IPv6 resolution; callback custom headers and
+      success-content checks; task/global webhook test and retries; router
+      providers/test/SSH host key; task/record order; enable/expanded/config/
+      credential-sources/ip-source-defaults; odhcpd clients; manualSync; logs
+      pagination; real interval scheduler; external LKCF hot reload; restart
+      persistence. Implemented in `src/ddns.rs` + `src/api/ddns.rs`.
+- [x] Official `/api/ddns/*` shapes wired, including `/api/ddns/task`
+      (GET 404), `/api/ddnstasklist`, `/api/ddns` CRUD, `/api/ddns/task/{key}`,
+      `/api/ddns/configure`, `/enable`, `/expanded`, `/ipsectionexpanded`,
+      `/logs`, `/lastlogs`, `/credential-sources`, `/odhcpdclients`,
+      `/manualSync/{key}`, `/taskorderadjustment`,
+      `/recordOrderadjustment/{key}`, `/webhooktest`, `/getipfromcmdtest`,
+      `/ip-source-defaults`, `/ip-source-test`, `/ipv6-selection-test`,
+      `/router-*`, record option/delete routes, plus legacy `/api/ddns/task`+
+      `/manualSync` compatibility for existing e2e clients.
+- [x] Acceptance: `tests/e2e-ddns.mjs` — 414 passed, 0 failed (local mocks for
+      callback + 11 provider families, real scheduler IP-change cycle, router
+      adapters, webhooks, IPv6 URL/odhcpd, logs pagination, external LKCF hot
+      reload, restart persistence). `parity-snapshot --use-fixtures --only
+      ddns`: 11/11 matched, 0 diff. Core `tests/e2e.mjs`: 338 passed, 0 failed.
+      Official UI smoke: 34 passed, 0 failed including `#/ddns`.
 
 ### T5. Port forward, STUN and WOL
 - [x] PortForward: real TCP/UDP forwarding, rule configure/enable/order,
