@@ -8,6 +8,8 @@ use crate::ingressprotection::IngressProtectionManager;
 use crate::logs::LogStore;
 use crate::logscenter::LogsCenterManager;
 use crate::metrics::Metrics;
+use crate::messagechannels::MessageChannelsManager;
+use crate::eventcenter::EventCenterManager;
 use crate::proxy::portforward::PortForwardManager;
 use crate::proxy::stun::StunRuntimeManager;
 use crate::wol::WolManager;
@@ -38,6 +40,8 @@ pub struct AppState {
     pub auth: Arc<AuthManager>,
     pub logs: Arc<LogStore>,
     pub logscenter: Arc<LogsCenterManager>,
+    pub messagechannels: Arc<MessageChannelsManager>,
+    pub eventcenter: Arc<EventCenterManager>,
     pub metrics: Arc<Metrics>,
     pub status: Arc<StatusCollector>,
     pub proxy: Arc<ProxyManager>,
@@ -149,11 +153,15 @@ impl AppState {
             ftp.apply_initial(&cfg).await;
         }
 
+        let messagechannels = Arc::new(MessageChannelsManager::new(data_dir.clone()));
+        let eventcenter = Arc::new(EventCenterManager::new(data_dir.clone(), messagechannels.clone()));
         let state = Arc::new(Self {
             config: config.clone(),
             auth,
             logs: logs.clone(),
             logscenter: logscenter.clone(),
+            messagechannels,
+            eventcenter,
             metrics,
             status: status.clone(),
             proxy,

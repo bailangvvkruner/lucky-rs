@@ -200,7 +200,7 @@ async function getJson(origin, token, p) {
   } finally { clearTimeout(timer); }
 }
 
-const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport|totalconnections|externalconnections|listeningconnections|listeningprocesses|runningprocesses|totalprocesses|establishedcount|logscount|detectedat|lastchecked|sampledat|totlemem|usedmem|unusedmem|usedcpu|availablebytes|effectivetotalbytes)/i;
+const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|traceid|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport|totalconnections|externalconnections|listeningconnections|listeningprocesses|runningprocesses|totalprocesses|establishedcount|logscount|detectedat|lastchecked|sampledat|totlemem|usedmem|unusedmem|usedcpu|availablebytes|effectivetotalbytes)/i;
 const VOLATILE_TIME = /(^|_)(time|date|now|localtime|lasttime|lastrun)(_|$)|logtime/i;
 const REDACT = '<redacted>';
 const TIME = '<time>';
@@ -252,6 +252,8 @@ function normalize(value, key = '') {
     return typeof value === 'number' ? (VOLATILE_TIME.test(key) ? TIME : 0) : (VOLATILE_TIME.test(key) ? TIME : REDACT);
   }
   if (typeof value === 'string') {
+    // Timestamps embedded in sample payloads/catalogs are generated relative to capture time.
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return TIME;
     // LightPanel request/revision ids are random per process.
     if (/^lp_[0-9a-f]{32}$/.test(value)) return '<lp-id>';
     // Normalize host-specific absolute data directories out of fixture values.

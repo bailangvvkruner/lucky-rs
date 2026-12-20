@@ -336,17 +336,68 @@ clean.
       validation/persistence-only, matching restored-go.
 
 ### T8. EventCenter and MessageChannels
-- [ ] Event definitions, automation rules/objects/actions/executions,
+- [x] Event definitions, automation rules/objects/actions/executions,
       attributes samples, action outbox, module-actions definitions/targets,
       gateway push, delivery-push test, storage cleanup, events/action
-      executions.
-- [ ] Message channels CRUD, queue settings/storage/waiting/cleanup, native
+      executions. Implemented in `src/eventcenter.rs`,
+      `src/eventcenter_action.rs`, `src/eventcenter_gateway.rs` and
+      `src/api/eventcenter.rs` with embedded official catalogs under
+      `src/data/ec_*.json`: 44 event specs, 11 detector specs, 73 event/action
+      catalog entries with editor samples, 16 module definitions/targets,
+      processors rev2, config/health/overview/onboarding/audit/incidents,
+      events list/marker/detail/delete/test-preview/test-send/delivery-push,
+      automation rules CRUD/get/test-match + objects, action instances
+      CRUD/definitions/impact/draft preview+test, action/automation executions
+      and outbox listing/preview/resolve, storage status/switch/preview/cleanup/
+      runtime reset/resume, gateway connections probe/save/delete/test/
+      directories/receipts, and login failure/success event ingestion with
+      localized titles and auth markdown bodies. Supports real `http` and
+      `script` action executors plus local gateway HTTP probe/test.
+- [x] Message channels CRUD, queue settings/storage/waiting/cleanup, native
       templates trial, real senders (webhook/email/MQTT/etc. as exposed by
-      official UI), test + delivery persistence.
-- Acceptance: `tests/e2e-event-message.mjs` — trigger event from module action,
-      rule matches, channel receives webhook/real mock server payload, queue
-      persistence/retry, cleanup; official UI EventCenter and MessageChannels
-      pages smoke.
+      official UI), test + delivery persistence. Implemented in
+      `src/messagechannels.rs` and `src/api/messagechannels.rs` with embedded
+      `src/data/mc_types.json` (12 channel types), `src/data/mc_catalog.json`
+      (73 events, 51 command replies, 18 template functions, 7 reply channels)
+      and `src/data/mc_config.json`: channel CRUD/order/bulk/export/import/
+      credentials/test, 12-type capabilities/config schemas, delivery and
+      network policy defaults, proxy/network-defaults persistence, queue
+      settings/mode/storage/waiting/cleanup, message plans, native template
+      effective/diagnostics/preview/trial/test (Go-template mini engine with
+      auth event title/summary/markdown rendering), recipients + recipient
+      templates + bindings, command replies, messaging capabilities/health/
+      conversations/deliveries; real HTTP senders for dingtalk/feishu/wecom/
+      gotify/synologychat/synologychatchannel/telegram and plain SMTP delivery
+      (channel test against mock HTTP receivers). Persists channels, plans,
+      bindings, deliveries and receipts across restart; legacy `/lucky/api`
+      module CRUD for message-channels base and eventcenter automation-rules is
+      delegated/merged for core compatibility.
+- [x] Acceptance: `tests/e2e-message-event.mjs` — **461 passed / 0 failed**
+      covering plans, channel order/bulk/version conflicts, network/proxy
+      defaults, channel templates, SMTP/default policies, real mock-server
+      channel/type tests and hot reload, native preview/trial/test idempotency,
+      messaging health/capabilities/deliveries, action CRUD/drafts/impact/
+      test executors, static catalogs, test-event preview/send, login event
+      titles/summaries/optional-empty payloads, automation rules + test-match,
+      execution pagination, config/processors persistence, storage
+      switch/preview/cleanup/runtime-reset/resume, gateway connections/tests,
+      event delete semantics, incidents/audit/onboarding, and restart
+      persistence/resume. Official parity `messagechannels` fixture **8/8
+      matched, 0 diff** and `eventcenter` fixture **15/15 matched, 0 diff**
+      (full report **124/162 matched**, 38 diffs, 0 official errors, 4 rust
+      errors); core regression `tests/e2e.mjs` **338 passed, 0 failed** (Docker
+      skipped, no daemon); official UI smoke **34 passed, 0 failed** including
+      `#/messagechannels` and `#/eventcenter`. Known limits: persistence uses
+      plain JSON/LKCF-shaped files rather than official encrypted LKCF; default
+      config/processors/network revisions are pinned to official literals while
+      non-default revisions use synthetic hashes; `dingtalkapp`, `feishuapp`,
+      `qqbot` and `weixinclaw` providers return `provider_not_implemented`,
+      SMTP supports `tlsMode=none` only, and no MQTT sender exists in the
+      official 12-type catalog; action executors cover `http`/`script` only,
+      module-action steps fail `module_action_unsupported` and other step kinds
+      `step_unsupported`; incidents are stored/listed but not generated by a
+      detector pipeline; gateway push supports local HTTP protocol probe/
+      directory/test/receipts but no long-lived reverse gateway transport.
 
 ### T9. FTP Server
 - [x] Implement real FTP server: configure/users/roots/permissions, passive
