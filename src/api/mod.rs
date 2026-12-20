@@ -1,5 +1,6 @@
 pub mod cron;
 pub mod iconlib;
+pub mod logscenter;
 pub mod luckypanel;
 pub mod luckypanel_lp;
 pub mod modules;
@@ -127,16 +128,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/firewall/recovery/apply", post(system::firewall_status).get(system::firewall_status))
         .route("/firewall/recovery/plans", get(system::firewall_status).post(system::firewall_status))
         .route("/logscenter", get(modules::logs_center))
-        .route("/logscenter/query", get(modules::logs_center_query))
-        .route("/logscenter/stats", get(system::logs_center_stats))
-        .route("/logscenter/config", get(modules::logscenter_config).put(modules::logscenter_config))
-        .route("/logscenter/locations", get(modules::logscenter_locations).post(modules::generic_ok))
-        .route("/logscenter/locations/{key}", get(modules::logscenter_locations).put(modules::generic_ok).delete(modules::generic_ok))
-        .route("/logscenter/locations/validate", post(modules::generic_ok))
-        .route("/logscenter/streams", get(modules::logscenter_streams))
-        .route("/logscenter/stream", get(modules::logscenter_stream).delete(modules::generic_ok))
-        .route("/logscenter/storage", get(modules::logscenter_storage))
-        .route("/logscenter/{*rest}", get(modules::logscenter_fallback).post(modules::generic_ok).put(modules::generic_ok).delete(modules::generic_ok))
+        .route("/logscenter/{*rest}", any(logscenter::dispatch))
         // ---- webservice ----
         .route("/webservice/rules", get(webservice::list_rules).post(webservice::create_rule))
         .route("/webservice", get(webservice::list_rules).post(webservice::create_rule))

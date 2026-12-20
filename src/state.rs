@@ -4,6 +4,7 @@ use crate::cron::CronRuntime;
 use crate::ddns::DdnsRuntime;
 use crate::ftp::FtpManager;
 use crate::logs::LogStore;
+use crate::logscenter::LogsCenterManager;
 use crate::metrics::Metrics;
 use crate::proxy::portforward::PortForwardManager;
 use crate::proxy::stun::StunRuntimeManager;
@@ -33,6 +34,7 @@ pub struct AppState {
     pub config: Arc<ConfigManager>,
     pub auth: Arc<AuthManager>,
     pub logs: Arc<LogStore>,
+    pub logscenter: Arc<LogsCenterManager>,
     pub metrics: Arc<Metrics>,
     pub status: Arc<StatusCollector>,
     pub proxy: Arc<ProxyManager>,
@@ -60,7 +62,15 @@ impl AppState {
         let config_path = data_dir.join("lucky.json");
         let config = ConfigManager::new(config_path).await?;
         let logs = LogStore::new(4000);
+        let logscenter = LogsCenterManager::new(data_dir.clone());
+        {
+            let lc = logscenter.clone();
+            logs.set_sink(std::sync::Arc::new(move |e: &crate::logs::LogEntry, global: bool| {
+                lc.ingest_log_entry(e, global);
+            }));
+        }
         logs.push_module_only("iconlib", "info", "IconLibModuleStarted");
+        logscenter.start();
         let metrics = Metrics::new();
         let status = StatusCollector::new();
         let auth = AuthManager::new();
@@ -122,6 +132,7 @@ impl AppState {
             config: config.clone(),
             auth,
             logs: logs.clone(),
+            logscenter: logscenter.clone(),
             metrics,
             status: status.clone(),
             proxy,
