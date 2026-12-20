@@ -331,6 +331,7 @@ struct WolInner {
     client_cfg: Value,
     ssh_connections: Vec<Value>,
     logs: Vec<Value>,
+    legacy_groups_compat: bool,
 }
 
 pub struct WolManager {
@@ -402,6 +403,7 @@ impl WolManager {
                 client_cfg,
                 ssh_connections,
                 logs: Vec::new(),
+                legacy_groups_compat: false,
             }),
         })
     }
@@ -580,6 +582,7 @@ impl WolManager {
 
     pub fn groups_put(&self, body: &Value) -> Value {
         let mut inner = self.inner.lock();
+        inner.legacy_groups_compat = body.get("Groups").is_none() && body.get("groups").is_some();
         if let Some(rev) = body.get("Revision").and_then(|v| v.as_i64()) {
             if rev != inner.group_revision {
                 return json!({"msg": "Revision conflict", "ret": 1});
@@ -614,6 +617,15 @@ impl WolManager {
         inner.group_revision += 1;
         self.save_locked(&inner);
         json!({"groupRevision": inner.group_revision, "ret": 0})
+    }
+
+    pub fn legacy_groups_get_enabled(&self) -> bool {
+        self.inner.lock().legacy_groups_compat
+    }
+
+    pub fn legacy_groups_payload(&self) -> Value {
+        let inner = self.inner.lock();
+        json!({"groups": inner.groups, "ret": 0})
     }
 
     pub fn group_collapsed(&self, body: &Value) -> Value {

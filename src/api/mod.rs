@@ -369,7 +369,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/portforward/{key}", get(modules::portforward_get).put(modules::portforward_upsert).delete(modules::portforward_delete))
         // ---- stun ----
         .route("/stunrule", get(modules::stun_list).post(modules::stun_create).put(modules::stun_update_body).delete(modules::stun_delete_body))
-        .route("/stun", get(modules::stun_list))
+        .route("/stun", get(modules::stun_root_legacy))
         .route("/stunrulelist", get(modules::stun_list).put(modules::generic_ok))
         .route("/stunrulelist_lite", get(modules::stun_list_lite))
         .route("/stun/configure", get(modules::stun_configure).put(modules::stun_configure))
@@ -490,7 +490,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/wol/device/wakeup", get(modules::wol_wakeup).post(modules::wol_wakeup))
         .route("/wol/device/shutdown", get(modules::wol_shutdown).post(modules::wol_shutdown))
         .route("/wol/deviceorderadjustment", put(modules::wol_device_order))
-        .route("/wol/groups", get(modules::wol_groups_get_404).post(modules::wol_groups_save).put(modules::wol_groups_save))
+        .route("/wol/groups", get(modules::wol_groups_get).post(modules::wol_groups_save).put(modules::wol_groups_save))
         .route("/wol/group/collapsed", patch(modules::wol_group_collapsed).put(modules::wol_group_collapsed))
         .route("/wol/layout", get(modules::wol_management).put(modules::wol_layout_save).patch(modules::wol_layout_save))
         .route("/wol/client/state", get(modules::wol_client_state))

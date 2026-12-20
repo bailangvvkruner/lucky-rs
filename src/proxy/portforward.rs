@@ -414,8 +414,21 @@ pub fn normalize_pf_rule(input: &Value, old: Option<&Value>) -> (Value, String) 
             }
         }
     }
+    let legacy_flat = b.get("Options").is_none()
+        && (b.get("Network").is_some() || b.get("ListenIP").is_some() || b.get("TargetIP").is_some()
+            || b.get("ListenPort").is_some() || b.get("TargetPort").is_some());
     let options_in = b.get("Options").cloned().unwrap_or_else(|| json!({}));
-    let options = normalize_options(&options_in, false);
+    let mut options = normalize_options(&options_in, false);
+    if legacy_flat {
+        if let Some(o) = options.as_object_mut() {
+            if o.get("SingleProxyMaxTCPConnections").and_then(|v| v.as_i64()).unwrap_or(0) <= 0 {
+                o.insert("SingleProxyMaxTCPConnections".into(), json!(1024));
+            }
+            if o.get("SingleProxyMaxUDPReadTargetDatagoroutineCount").and_then(|v| v.as_i64()).unwrap_or(0) <= 0 {
+                o.insert("SingleProxyMaxUDPReadTargetDatagoroutineCount".into(), json!(1024));
+            }
+        }
+    }
     let mut key = val_str(&b, &["Key"]);
     let mut group_key = val_str(&b, &["GroupKey"]);
     if group_key.is_empty() {
@@ -747,6 +760,7 @@ impl PortForwardManager {
             let mut rr: usize = 0;
             loop {
                 tokio::select! {
+                    biased;
                     _ = token.cancelled() => break,
                     res = listener.accept() => {
                         let Ok((client, peer)) = res else { continue };
@@ -777,6 +791,9 @@ impl PortForwardManager {
         rr: usize,
         token: CancellationToken,
     ) {
+        if token.is_cancelled() {
+            return;
+        }
         let max = rule.options.max_tcp;
         let cur = rt.tcp_conns.load(Ordering::SeqCst);
         if max <= 0 || cur >= max {
@@ -904,6 +921,7 @@ impl PortForwardManager {
             let mut rr: usize = 0;
             loop {
                 let (n, peer) = tokio::select! {
+                    biased;
                     _ = token.cancelled() => break,
                     r = socket.recv_from(&mut buf) => match r { Ok(v) => v, Err(_) => continue },
                 };
@@ -1236,25 +1254,26 @@ impl PortForwardManager {
         if keys.len() != inner.rules.len() {
             return json!({"msg": format!("IllegalOperation 002 [{}:{}]", inner.rules.len(), keys.len()), "ret": 2});
         }
-        let mut old = std::mem::take(&mut inner.rules);
-        let mut new_rules = Vec::with_capacity(keys.len());
         let mut seen = HashSet::new();
         for k in keys {
             if !seen.insert(k.clone()) {
-                inner.rules = old;
                 return json!({"msg": format!("IllegalOperation duplicate key {k}"), "ret": 2});
             }
-            let Some(pos) = old.iter().position(|r| val_str(r, &["Key"]) == *k) else {
-                inner.rules = old;
+            if !inner.rules.iter().any(|r| val_str(r, &["Key"]) == *k) {
                 return json!({"msg": format!("ItemNotFoundForKey {k}"), "ret": 2});
-            };
-            new_rules.push(old.remove(pos));
+            }
+        }
+        let mut old = std::mem::take(&mut inner.rules);
+        let mut new_rules = Vec::with_capacity(keys.len());
+        for k in keys {
+            if let Some(pos) = old.iter().position(|r| val_str(r, &["Key"]) == *k) {
+                new_rules.push(old.remove(pos));
+            }
         }
         inner.rules = new_rules;
         self.save_locked(&inner);
         json!({"ret": 0})
     }
-
     pub fn logs_page(&self, key: &str, page: i64, page_size: i64, decision: &str) -> Value {
         let page = if page < 1 { 1 } else { page };
         let page_size = if page_size < 1 { 20 } else { page_size };

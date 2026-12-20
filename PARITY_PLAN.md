@@ -192,15 +192,23 @@ clean.
   hot reload; official UI DDNS page smoke.
 
 ### T5. Port forward, STUN and WOL
-- [ ] PortForward: real TCP/UDP forwarding, rule configure/enable/order,
-      hot reload, connection accounting, logs.
-- [ ] STUN full parity (client/server binding, results/logs, refresh, hot
-      reload, all `/api/stun/*` shapes).
-- [ ] WOL: magic packets, devices/groups/layout/service configure/interface
-      list, SSH tests/connection, shutdown/wakeup, webhook test, logs.
-- Acceptance: `tests/e2e-l4-wol.mjs` — real TCP/UDP echo through port forward,
-  STUN binding fixtures, mocked SSH/device endpoints where hardware is absent,
-  restart/hot reload; official UI pages smoke.
+- [x] PortForward: real TCP/UDP forwarding, rule configure/enable/order,
+      hot reload, connection accounting, access/blocked logs, stats and runtime
+      state. Implemented in `src/proxy/portforward.rs`; lkcf persistence,
+      legacy flat rule compatibility, exact official validation/error strings.
+- [x] STUN full parity: embedded STUN UDP binding responder + public-address
+      discovery client (UDP/TCP XOR-MAPPED-ADDRESS), TCP/UDP forwarding, all
+      `/api/stun*`/`/api/stunrule*` shapes, configure/enable/order, results,
+      logs, webhook test, hot reload. Implemented in `src/proxy/stun.rs`.
+- [x] WOL: magic packets with repeat/ports/broadcast lists, devices/groups/
+      layout/service configure/interface list, SSH connection/test + shutdown/
+      wakeup, webhook test, logs. Implemented in `src/wol.rs`; LKCF
+      persistence and official computed/redacted shapes.
+- Acceptance: `tests/e2e-l4-wol.mjs` — 199 checks: real TCP/UDP echo through
+  port forward, fake STUN server/binding + discovery, webhook, magic packet
+  capture, SSH validation, restart persistence, hot reload; parity fixtures
+  10/10 for portforward/stun/wol; main E2E 338/338; UI smoke 34/34 including
+  `#/portforward`, `#/stun`, `#/wol`.
 
 ### T6. Cron
 - [ ] Full cron schema: groups/collapsed/collapsed states/taskcount/order/

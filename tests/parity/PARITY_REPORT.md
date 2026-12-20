@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **61**
-- Endpoints with differences: **101**
+- Exact structural/value matches: **69**
+- Endpoints with differences: **93**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **8**
 
@@ -21,15 +21,15 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | reverseproxy | 13 | 13 | 0 | 0 | 0 |
 | cron | 7 | 1 | 6 | 0 | 0 |
 | ssl | 7 | 7 | 0 | 0 | 0 |
-| stun | 2 | 0 | 2 | 0 | 0 |
+| stun | 2 | 2 | 0 | 0 | 0 |
 | ftpserver | 3 | 3 | 0 | 0 | 0 |
 | webdav | 2 | 2 | 0 | 0 | 0 |
 | storage | 6 | 0 | 6 | 0 | 0 |
 | webterminal | 7 | 2 | 5 | 0 | 0 |
-| wol | 4 | 1 | 3 | 0 | 0 |
+| wol | 4 | 4 | 0 | 0 | 0 |
 | iconlib | 2 | 2 | 0 | 0 | 0 |
 | ipdb | 5 | 2 | 3 | 0 | 0 |
-| portforward | 4 | 1 | 3 | 0 | 0 |
+| portforward | 4 | 4 | 0 | 0 | 0 |
 | ipfilter | 11 | 0 | 11 | 0 | 0 |
 | ingressprotection | 7 | 0 | 7 | 0 | 0 |
 | securitygroups | 6 | 4 | 2 | 0 | 0 |
@@ -140,19 +140,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `path` missing-in-rust official=""
   - `ret` value official=1 rust=0
 
-### stun
-
-- `/api/stunrulelist` official=200 rust=200, 6 diff(s)
-  - `ModuleEnable` missing-in-rust official=true
-  - `groupError` missing-in-rust official=""
-  - `groupRevision` missing-in-rust official="3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976"
-  - `groups` missing-in-rust official=[{"Collapsed":false,"Key":"default","Name":""}]
-  - `list` type official="null" rust="array"
-  - `statistics` missing-in-rust official={}
-- `/api/stunrulelist_lite` official=200 rust=200, 2 diff(s)
-  - `ModuleEnable` missing-in-rust official=true
-  - `list` type official="null" rust="array"
-
 ### storage
 
 - `/api/storagemanagement/list` official=200 rust=200, 1 diff(s)
@@ -204,21 +191,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 - `/api/webterminal/globalshortcuts` official=200 rust=200, 1 diff(s)
   - `shortcuts` missing-in-rust official=null
 
-### wol
-
-- `/api/wol/devices` official=200 rust=200, 1 diff(s)
-  - `devices` missing-in-official rust=[]
-- `/api/wol/devices_lite` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/wol/logs` official=200 rust=200, 7 diff(s)
-  - `logs` type official="null" rust="array"
-  - `msg` missing-in-rust official=""
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `partial` missing-in-rust official=false
-  - `total` missing-in-rust official=0
-  - `totalExact` missing-in-rust official=true
-
 ### ipdb
 
 - `/api/ipdb/logs` official=200 rust=200, 6 diff(s)
@@ -233,24 +205,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 - `/api/ipdb/update-runs` official=200 rust=200, 2 diff(s)
   - `list` missing-in-official rust=[]
   - `tasks` missing-in-rust official=[]
-
-### portforward
-
-- `/api/portforwards` official=200 rust=200, 7 diff(s)
-  - `Moduledisable` missing-in-rust official=false
-  - `forwardlist` missing-in-official rust=[]
-  - `groupError` missing-in-rust official=""
-  - `groupRevision` missing-in-rust official="3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976"
-  - `groups` missing-in-rust official=[{"Collapsed":false,"Key":"default","Name":""}]
-  - `list` type official="null" rust="array"
-  - `statistics` missing-in-rust official={}
-- `/api/portforwards_lite` official=200 rust=200, 2 diff(s)
-  - `Moduledisable` missing-in-rust official=false
-  - `list` type official="null" rust="array"
-- `/api/portforward/enable` official=200 rust=200, 3 diff(s)
-  - `enable` missing-in-official rust=true
-  - `msg` missing-in-rust official="option rule error:ItemNotFoundForKey "
-  - `ret` value official=1 rust=0
 
 ### ipfilter
 

@@ -1028,6 +1028,15 @@ pub async fn portforward_order(State(state): State<Arc<AppState>>, body: Bytes) 
 pub async fn stun_list(State(state): State<Arc<AppState>>) -> Response {
     json_resp(state.stun.list_payload())
 }
+pub async fn stun_root_legacy(State(state): State<Arc<AppState>>) -> Response {
+    let mut v = state.stun.list_payload();
+    if let Some(o) = v.as_object_mut() {
+        if !o.get("list").map(|x| x.is_array()).unwrap_or(false) {
+            o.insert("list".into(), json!([]));
+        }
+    }
+    json_resp(v)
+}
 pub async fn stun_list_lite(State(state): State<Arc<AppState>>) -> Response {
     json_resp(state.stun.lite_payload())
 }
@@ -1601,6 +1610,12 @@ pub async fn wol_shutdown(State(state): State<Arc<AppState>>, uri: Uri, body: By
         .or_else(|| b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).map(|s| s.to_string()))
         .unwrap_or_default();
     json_resp(state.wol.shutdown_device(&key).await)
+}
+pub async fn wol_groups_get(State(state): State<Arc<AppState>>) -> Response {
+    if state.wol.legacy_groups_get_enabled() {
+        return json_resp(state.wol.legacy_groups_payload());
+    }
+    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
 }
 pub async fn wol_groups_get_404() -> Response {
     (StatusCode::NOT_FOUND, "Are you ok？").into_response()

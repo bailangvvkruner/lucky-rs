@@ -4,8 +4,8 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 61,
-    "diff": 101,
+    "matched": 69,
+    "diff": 93,
     "officialErrors": 0,
     "rustErrors": 8
   },
@@ -53,8 +53,8 @@
     {
       "module": "stun",
       "endpoints": 2,
-      "matched": 0,
-      "diff": 2,
+      "matched": 2,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -93,8 +93,8 @@
     {
       "module": "wol",
       "endpoints": 4,
-      "matched": 1,
-      "diff": 3,
+      "matched": 4,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -117,8 +117,8 @@
     {
       "module": "portforward",
       "endpoints": 4,
-      "matched": 1,
-      "diff": 3,
+      "matched": 4,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -1606,82 +1606,32 @@
     {
       "module": "stun",
       "path": "/api/stunrulelist",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 5,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "ModuleEnable",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "groupError",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "groupRevision",
-          "kind": "missing-in-rust",
-          "official": "3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976"
-        },
-        {
-          "path": "groups",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "Collapsed": false,
-              "Key": "default",
-              "Name": ""
-            }
-          ]
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "statistics",
-          "kind": "missing-in-rust",
-          "official": {}
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "stun",
       "path": "/api/stunrulelist_lite",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "ModuleEnable",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ftpserver",
@@ -2381,16 +2331,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797781676,
+              "ModTime": 1797786030,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 114688,
+              "Size": 122880,
               "isDir": true,
-              "modTime": 1797781676,
+              "modTime": 1797786030,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 114688
+              "size": 122880
             },
             {
               "IsDir": true,
@@ -2420,12 +2370,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797771482,
+              "ModTime": 1797784067,
               "Name": "workspace",
               "Path": "/workspace",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797771482,
+              "modTime": 1797784067,
               "mode": 17901,
               "name": "workspace",
               "path": "/workspace",
@@ -2673,16 +2623,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797781676,
+              "ModTime": 1797786030,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 114688,
+              "Size": 122880,
               "isDir": true,
-              "modTime": 1797781676,
+              "modTime": 1797786030,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 114688
+              "size": 122880
             },
             {
               "IsDir": true,
@@ -2712,12 +2662,12 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797771482,
+              "ModTime": 1797784067,
               "Name": "workspace",
               "Path": "/workspace",
               "Size": 4096,
               "isDir": true,
-              "modTime": 1797771482,
+              "modTime": 1797784067,
               "mode": 17901,
               "name": "workspace",
               "path": "/workspace",
@@ -2975,28 +2925,22 @@
     {
       "module": "wol",
       "path": "/api/wol/devices",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 1,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "devices",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "wol",
       "path": "/api/wol/devices_lite",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
@@ -3005,67 +2949,23 @@
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "wol",
       "path": "/api/wol/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 6,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 1
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "partial",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "totalExact",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "wol",
@@ -3240,87 +3140,32 @@
     {
       "module": "portforward",
       "path": "/api/portforwards",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 5,
-        "extraKeys": 1,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "Moduledisable",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "forwardlist",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "groupError",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "groupRevision",
-          "kind": "missing-in-rust",
-          "official": "3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976"
-        },
-        {
-          "path": "groups",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "Collapsed": false,
-              "Key": "default",
-              "Name": ""
-            }
-          ]
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "statistics",
-          "kind": "missing-in-rust",
-          "official": {}
-        }
-      ],
-      "diffCount": 7
-    },
-    {
-      "module": "portforward",
-      "path": "/api/portforwards_lite",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "Moduledisable",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "list",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "portforward",
+      "path": "/api/portforwards_lite",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "portforward",
@@ -3340,34 +3185,17 @@
     {
       "module": "portforward",
       "path": "/api/portforward/enable",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "enable",
-          "kind": "missing-in-official",
-          "rust": true
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "option rule error:ItemNotFoundForKey "
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ipfilter",
