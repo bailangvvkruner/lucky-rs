@@ -38,6 +38,7 @@ pub struct ProxyCtx {
     pub http: reqwest::Client,
     pub hyper_http: hyper_util::client::legacy::Client<hyper_util::client::legacy::connect::HttpConnector, axum::body::Body>,
     pub resolver: Arc<tls::DynamicCertResolver>,
+    pub ssl: Arc<crate::ssl::SslManager>,
     pub events: broadcast::Sender<Value>,
     pub webauth_sessions: Arc<DashMap<String, handler::WebAuthSession>>,
     pub rr: Arc<DashMap<String, u64>>,
@@ -1280,8 +1281,10 @@ impl ProxyManager {
         logs: Arc<LogStore>,
         events: broadcast::Sender<Value>,
         certs_dir: std::path::PathBuf,
+        ssl: Arc<crate::ssl::SslManager>,
     ) -> Arc<Self> {
-        let store = tls::CertStore::build(&config.snapshot().value, &certs_dir);
+        let _ = &certs_dir;
+        let store = tls::CertStore::from_ssl_manager(&ssl);
         let resolver = tls::DynamicCertResolver::new(store);
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
@@ -1327,6 +1330,7 @@ impl ProxyManager {
             http,
             hyper_http,
             resolver,
+            ssl,
             events,
             webauth_sessions: Arc::new(DashMap::new()),
             rr: Arc::new(DashMap::new()),
@@ -1367,11 +1371,14 @@ impl ProxyManager {
         });
     }
 
+    pub fn refresh_ssl_certs(&self) {
+        let store = tls::CertStore::from_ssl_manager(&self.ctx.ssl);
+        self.ctx.resolver.update(store);
+    }
+
     pub async fn reload(&self, cfg: &RootConfig) -> anyhow::Result<()> {
         // reload certificates first
-        let certs_dir = self.ctx.config.path.parent().unwrap_or(std::path::Path::new(".")).join("certs");
-        let store = tls::CertStore::build(&cfg.value, &certs_dir);
-        self.ctx.resolver.update(store);
+        self.refresh_ssl_certs();
 
         let rules = cfg.rules();
         let mut compiled: HashMap<String, CompiledRule> = HashMap::new();

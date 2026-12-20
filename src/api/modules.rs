@@ -354,98 +354,78 @@ pub async fn ddns_odhcpd() -> Response {
 
 // ---------------- SSL ----------------
 pub async fn ssl_list(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "ssl", "list").await;
-    json_resp(json!({"ret": 0, "list": list}))
+    json_resp(state.ssl.list())
+}
+
+pub async fn ssl_create(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.ssl.create(&b))
+}
+
+pub async fn ssl_update(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.ssl.update(&b))
 }
 
 pub async fn ssl_save(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     let path_key = uri.path().split('/').nth(4).filter(|s| !s.is_empty() && *s != "ssl" && *s != "list").map(|s| s.to_string());
-    upsert_section(state, "ssl", "list", path_key, body, "ssl").await
+    if let Some(k) = path_key {
+        let mut b = parse_body(&body);
+        if let Some(o) = b.as_object_mut() {
+            o.insert("Key".into(), json!(k));
+        }
+        json_resp(state.ssl.update(&b))
+    } else {
+        json_resp(state.ssl.create(&parse_body(&body)))
+    }
 }
 
-pub async fn ssl_update_enable(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let res = state
-        .config
-        .update(move |root| {
-            if let Some(arr) = root.pointer_mut("/ssl/list").and_then(|v| v.as_array_mut()) {
-                if let Some(item) = arr.iter_mut().find(|x| key_of(x).as_deref() == Some(key.as_str())) {
-                    if let Some(o) = item.as_object_mut() {
-                        for (k, v) in b.as_object().cloned().unwrap_or_default() {
-                            if k != "ExpectedVersion" {
-                                o.insert(k, v);
-                            }
-                        }
-                    }
-                }
-            }
-            Ok(())
-        })
-        .await;
-    match res {
-        Ok(_) => json_resp(json!({"ret": 0})),
-        Err(e) => fail(format!("{e:#}")),
+pub async fn ssl_update_enable(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
+    if let Some(e) = q(&uri, "enable") {
+        let enabled = e == "true" || e == "1";
+        return json_resp(state.ssl.toggle(&key, Some(enabled)));
     }
+    let b = parse_body(&body);
+    if b.is_object() && !b.as_object().map(|o| o.is_empty()).unwrap_or(true) {
+        if b.get("Key").is_none() {
+            let mut b = b;
+            if let Some(o) = b.as_object_mut() {
+                o.insert("Key".into(), json!(key));
+            }
+            return json_resp(state.ssl.update(&b));
+        }
+    }
+    json_resp(state.ssl.toggle(&key, None))
 }
 
 pub async fn ssl_get(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
-    let cfg = state.config.snapshot();
-    match find_section_item(&cfg, "ssl", "list", &key) {
-        Some(item) => json_resp(json!({"ret": 0, "item": item, "cert": item})),
-        None => fail("certificate not found"),
-    }
+    json_resp(state.ssl.get(&key))
 }
 
-pub async fn ssl_delete(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "ssl", "list", Some(key), &uri, &body, "ssl").await
+pub async fn ssl_delete(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    json_resp(state.ssl.delete(&key))
+}
+
+pub async fn ssl_delete_body(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
+    json_resp(state.ssl.delete(&key))
+}
+
+pub async fn ssl_setting_get(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.ssl.setting_get())
+}
+
+pub async fn ssl_setting_put(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.ssl.setting_put(&b))
 }
 
 pub async fn ssl_setting(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    if !body.is_empty() {
-        let b = parse_body(&body);
-        let setting = b.get("setting").cloned().unwrap_or(b);
-        let res = state
-            .config
-            .update(move |root| {
-                if let Some(o) = root.get_mut("ssl").and_then(|v| v.as_object_mut()) {
-                    o.insert("setting".into(), setting);
-                }
-                Ok(())
-            })
-            .await;
-        return match res {
-            Ok(_) => json_resp(json!({"ret": 0})),
-            Err(e) => fail(format!("{e:#}")),
-        };
+    if body.is_empty() {
+        ssl_setting_get(State(state)).await
+    } else {
+        ssl_setting_put(State(state), body).await
     }
-    let cfg = state.config.snapshot();
-    let setting = cfg.value.pointer("/ssl/setting").cloned().unwrap_or_else(|| json!({}));
-    let list = cfg.value.pointer("/ssl/list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let options: Vec<Value> = list
-        .iter()
-        .map(|c| {
-            let domains = c
-                .pointer("/CertsInfo/Domains")
-                .or_else(|| c.get("Domains"))
-                .and_then(|v| v.as_array())
-                .cloned()
-                .unwrap_or_default();
-            json!({
-                "key": key_of(c).unwrap_or_default(),
-                "remark": c.get("Remark").and_then(|v| v.as_str()).unwrap_or(""),
-                "domains": domains,
-                "available": true
-            })
-        })
-        .collect();
-    let mut out = setting.as_object().cloned().unwrap_or_default();
-    out.insert("ret".into(), json!(0));
-    out.insert("certificateOptions".into(), json!(options));
-    out.insert("syncClientList".into(), json!(null));
-    out.insert("syncClientRevision".into(), json!(""));
-    out.insert("syncClientEnableSupported".into(), json!(true));
-    out.entry("globalPrivateKey").or_insert_with(|| json!(""));
-    json_resp(Value::Object(out))
 }
 
 pub async fn ssl_generate(body: Bytes) -> Response {
@@ -480,48 +460,184 @@ pub async fn ssl_generate(body: Bytes) -> Response {
         Err(e) => fail(format!("generate certificate failed: {e:#}")),
     }
 }
-pub async fn ssl_ip_check() -> Response {
-    json_resp(json!({"ret": 0, "ip": "", "changed": false, "state": "ready"}))
+
+pub async fn ssl_ip_check(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    json_resp(state.ssl.ip_check(&key))
 }
-pub async fn ssl_acme_cancel() -> Response {
-    json_resp(json!({"ret": 0}))
+
+pub async fn ssl_acme_cancel(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    json_resp(state.ssl.acme_cancel(&key))
 }
+
 pub async fn ssl_download(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
     let key = q(&uri, "key").unwrap_or_default();
-    let cfg = state.config.snapshot();
-    let item = find_section_item(&cfg, "ssl", "list", &key);
-    match item {
-        Some(c) => {
-            let cert = c.get("CertPEM").or_else(|| c.get("Certificate")).and_then(|v| v.as_str()).unwrap_or("");
-            let key_pem = c.get("KeyPEM").and_then(|v| v.as_str()).unwrap_or("");
-            json_resp(json!({"ret": 0, "cert": cert, "key": key_pem, "certificate": cert, "privateKey": key_pem}))
-        }
-        None => fail("certificate not found"),
+    match state.ssl.download_zip(&key) {
+        Ok((name, bytes)) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "application/zip")
+            .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}.zip\""))
+            .body(Body::from(bytes))
+            .unwrap_or_else(|_| fail("zip build failed")),
+        Err(v) => json_resp(v),
     }
 }
-pub async fn ssl_flush() -> Response {
-    json_resp(json!({"ret": 0}))
+
+pub async fn ssl_flush(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").unwrap_or_default();
+    let resp = state.ssl.flush(&key);
+    state.refresh_ssl_tls();
+    json_resp(resp)
 }
-pub async fn ssl_logs(State(state): State<Arc<AppState>>) -> Response {
-    json_resp(module_logs_value(&state, "ssl"))
+
+pub async fn ssl_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").unwrap_or_default();
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(10);
+    json_resp(state.ssl.logs_page(&key, page, page_size))
 }
-pub async fn ssl_manual_sync() -> Response {
-    json_resp(json!({"ret": 0, "sync": "finished"}))
+
+pub async fn ssl_lastlogs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").unwrap_or_default();
+    json_resp(state.ssl.lastlogs(&key))
 }
-pub async fn ssl_syncclients() -> Response {
-    json_resp(json!({"ret": 0, "list": []}))
+
+pub async fn ssl_manual_sync(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    json_resp(state.ssl.manual_sync(&key))
 }
+
+pub async fn ssl_syncclients(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.ssl.syncclients())
+}
+
 pub async fn ssl_credentials() -> Response {
-    json_resp(json!({"ret": 0, "list": []}))
+    json_resp(json!({"data": [], "ret": 0}))
 }
+
+pub async fn ssl_ip_source_capabilities() -> Response {
+    json_resp(json!({"data": {"maxAddresses": 1, "supported": true}, "ret": 0}))
+}
+
+pub async fn ssl_ip_source_preview(body: Bytes) -> Response {
+    let _b = parse_body(&body);
+    json_resp(json!({"ret": 0, "addresses": [], "preview": ""}))
+}
+
 pub async fn platform_capabilities() -> Response {
-    json_resp(json!({"ret": 0, "capabilities": {"available": false, "providers": []}}))
+    json_resp(json!({
+        "capabilities": {
+            "supported": false, "canList": false, "canRead": false, "canWatch": false,
+            "canWrite": false, "canUpdateDatabase": false, "canReloadServices": false
+        },
+        "ret": 0, "supported": false
+    }))
 }
+
 pub async fn platform_certificates() -> Response {
-    json_resp(json!({"ret": 0, "list": [], "certificates": []}))
+    json_resp(json!({
+        "capabilities": {
+            "supported": false, "canList": false, "canRead": false, "canWatch": false,
+            "canWrite": false, "canUpdateDatabase": false, "canReloadServices": false
+        },
+        "certificates": null, "ret": 0, "supported": false
+    }))
 }
-pub async fn ssl_client_auth() -> Response {
-    json_resp(json!({"ret": 0, "list": []}))
+
+pub async fn platform_deploy(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
+    json_resp(state.ssl.platform_deploy(&key))
+}
+
+pub async fn platform_deploy_status(State(state): State<Arc<AppState>>, Path((key, rid)): Path<(String, String)>) -> Response {
+    json_resp(state.ssl.platform_deploy_status(&key, &rid))
+}
+
+pub async fn platform_deployment_get(State(_state): State<Arc<AppState>>, Path(_key): Path<String>) -> Response {
+    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+}
+
+pub async fn platform_deployment_put(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.ssl.platform_deployment_put(&key, &b))
+}
+
+pub async fn ssl_order_adjustment(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let mut keys: Vec<String> = Vec::new();
+    if let Some(arr) = b.as_array() {
+        for v in arr {
+            if let Some(s) = v.as_str() { keys.push(s.to_string()); }
+        }
+    } else if let Some(o) = b.as_object() {
+        for field in ["Keys", "KeyList", "Order", "SSLCertficateList"] {
+            if let Some(arr) = o.get(field).and_then(|v| v.as_array()) {
+                for v in arr {
+                    if let Some(s) = v.as_str() {
+                        keys.push(s.to_string());
+                    } else if let Some(k) = v.get("Key").and_then(|x| x.as_str()) {
+                        keys.push(k.to_string());
+                    }
+                }
+                if !keys.is_empty() { break; }
+            }
+        }
+    }
+    let resp = state.ssl.order_adjust(&keys);
+    state.refresh_ssl_tls();
+    json_resp(resp)
+}
+
+pub async fn ssl_not_found() -> Response {
+    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+}
+
+pub async fn ssl_client_auth_change() -> Response {
+    json_resp(json!({"msg": "unknown client certificate operation", "ret": 1}))
+}
+
+pub async fn ssl_client_auth_record(Path(rest): Path<String>) -> Response {
+    if rest.split('/').count() >= 2 {
+        json_resp(json!({"msg": "client certificate not found", "ret": 1}))
+    } else {
+        ssl_not_found().await
+    }
+}
+
+pub async fn ssl_client_auth(State(_state): State<Arc<AppState>>, uri: Uri, method: axum::http::Method) -> Response {
+    let path = uri.path();
+    let rest = path
+        .split_once("/client-auth")
+        .map(|(_, r)| r.trim_start_matches('/'))
+        .unwrap_or("");
+    if rest.is_empty() {
+        return json_resp(json!({"msg": "ItemNotFoundForKey client-auth", "ret": 2}));
+    }
+    if rest == "directory" {
+        if method != axum::http::Method::GET {
+            return ssl_not_found().await;
+        }
+        return json_resp(json!({
+            "directory": {
+                "default": {"mode": "off"},
+                "domains": [],
+                "revision": 0,
+                "cas": [],
+                "devices": [],
+                "denied": []
+            },
+            "ret": 0
+        }));
+    }
+    if rest == "change" {
+        if method == axum::http::Method::POST {
+            return json_resp(json!({"msg": "unknown client certificate operation", "ret": 1}));
+        }
+        return ssl_not_found().await;
+    }
+    if let Some(tail) = rest.strip_prefix("record/") {
+        if method == axum::http::Method::GET && tail.split('/').count() >= 2 {
+            return json_resp(json!({"msg": "client certificate not found", "ret": 1}));
+        }
+    }
+    ssl_not_found().await
 }
 
 // ---------------- CRON ----------------
@@ -2333,9 +2449,6 @@ pub async fn stun_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body
 }
 pub async fn ddns_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     delete_section(state, "ddns", "tasks", None, &uri, &body, "ddns").await
-}
-pub async fn ssl_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "ssl", "list", None, &uri, &body, "ssl").await
 }
 pub async fn ipfilter_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     delete_section(state, "ipfilter", "list", None, &uri, &body, "ipfilter").await

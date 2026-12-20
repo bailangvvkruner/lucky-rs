@@ -6,6 +6,7 @@ use crate::logs::LogStore;
 use crate::metrics::Metrics;
 use crate::proxy::l4::{PortForwardManager, StunRuntime};
 use crate::proxy::ProxyManager;
+use crate::ssl::SslManager;
 use crate::status::StatusCollector;
 use crate::terminal::TerminalManager;
 use bytes::Bytes;
@@ -29,6 +30,7 @@ pub struct AppState {
     pub metrics: Arc<Metrics>,
     pub status: Arc<StatusCollector>,
     pub proxy: Arc<ProxyManager>,
+    pub ssl: Arc<SslManager>,
     pub portforward: Arc<PortForwardManager>,
     pub stun: Arc<StunRuntime>,
     pub cron: Arc<CronRuntime>,
@@ -58,7 +60,9 @@ impl AppState {
         // allow env listen override only used by main for admin binding
         let _ = listen_override;
 
-        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir);
+        let ssl = SslManager::new(data_dir.clone(), logs.clone());
+        let mut ssl_rx = ssl.subscribe();
+        let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone());
         proxy.start();
         let _ = proxy.reload(&config.snapshot()).await;
 
@@ -75,6 +79,7 @@ impl AppState {
             metrics,
             status: status.clone(),
             proxy,
+            ssl,
             portforward,
             stun,
             cron,
@@ -86,6 +91,17 @@ impl AppState {
             started: Instant::now(),
             assets: DashMap::new(),
             status_history: parking_lot::Mutex::new(Vec::new()),
+        });
+
+        // Keep the reverse-proxy TLS resolver in sync with SSL certificate store changes.
+        let st_ssl = Arc::clone(&state);
+        tokio::spawn(async move {
+            loop {
+                if ssl_rx.recv().await.is_err() {
+                    break;
+                }
+                st_ssl.proxy.refresh_ssl_certs();
+            }
         });
 
         // history sampler (only when EnableStatusHistory is enabled, matching official defaults)
@@ -127,6 +143,10 @@ impl AppState {
 
     pub fn started_at_unix(&self) -> u64 {
         chrono::Utc::now().timestamp().saturating_sub(self.started.elapsed().as_secs() as i64) as u64
+    }
+
+    pub fn refresh_ssl_tls(&self) {
+        self.proxy.refresh_ssl_certs();
     }
 
     pub fn emit(&self, event: Value) {

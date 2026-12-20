@@ -6,6 +6,7 @@ pub mod ddns;
 pub mod logs;
 pub mod metrics;
 pub mod proxy;
+pub mod ssl;
 pub mod state;
 pub mod status;
 pub mod terminal;

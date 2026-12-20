@@ -1198,9 +1198,9 @@ mod tests {
         });
         let pool = Arc::new(BackendPool::from_def("r", "s", parse_pool(&raw).unwrap(), &json!({})));
         let cookie = pool.make_sticky_cookie("node.a", "1.2.3.4");
-        let value = cookie.split(';').next().unwrap().split_once('=').unwrap().1;
+        let name_value = cookie.split(';').next().unwrap();
         let mut h = HeaderMap::new();
-        h.insert("cookie", axum::http::header::HeaderValue::from_str(value).unwrap());
+        h.insert("cookie", axum::http::header::HeaderValue::from_str(name_value).unwrap());
         assert_eq!(pool.sticky_node_from_cookies(&h, "1.2.3.4").as_deref(), Some("node.a"));
         assert_eq!(pool.sticky_node_from_cookies(&h, "5.6.7.8"), None);
     }
