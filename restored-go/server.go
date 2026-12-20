@@ -50,6 +50,7 @@ type Server struct {
 	np          *nativePasskeyManager
 	webterminal *webTerminalManager
 	lc          *logsCenterManager
+	ipf         *ipfilterManager
 	httpPort    int
 	httpsPort   int
 }
@@ -69,8 +70,8 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	mc := newMCManager(cfg.dataDir)
 	ec := newECManager(cfg.dataDir, mc)
 	lc := newLogsCenterManager(cfg, logs)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, httpPort: httpPort, httpsPort: httpsPort}
-
+	ipf := newIPFilterManager(cfg.dataDir)
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, ipf: ipf, httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -369,6 +370,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case strings.HasPrefix(path, "/api/ingress-protection/"):
 		s.ing.handle(w, r, path)
+		return
+	case path == "/api/ipfliter" || strings.HasPrefix(path, "/api/ipfliter/"):
+		s.ipf.handle(w, r, path)
 		return
 	case strings.HasPrefix(path, "/api/oauth/"):
 		s.handleOAuth(w, r, path)

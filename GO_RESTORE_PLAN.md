@@ -228,8 +228,14 @@ Not recoverable from the binary alone:
       databases (currently validation + textual test DB lookup), archive
       extraction download tasks, persistent download-task history, full
       proxy/TLS download options.
-- [~] **G15 `ipfilter`** — subagent in progress (list/rules/bans/ban history/
-      collections/diagnose/porttrap/portal/autorecord).
+- [x] **G15 `ipfilter`** — merged: official `/api/ipfliter` route surface
+      (list/lite/rules/subrule CRUD/revisions/members/bans+history/settings/
+      diagnose/match/collections/rule logs), real IP/CIDR match engine, LKCF v2
+      policy store + goleveldb-wire-compatible LevelDB reader/writer, port-trap
+      TCP listener lifecycle/config/logs/stats/blocked-IPs; `e2e_ipfilter.mjs`
+      **247/0** + core regression **49/0** + Go tests pass. Remaining: port-trap
+      auto-ban/webhook/script capture pipeline, persistence of memory-only bans
+      and `blocked_ips_by_time` keys.
 - [x] **G16 `ingressprotection`** — merged: config/blocks/connections/UDP
       sessions/exemptions/decisions/history/capabilities/manifests;
       `e2e_ingressprotection.mjs` **169/0** + official Vue smoke clean.
@@ -306,7 +312,7 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G9/G10/G11/G12/G13/G14/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
+- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G8/G9/G10/G11/G12/G13/G14/G15/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
@@ -316,9 +322,9 @@ Not recoverable from the binary alone:
   `e2e_thirdparty.mjs` **194/0**, `e2e_reverseproxy.mjs` **194/0**,
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
   `e2e_nativepasskey.mjs` **166/0**, `e2e_logscenter.mjs` **306/0**,
-  `e2e_eventcenter.mjs` **356/0**; all suites 0 failed; Go unit tests pass;
-  LKCF v2 compatible; official Vue UI renders module pages cleanly.
-  Next: G4 `ddns`, G15 `ipfilter` (subagent), G25 final integration/route
-  audit; G8 remaining archive/remote/auto-retention polish.
+  `e2e_eventcenter.mjs` **356/0**, `e2e_ipfilter.mjs` **247/0**; all suites
+  0 failed; Go unit tests pass; LKCF v2 compatible; official Vue UI renders
+  module pages cleanly. Next: G4 `ddns`, G25 final integration/route audit;
+  G8/G15 remaining archive/remote/auto-retention/port-trap-pipeline polish.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
