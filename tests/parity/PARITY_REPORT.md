@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **102**
-- Endpoints with differences: **60**
+- Exact structural/value matches: **125**
+- Endpoints with differences: **37**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **6**
 
@@ -28,11 +28,11 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 | webterminal | 7 | 7 | 0 | 0 | 0 |
 | wol | 4 | 4 | 0 | 0 | 0 |
 | iconlib | 2 | 2 | 0 | 0 | 0 |
-| ipdb | 5 | 2 | 3 | 0 | 0 |
+| ipdb | 5 | 5 | 0 | 0 | 0 |
 | portforward | 4 | 4 | 0 | 0 | 0 |
-| ipfilter | 11 | 0 | 11 | 0 | 0 |
-| ingressprotection | 7 | 0 | 7 | 0 | 0 |
-| securitygroups | 6 | 4 | 2 | 0 | 0 |
+| ipfilter | 11 | 11 | 0 | 0 | 0 |
+| ingressprotection | 7 | 7 | 0 | 0 | 0 |
+| securitygroups | 6 | 6 | 0 | 0 | 0 |
 | luckyid | 6 | 0 | 6 | 0 | 4 |
 | messagechannels | 8 | 0 | 8 | 0 | 2 |
 | eventcenter | 15 | 1 | 14 | 0 | 0 |
@@ -54,153 +54,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
 - `/api/netinterfaces` official=200 rust=200, 1 diff(s)
   - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
-
-### ipdb
-
-- `/api/ipdb/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` type official="null" rust="array"
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=10
-  - `total` missing-in-rust official=0
-- `/api/ipdb/avalidDBFiles` official=200 rust=200, 1 diff(s)
-  - `list` type official="null" rust="array"
-- `/api/ipdb/update-runs` official=200 rust=200, 2 diff(s)
-  - `list` missing-in-official rust=[]
-  - `tasks` missing-in-rust official=[]
-
-### ipfilter
-
-- `/api/ipfliter/list` official=200 rust=200, 9 diff(s)
-  - `list[0].LogStream` value official="ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e" rust="ipfilter_rule_f50338af2ad422ead77830494d334f0b580e25e494d49a2ca1359b1cd0b2a82d"
-  - `list[0].Members` missing-in-official rust=[]
-  - `list[0].Rules` missing-in-official rust=[]
-  - `list[1].LogStream` value official="ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788" rust="ipfilter_rule_4c2a806c74f81aae6cc655b46bb1fe73579d62e3a92776170848b61f904b1688"
-  - `list[1].Members` missing-in-official rust=[]
-  - `list[1].Rules` missing-in-official rust=[]
-  - `list[2].LogStream` value official="ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1" rust="ipfilter_rule_1bb78192c9d471aac60164dc04f29996eb55534187655b3ed7e88b0bd91a620c"
-  - `list[2].Members` missing-in-official rust=[]
-  - `list[2].Rules` missing-in-official rust=[]
-- `/api/ipfliter/listlite` official=200 rust=200, 1 diff(s)
-  - `unclaimedCollections` missing-in-rust official=null
-- `/api/ipfliter/autorecordipconf` official=200 rust=200, 3 diff(s)
-  - `configure.BasicAccount` value official="UMx7ESUW" rust=""
-  - `configure.Enable` value official=false rust=true
-  - `configure.SafeURL` value official="jR1ND0Xi" rust=""
-- `/api/ipfliter/porttrapconf` official=200 rust=200, 19 diff(s)
-  - `configure.Script` missing-in-rust official=""
-  - `configure.ScriptEnable` missing-in-rust official=false
-  - `configure.ScriptTriggerInterval` missing-in-rust official=1000
-  - `configure.WebhookBody` missing-in-rust official=""
-  - `configure.WebhookDisableCallbackSuccessContentCheck` missing-in-rust official=false
-  - `configure.WebhookEnable` missing-in-rust official=false
-  - `configure.WebhookHeaders` missing-in-rust official=[]
-  - `configure.WebhookMethod` missing-in-rust official="POST"
-  - `configure.WebhookProxy` missing-in-rust official=""
-  - `configure.WebhookProxyAddr` missing-in-rust official=""
-  - `configure.WebhookProxyPassword` missing-in-rust official="<redacted>"
-  - `configure.WebhookProxyUser` missing-in-rust official=""
-  - ... 7 more
-- `/api/ipfliter/porttrap/stats` official=200 rust=200, 7 diff(s)
-  - `stats.blocked` missing-in-official rust=0
-  - `stats.running` missing-in-rust official=false
-  - `stats.tcpListenerCount` missing-in-rust official=0
-  - `stats.total` missing-in-official rust=0
-  - `stats.totalCaptureCount` missing-in-rust official=0
-  - `stats.udpListenerCount` missing-in-rust official=0
-  - `stats.uniqueIPCount` missing-in-rust official=0
-- `/api/ipfliter/porttrap/blockedips` official=200 rust=200, 4 diff(s)
-  - `ips` missing-in-rust official=null
-  - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=20
-- `/api/ipfliter/porttrap/logs` official=200 rust=200, 6 diff(s)
-  - `hasMore` missing-in-official rust=false
-  - `loadedCount` missing-in-official rust=0
-  - `logs` array-length official=2 rust=0
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=20
-  - `total` missing-in-rust official=2
-- `/api/ipfliter/ban-history` official=200 rust=200, 2 diff(s)
-  - `history` type official="object" rust="array"
-  - `list` missing-in-official rust=[]
-- `/api/ipfliter/collections` official=200 rust=200, 2 diff(s)
-  - `collections` missing-in-rust official=[]
-  - `list` missing-in-official rust=[{"Action":1,"Key":"globalblacklist","LogStream":"ipfilter_rule_f50338af2ad422ead77830494d334f0b580e
-- `/api/ipfliter/diagnose` official=200 rust=200, 4 diff(s)
-  - `issues` missing-in-official rust=[]
-  - `msg` missing-in-rust official="invalid IP address"
-  - `ok` missing-in-official rust=true
-  - `ret` value official=1 rust=0
-- `/api/ipfliter/portal/target` official=200 rust=200, 2 diff(s)
-  - `target` type official="object" rust="null"
-  - `url` missing-in-official rust=""
-
-### ingressprotection
-
-- `/api/ingress-protection/config` official=200 rust=200, 126 diff(s)
-  - `capabilities.provider` value official="gdylib/ingressguard/full" rust="lucky-rs/ingressguard"
-  - `config.Enable` missing-in-official rust=false
-  - `config.MaxConnectionsPerIP` missing-in-official rust=0
-  - `config.RateLimitPerSecond` missing-in-official rust=0
-  - `config.blocks` missing-in-official rust=[]
-  - `config.classes.adminClassify.burst` value official=80 rust=0
-  - `config.classes.adminClassify.maxActive` value official=256 rust=128
-  - `config.classes.adminClassify.ratePerSecond` value official=120 rust=0
-  - `config.classes.adminClassify.reserved` missing-in-official rust={}
-  - `config.classes.adminSession.burst` value official=80 rust=0
-  - `config.classes.adminSession.maxActive` value official=256 rust=128
-  - `config.classes.adminSession.ratePerSecond` value official=120 rust=0
-  - ... 114 more
-- `/api/ingress-protection/capabilities` official=200 rust=200, 1 diff(s)
-  - `capabilities.provider` value official="gdylib/ingressguard/full" rust="lucky-rs/ingressguard"
-- `/api/ingress-protection/runtime` official=200 rust=200, 41 diff(s)
-  - `runtime.blockedTotal` missing-in-official rust=0
-  - `runtime.classTCPActive.admin_classify` value official=1 rust=0
-  - `runtime.classTCPActive.public` missing-in-official rust=0
-  - `runtime.classUDPActive.admin_classify` missing-in-official rust=0
-  - `runtime.classUDPActive.admin_session` missing-in-official rust=0
-  - `runtime.classUDPActive.public` missing-in-official rust=0
-  - `runtime.connections` missing-in-rust official=null
-  - `runtime.endpoints` array-length official=33 rust=0
-  - `runtime.externalBlockSources` array-length official=1 rust=0
-  - `runtime.platformResource.current` value official=12 rust=0
-  - `runtime.platformResource.hardLimit` missing-in-rust official=1048576
-  - `runtime.platformResource.kind` value official="file_descriptor" rust="unsupported"
-  - ... 29 more
-- `/api/ingress-protection/connections` official=200 rust=200, 3 diff(s)
-  - `connections` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official={"items":[{"acceptedAt":"2026-12-20T17:26:21.706883367+08:00","attributionDisplays":[{}],"attributio
-- `/api/ingress-protection/udp-sessions` official=200 rust=200, 3 diff(s)
-  - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official={"items":[],"limit":50,"offset":0,"total":0}
-  - `sessions` missing-in-official rust=[]
-- `/api/ingress-protection/history` official=200 rust=200, 9 diff(s)
-  - `history` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `page` missing-in-rust official=1
-  - `pageSize` missing-in-rust official=25
-  - `records` missing-in-rust official=[]
-  - `snapshot` missing-in-rust official="OL3QWD4KIYR4435JIUJUL2YMHS"
-  - `status` missing-in-rust official={"diskBytes":0,"diskLimitBytes":0,"diskTargetBytes":0,"dropped":0,"enabled":false,"lastSavedAt":"000
-  - `total` missing-in-rust official=0
-  - `totalExact` missing-in-rust official=true
-- `/api/ingress-protection/manifests` official=200 rust=200, 1 diff(s)
-  - `manifests` missing-in-rust official=[{"coverageLevel":"partial","gaps":["HTTP/2 control-frame churn still relies on the patched Go runti
-
-### securitygroups
-
-- `/api/security-groups/lite` official=200 rust=200, 2 diff(s)
-  - `supportsBrowserPersistence` missing-in-official rust=true
-  - `webAuthIPBypassScopes` missing-in-official rust=["disabled","sameSubRule","securityGroup"]
-- `/api/security-groups/identity-catalog` official=200 rust=200, 5 diff(s)
-  - `catalog` missing-in-official rust=[]
-  - `identities` missing-in-official rust=[]
-  - `limitsEnforced` missing-in-rust official=false
-  - `providers` missing-in-official rust=[]
-  - `sources` missing-in-rust official=[{"Source":"thirdPartyAuthManager","State":"available","Users":[]},{"Source":"nativepasskey","State"
 
 ### luckyid
 
