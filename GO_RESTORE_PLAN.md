@@ -95,7 +95,20 @@ Not recoverable from the binary alone:
 - [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
       TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
 - [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
-- [ ] **G5 `portforward`** — TCP/UDP forwarding, rules, enable/order, logs.
+- [~] **G5 `portforward`** — core done: configure GET/PUT (defaults, disable all),
+      rules CRUD (`/api/portforwards`, `_lite`, `/api/portforward`), enable,
+      ruleorderadjustment, detail `rule` shape with Options normalization
+      (UDPSessionTimeout 30 / UDPPacketSize 1500 / SecurityGroupAccessMode
+      disabled / SingleProxyMaxTCPConnections omitempty), per-rule logs with
+      accessDecision all|allowed|blocked filtering, runtime state/startup log
+      format, real TCP + UDP forwarding engine (connection/session limits,
+      UDP timeout, TCP TLS listen/relay, traffic stats, hot reload on
+      enable/configure/update/delete, `InitProxyList error:unsupport proxyType`
+      and `N proxy listeners failed: [...]` warnings), LKCF persistence, boot
+      restore; `e2e_portforward.mjs` **70/0** + official Vue `#/portforward`
+      smoke. Remaining: security-group/IP-filter enforcement in data plane,
+      speed limits/stream encryption/UDP packet encryption, firewall opening,
+      multi-target load balancing beyond round-robin.
 - [ ] **G6 `stun`** — STUN client/server, mappings, results/logs/hot reload.
 - [~] **G7 `cron`** — core done: 18 API routes (list CRUD, enable, dojobs,
       jobs/trigger, expressioncheck, logs pagination, boot-status, odhcpdclients,
@@ -181,14 +194,15 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
-  `e2e_cron.mjs` **113/0**; Go unit tests pass;
+  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**; Go unit tests pass;
   LKCF v2 verified compatible with the official binary; official Vue UI logs in
   and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
-  `#/storagemanagement`, `#/ftpserver`, `#/cron` with clean API calls. Next:
-  next module by size/priority (one at a time).
+  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward` with clean API
+  calls. Next: G6 `stun` (probe oracle → implement → e2e → UI smoke → commit),
+  then remaining modules one at a time.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
