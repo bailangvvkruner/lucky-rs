@@ -138,8 +138,40 @@ Not recoverable from the binary alone:
       IOT DianDeng/Bemfa actions, group operation runtime for WOL/portforward/
       STUN/webservice, backup/docker/frp/cloudflared subtask types.
 - [ ] **G8 `logscenter`** — locations/streams/memory+disk store/query/WS/export.
-- [ ] **G9 `eventcenter`** — events, automation rules/objects/actions, outbox,
-      executions, gateway/delivery push, storage cleanup.
+- [~] **G9 `eventcenter`** — core done: all discovered `/api/eventcenter/*`
+      routes (overview/recent-events, onboarding, event-specs/detector-specs,
+      processors single+bulk, host-detectors, config validation/bounds, audit,
+      incidents, events list/filter/marker/detail/delete/selected-delete/
+      cleanup-by-type/legacy-cleanup/manual-send, test-events preview/send,
+      delivery-push test, automation-objects/attributes/samples, automation
+      rules CRUD/test-match with quiet+maintenance windows, automation/action
+      executions, action-outbox list/resolve-preview/resolve
+      mark_succeeded/abandon, action types/editor catalog/sample/definitions/
+      instances CRUD/impact/secrets mask+keep+clear/draft preview+test+status,
+      module-actions definitions/module-targets, gateway-push probe/CRUD/
+      directory channels+formats/receipts/test, storage status/switch preview+
+      jobs/cleanup/runtime reset/restored-tasks resume). Real auth login event
+      ingestion with localized title/summary/details/markdown presentation
+      (password/OAuth/OIDC/provider display name/source IP location/MFA/reason),
+      rule matcher + processors, real serial/parallel automation runtime
+      dispatching message channels and HTTP/script actions, outbox/execution
+      tracking and operator resolution, execution trace, retention
+      maxCount/maxAge runtime, LKCF v2 persistence + restart recovery, real
+      HTTP/webhook/gateway protocol dispatch; implemented in
+      `restored-go/eventcenter_{types,delivery,events,http,events_api,actions,
+      automation,gateway}.go` + embedded fixture JSON under
+      `restored-go/data/eventcenter_*.json`; `e2e_eventcenter.mjs` **356/0**,
+      regressions `e2e_core.mjs` **49/0**, `e2e_messagechannels.mjs`
+      **147/0**. Remaining/unsupported: module actions
+      (`operationId`-only steps) fail with `module_action_unsupported`;
+      `gatewayPush`/`ipFilterBan` rule steps fail with `step_unsupported`;
+      `/gateway-push/test` returns empty outcomes; `/automation-attributes/
+      samples` returns an empty list; host-detectors report Go runtime memory
+      stats without a live CPU/memory/SSH/WAN detector loop; incidents are
+      API/persistence only (no automatic detector incident creation); storage
+      switch migrates snapshots synchronously without full physical record
+      compaction; remote gateway delivery beyond probe/directory/receipt
+      protocol is not executed.
 - [~] **G10 `messagechannels`** — core done: channels CRUD, queue/storage,
       templates, native templates, tests/retries, catalog/types, logs and LKCF
       persistence; `e2e_messagechannels.mjs` **147/0**. Remaining: full
@@ -273,7 +305,7 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G10/G11/G12/G13/G14/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
+- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G9/G10/G11/G12/G13/G14/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
@@ -282,9 +314,9 @@ Not recoverable from the binary alone:
   `e2e_securitygroups.mjs` **175/0**, `e2e_messagechannels.mjs` **147/0**,
   `e2e_thirdparty.mjs` **194/0**, `e2e_reverseproxy.mjs` **194/0**,
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
-  `e2e_nativepasskey.mjs` **166/0**; all suites 0 failed; Go unit tests
-  pass; LKCF v2 compatible; official Vue UI renders module pages cleanly.
-  Next: G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G15 `ipfilter`
-  (subagent), G25 final integration/route audit.
+  `e2e_nativepasskey.mjs` **166/0**, `e2e_eventcenter.mjs` **356/0**; all
+  suites 0 failed; Go unit tests pass; LKCF v2 compatible; official Vue UI
+  renders module pages cleanly. Next: G4 `ddns`, G8 `logscenter`,
+  G15 `ipfilter` (subagent), G25 final integration/route audit.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
