@@ -92,8 +92,11 @@ Not recoverable from the binary alone:
       surface, LKCF persistence; 65 E2E + official Vue `#/ssl` smoke. Remaining:
       real ACME issuance/DNS solvers/cancel, sync clients runtime, platform
       deployment, dynamic-IP ACME, client-auth runtime.
-- [ ] **G3 `reverseproxy` (Web 服务)** — rules/subrules/proxy modes, WebAuth,
-      TLS/HTTP3, backend pool, statistics, files/CGI/discovery, logs.
+- [~] **G3 `reverseproxy` (merged)** — core done: rules/subrules/proxy modes,
+      TLS/HTTP3, WebAuth, backend pool, statistics, files/CGI/discovery, logs;
+      `e2e_reverseproxy.mjs` **194/0** + official Vue smoke. Remaining: lenient
+      rule validation, interactive WebAuth login/2FA, simplified discovery jobs,
+      WAF/Coraza stub, simplified stats export, `/cache/prune`.
 - [ ] **G4 `ddns`** — 26 providers, IP sources, scheduler, router tests, logs.
 - [~] **G5 `portforward`** — core done: configure GET/PUT (defaults, disable all),
       rules CRUD (`/api/portforwards`, `_lite`, `/api/portforward`), enable,
@@ -192,18 +195,29 @@ Not recoverable from the binary alone:
       databases (currently validation + textual test DB lookup), archive
       extraction download tasks, persistent download-task history, full
       proxy/TLS download options.
-- [ ] **G15 `ipfilter`** — list/rules/bans/ban history/collections/diagnose/
-      porttrap/portal/autorecord.
-- [ ] **G16 `ingressprotection`** — config/blocks/connections/UDP sessions/
-      exemptions/decisions/history/capabilities/manifests.
+- [~] **G15 `ipfilter`** — subagent in progress (list/rules/bans/ban history/
+      collections/diagnose/porttrap/portal/autorecord).
+- [x] **G16 `ingressprotection`** — merged: config/blocks/connections/UDP
+      sessions/exemptions/decisions/history/capabilities/manifests;
+      `e2e_ingressprotection.mjs` **169/0** + official Vue smoke clean.
 - [~] **G17 `securitygroups`** — core done: groups CRUD, lite/users/oauth-users/
       grants/identity-catalog/identity-bindings preview+apply, bcrypt + MD4 SMB
       NTHash, runtime grants, catalog from nativepasskey LKCF and
       thirdPartyAuthManager, LKCF persistence; `e2e_securitygroups.mjs`
       **175/0** + official Vue smoke. Remaining: persistent grants and data-plane
       policy enforcement wiring beyond runtime state.
-- [ ] **G18 `nativepasskey`** — WebAuthn config/users/entries/links/transfer/
-      bridge + real registration/login.
+- [~] **G18 `nativepasskey`** — core done: config/profile/limits GET/PUT
+      and policy validation (RP ID/origin/publicOrigin overlap, TTL/version),
+      reverse-proxy passkey entry integration (entries GET/POST/domains PUT
+      with domain normalization/conflict/limit/exact-domain checks against
+      merged G3 webservice), bridge profile selection/check (HTTPS HEAD DNS
+      error detail mapping), local users CRUD/max-5/validation, credentials
+      update/delete, enrollment links create/status/revoke, encrypted transfer
+      export/preview/import with synthetic credentials/profiles and revision,
+      logs pagination, passkey login fallback, LKCF persistence;
+      `e2e_nativepasskey.mjs` **166/0** + official Vue `#/nativepasskey` smoke
+      clean. Remaining: real WebAuthn registration/login and public bridge
+      serving/enrollment exchange (bridgeCall/localRelayCall/serveEntry).
 - [~] **G19 `thirdPartyAuthManager`** — core done: provider config GET/PUT with
       exact validation order/normalization (`NativePasskeyBridgeURI` before
       Github/Google/QQ `https://` guards, Weibo/OIDC no-https, display-name
@@ -223,8 +237,9 @@ Not recoverable from the binary alone:
 - [~] **G20 `luckyid`** — core done: config/binding/login bans and related
       routes, LKCF persistence; `e2e_luckyid.mjs` **134/0** + official Vue
       smoke. Remaining: reverse-proxy manager integration and public OIDC flow.
-- [ ] **G21 `webterminal`** — PTY connect/attach WS, sessions, SFTP, layout,
-      shortcuts, logs.
+- [x] **G21 `webterminal`** — merged: PTY connect/attach WS, sessions, SFTP,
+      layout, shortcuts, logs; `e2e_webterminal.mjs` **150/0** + official Vue
+      smoke clean.
 - [~] **G22 `wol`** — core done: device CRUD, real 102-byte UDP magic
       packet wakeup, groups/layout/revision, service configure, SSH connection
       CRUD/test/shutdown, webhook test, logs, LKCF persistence; 46 E2E + official
@@ -258,18 +273,18 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G6-core/G7-core/G11-core/G12-core/G13-core/G14-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1/G2/G3/G5/G6/G7/G10/G11/G12/G13/G14/G16/G17/G18/G19/G20/G21/G22/G23/G24 complete/merged.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
-  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**, `e2e_stun.mjs` **69/0**, `e2e_ipdb.mjs` **155/0** (all suites 873/0 total); Go unit tests pass;
-  LKCF v2 verified compatible with the official binary; official Vue UI logs in
-  and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
-  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward`, `#/stun`, `#/ipdb`
-  with clean API calls. Next: remaining modules one at a time (G3 `reverseproxy`,
-  G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G10 `messagechannels`,
-  G15 `ipfilter`, G16 `ingressprotection`, G17 `securitygroups`,
-  G18 `nativepasskey`, G19 `thirdPartyAuthManager`, G20 `luckyid`,
-  G21 `webterminal`, G24 `luckypanel`, G25 final integration).
+  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**,
+  `e2e_stun.mjs` **69/0**, `e2e_ipdb.mjs` **155/0**,
+  `e2e_securitygroups.mjs` **175/0**, `e2e_messagechannels.mjs` **147/0**,
+  `e2e_thirdparty.mjs` **194/0**, `e2e_reverseproxy.mjs` **194/0**,
+  `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
+  `e2e_nativepasskey.mjs` **166/0**; all suites 0 failed; Go unit tests
+  pass; LKCF v2 compatible; official Vue UI renders module pages cleanly.
+  Next: G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G15 `ipfilter`
+  (subagent), G25 final integration/route audit.
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
