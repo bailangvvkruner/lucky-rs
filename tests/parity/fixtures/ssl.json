@@ -21,7 +21,7 @@
           "Second": 6
         },
         "certificateOptions": [],
-        "defaultACMEEMail": "nyrwqcbo@acme.lucky666.cn",
+        "defaultACMEEMail": "b4ifjrtl@acme.lucky666.cn",
         "defaultACMERecursiveNameservers": "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1",
         "defaultCertificateKey": "",
         "globalPrivateKey": "<redacted>",
@@ -31,7 +31,7 @@
         "shortlivedRenewalThresholdHours": 24,
         "syncClientEnableSupported": true,
         "syncClientList": null,
-        "syncClientRevision": "663ce1fbc6267db7f06759d17b35a8b61f3fac7caa9e588d6486cb0b0a541ab8"
+        "syncClientRevision": "09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e"
       }
     },
     "/api/ssl/logs": {

@@ -3033,14 +3033,14 @@
             {
               "accepted": 2,
               "active": 2,
-              "address": ":34941",
+              "address": ":34599",
               "class": "admin_classify",
               "coverageLevel": "partial",
               "earlyCloses": {
                 "beforeHTTPRequest": 0,
                 "beforeProtocol": 0
               },
-              "id": "luckyweb/admin/http/:34941",
+              "id": "luckyweb/admin/http/:34599",
               "instance": "admin",
               "module": "luckyweb",
               "network": "tcp",
@@ -3996,7 +3996,7 @@
             "lifelineEmergency": false,
             "publicAdmissionLimit": 996147,
             "publicEmergency": false,
-            "sampledAt": "2026-12-20T17:18:55.794463142+08:00",
+            "sampledAt": "2026-12-20T17:26:21.32389702+08:00",
             "softLimit": 1048576,
             "supported": true
           },
@@ -4004,15 +4004,15 @@
           "processPressure": {
             "cpuCapacityCores": 2,
             "cpuCapacitySource": "cpu_affinity",
-            "cpuPercent": 18.525774301194918,
+            "cpuPercent": 20.49472932389136,
             "cpuUsageSource": "<redacted>",
             "gomaxprocs": 2,
             "goroutines": 0,
             "lifelineEmergency": false,
             "publicConnectionShedding": false,
             "publicEmergency": false,
-            "rawCPUPercent": 35.072810382752735,
-            "sampledAt": "2026-12-20T17:18:57.295213615+08:00",
+            "rawCPUPercent": 49.406861950871345,
+            "sampledAt": "2026-12-20T17:26:22.825378223+08:00",
             "supported": true
           },
           "reasonCounts": {
@@ -4069,7 +4069,7 @@
         "page": {
           "items": [
             {
-              "acceptedAt": "2026-12-20T17:18:56.214849465+08:00",
+              "acceptedAt": "2026-12-20T17:26:21.706883367+08:00",
               "attributionDisplays": [
                 {}
               ],
@@ -4080,18 +4080,18 @@
                   "module": "luckyweb"
                 }
               ],
-              "bytesReceived": 57034,
-              "bytesSent": 45899,
+              "bytesReceived": 57343,
+              "bytesSent": 45454,
               "class": "admin_session",
               "directIP": "127.0.0.1",
               "direction": "inbound",
-              "endpointId": "luckyweb/admin/http/:34941",
+              "endpointId": "luckyweb/admin/http/:34599",
               "endpointInstance": "admin",
               "endpointModule": "luckyweb",
               "id": "tcp-1",
               "instance": "admin",
-              "lastActivityAt": "2026-12-20T17:18:57.687224664+08:00",
-              "localAddress": "127.0.0.1:34941",
+              "lastActivityAt": "2026-12-20T17:26:23.083921651+08:00",
+              "localAddress": "127.0.0.1:34599",
               "module": "luckyweb",
               "network": "tcp",
               "ownerDisplay": {},
@@ -4102,7 +4102,7 @@
                 "scope": "ingress_current",
                 "trusted": false
               },
-              "remoteAddress": "127.0.0.1:48776",
+              "remoteAddress": "127.0.0.1:35630",
               "requestSources": {
                 "items": [
                   {
@@ -4129,7 +4129,7 @@
               "transport": "tcp"
             },
             {
-              "acceptedAt": "2026-12-20T17:18:56.344315717+08:00",
+              "acceptedAt": "2026-12-20T17:26:21.732554495+08:00",
               "attributionDisplays": [
                 {}
               ],
@@ -4141,17 +4141,17 @@
                 }
               ],
               "bytesReceived": 276,
-              "bytesSent": 704,
+              "bytesSent": 702,
               "class": "admin_classify",
               "directIP": "127.0.0.1",
               "direction": "inbound",
-              "endpointId": "luckyweb/admin/http/:34941",
+              "endpointId": "luckyweb/admin/http/:34599",
               "endpointInstance": "admin",
               "endpointModule": "luckyweb",
               "id": "tcp-4",
               "instance": "admin",
-              "lastActivityAt": "2026-12-20T17:18:56.346838846+08:00",
-              "localAddress": "127.0.0.1:34941",
+              "lastActivityAt": "2026-12-20T17:26:21.736314649+08:00",
+              "localAddress": "127.0.0.1:34599",
               "module": "luckyweb",
               "network": "tcp",
               "ownerDisplay": {},
@@ -4162,7 +4162,7 @@
                 "scope": "ingress_current",
                 "trusted": false
               },
-              "remoteAddress": "127.0.0.1:48790",
+              "remoteAddress": "127.0.0.1:35638",
               "requestSources": {
                 "items": [
                   {
@@ -4215,7 +4215,7 @@
         "pageSize": 25,
         "records": [],
         "ret": 0,
-        "snapshot": "SGMXQB7MYWBALVD2DYVNCLGIRA",
+        "snapshot": "OL3QWD4KIYR4435JIUJUL2YMHS",
         "status": {
           "diskBytes": 0,
           "diskLimitBytes": 0,

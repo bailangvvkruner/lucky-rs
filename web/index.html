@@ -16,6 +16,34 @@
     </div>
   </div>
   <script>
+    // Compatibility shim for the prebuilt WASM bundle: official login challenges
+    // require the same 64-hex Lucky-Login-Session on GET and POST. The current
+    // wasm-ui source sends it; this patch keeps older bundles working too.
+    (function () {
+      const origFetch = window.fetch;
+      const session = 'a'.repeat(64);
+      const isLogin = (u) => u.indexOf('/api/login/challenge') !== -1 || /\/api\/login(?:\?|$)/.test(u);
+      window.fetch = function (input, init) {
+        try {
+          if (input instanceof Request && isLogin(input.url)) {
+            const hd = new Headers(input.headers);
+            hd.set('Lucky-Login-Session', session);
+            input = new Request(input, { headers: hd });
+          } else {
+            const url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (isLogin(url)) {
+              init = init || {};
+              const hd = new Headers(init.headers || {});
+              hd.set('Lucky-Login-Session', session);
+              init.headers = hd;
+            }
+          }
+        } catch (e) {}
+        return origFetch.call(this, input, init);
+      };
+    })();
+  </script>
+  <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
     }

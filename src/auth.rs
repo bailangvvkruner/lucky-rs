@@ -10,7 +10,8 @@ use rsa::traits::PublicKeyParts;
 use rsa::{RsaPrivateKey, RsaPublicKey};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sha2::Digest;
+use hmac::{Hmac, Mac};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -18,6 +19,7 @@ use std::time::{Duration, Instant};
 #[derive(Clone)]
 struct Challenge {
     nonce: String,
+    session: String,
     expires: Instant,
 }
 
@@ -61,6 +63,7 @@ struct LoginPayload {
 pub struct AuthManager {
     key: RsaPrivateKey,
     public_pem: String,
+    jwt_secret: Vec<u8>,
     challenges: Mutex<HashMap<String, Challenge>>,
     pub sessions: DashMap<String, Session>,
     pub temp_tickets: DashMap<String, TempTicket>,
@@ -74,6 +77,12 @@ fn random_hex(bytes: usize) -> String {
     hex::encode(buf)
 }
 
+fn random_b64_url(bytes: usize) -> String {
+    let mut buf = vec![0u8; bytes];
+    rand::thread_rng().fill_bytes(&mut buf);
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(buf)
+}
+
 impl AuthManager {
     pub fn new() -> Arc<Self> {
         let mut rng = rand::thread_rng();
@@ -82,9 +91,12 @@ impl AuthManager {
         let public_pem = public
             .to_public_key_pem(rsa::pkcs8::LineEnding::LF)
             .expect("encode public key");
+        let mut secret = vec![0u8; 32];
+        rand::thread_rng().fill_bytes(&mut secret);
         Arc::new(Self {
             key,
             public_pem,
+            jwt_secret: secret,
             challenges: Mutex::new(HashMap::new()),
             sessions: DashMap::new(),
             temp_tickets: DashMap::new(),
@@ -97,22 +109,23 @@ impl AuthManager {
         &self.public_pem
     }
 
-    pub fn issue_challenge(&self) -> Value {
+    pub fn issue_challenge(&self, session: &str) -> Value {
         let mut map = self.challenges.lock();
         let now = Instant::now();
         map.retain(|_, c| c.expires > now);
-        let id = random_hex(16);
-        let nonce = random_hex(16);
+        let id = random_b64_url(18);
+        let nonce = random_b64_url(18);
         map.insert(
             id.clone(),
-            Challenge { nonce: nonce.clone(), expires: now + Duration::from_secs(180) },
+            Challenge { nonce: nonce.clone(), session: session.to_string(), expires: now + Duration::from_secs(120) },
         );
         json!({
-            "ret": 0,
+            "binding": "session",
             "challengeId": id,
+            "expiresIn": 120,
             "nonce": nonce,
             "publicKey": self.public_pem,
-            "expiresIn": 180
+            "ret": 0
         })
     }
 
@@ -132,12 +145,15 @@ impl AuthManager {
         Ok(out)
     }
 
-    pub fn login_with_challenge(&self, challenge_id: &str, cipher_text: &str) -> Result<LoginPayloadPublic> {
+    pub fn login_with_challenge(&self, challenge_id: &str, session_id: &str, cipher_text: &str) -> Result<LoginPayloadPublic> {
         let challenge = {
             let mut map = self.challenges.lock();
             let c = map.remove(challenge_id).ok_or_else(|| anyhow!("登录会话无效，请刷新登录页面后重试。"))?;
             if c.expires < Instant::now() {
                 return Err(anyhow!("登录会话已过期，请刷新登录页面后重试。"));
+            }
+            if c.session != session_id {
+                return Err(anyhow!("登录会话无效，请刷新登录页面后重试。"));
             }
             c
         };
@@ -166,8 +182,24 @@ impl AuthManager {
     }
 
     pub fn create_session(&self, account: &str, hours: i64) -> Session {
-        let token = random_hex(32);
         let now = Utc::now();
+        let exp = (now + chrono::Duration::hours(hours.max(1))).timestamp();
+        let header = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(br#"{"alg":"HS256","typ":"JWT"}"#);
+        let auth_info = random_hex(32);
+        let login_key = random_b64_url(12);
+        let payload_json = format!(
+            r#"{{"actor":{},"authInfo":"{}","authMethod":"password","exp":{},"loginkey":"{}"}}"#,
+            serde_json::to_string(account).unwrap_or_else(|_| String::from("\"\"")),
+            auth_info,
+            exp,
+            login_key
+        );
+        let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload_json.as_bytes());
+        let signing_input = format!("{header}.{payload}");
+        let mut mac = Hmac::<Sha256>::new_from_slice(&self.jwt_secret).expect("hmac key");
+        mac.update(signing_input.as_bytes());
+        let sig = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
+        let token = format!("{signing_input}.{sig}");
         let session = Session {
             account: account.to_string(),
             created: now,

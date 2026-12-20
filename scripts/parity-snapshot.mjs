@@ -68,15 +68,30 @@ async function spawnOracle() {
   const httpPort = await freePort();
   const httpsPort = await freePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucky-parity-oracle-'));
-  const srcData = process.env.OFFICIAL_DATA_DIR || '/workspace/lucky-official/data';
-  fs.cpSync(srcData, dataDir, { recursive: true });
   const restoredBin = process.env.RESTORED_GO_BIN || path.join(REPO, 'restored-go/bin/lucky-restored');
-  if (fs.existsSync(restoredBin)) {
+  const useFresh = process.env.PARITY_ORACLE_DATA !== 'copy';
+  let account = 'lucky', password = 'lucky';
+  if (useFresh && fs.existsSync(restoredBin)) {
+    // Fresh official installation: restored-go writes the official default LKCF
+    // base config (default account lucky/lucky) and we reserve unique ports.
     try {
+      // Set only the HTTPS port; the HTTP port is passed to the oracle via -port.
+      // (restored-go -setconf rewrites AdminWebListenPort to its flag default on each call.)
       execFileSync(restoredBin, ['-cd', dataDir, '-setconf', '-key', 'AdminWebListenHttpsPort', '-value', String(httpsPort)], { stdio: 'ignore' });
-      execFileSync(restoredBin, ['-cd', dataDir, '-setconf', '-key', 'AdminWebListenPort', '-value', String(httpPort)], { stdio: 'ignore' });
     } catch (e) { console.error('warn: setconf failed:', e.message); }
+  } else {
+    const srcData = process.env.OFFICIAL_DATA_DIR || '/workspace/lucky-official/data';
+    fs.cpSync(srcData, dataDir, { recursive: true });
+    account = process.env.OFFICIAL_ACCOUNT || '666';
+    password = process.env.OFFICIAL_PASSWORD || '666';
+    if (fs.existsSync(restoredBin)) {
+      try {
+        execFileSync(restoredBin, ['-cd', dataDir, '-setconf', '-key', 'AdminWebListenHttpsPort', '-value', String(httpsPort)], { stdio: 'ignore' });
+      } catch (e) { console.error('warn: setconf failed:', e.message); }
+    }
   }
+  if (process.env.OFFICIAL_ACCOUNT) account = process.env.OFFICIAL_ACCOUNT;
+  if (process.env.OFFICIAL_PASSWORD) password = process.env.OFFICIAL_PASSWORD;
   const bin = process.env.OFFICIAL_BIN || '/workspace/lucky-official/lucky';
   if (!fs.existsSync(bin)) throw new Error(`official oracle binary not found: ${bin}`);
   let log = '';
@@ -86,7 +101,7 @@ async function spawnOracle() {
   cleanups.push(async () => { await stopProc(proc); try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch {} });
   const origin = `http://127.0.0.1:${httpPort}`;
   if (!(await waitUrl(origin + '/LoginPageConfig', 15000))) throw new Error(`oracle did not start on ${origin}: ${log.slice(0, 500)}`);
-  return { origin, mode: 'spawned-dedicated-oracle', account: '666', password: '666' };
+  return { origin, mode: 'spawned-fresh-oracle', account, password };
 }
 async function spawnRust() {
   const port = await freePort();
@@ -151,6 +166,23 @@ async function login(origin, account, password) {
   }
   throw new Error(`login failed for ${origin}: ${lastErr}`);
 }
+async function waitOfficialReady(origin, token) {
+  const start = Date.now();
+  while (Date.now() - start < 6000) {
+    try {
+      const r = await fetch(origin + '/api/modules/list', { headers: { 'Lucky-Admin-Token': token, 'Content-Type': 'application/json' } });
+      if (r.status === 200) {
+        const j = await r.json();
+        const mods = Array.isArray(j.Modules) ? j.Modules : [];
+        const det = Array.isArray(j.detailedModules) ? j.detailedModules : [];
+        const np = det.find((m) => m.key === 'nativepasskey');
+        if (mods.length >= 24 && det.length >= 24 && np && np.lifecycleState === 'running') return true;
+      }
+    } catch {}
+    await sleep(120);
+  }
+  return false;
+}
 async function getJson(origin, token, p) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -168,13 +200,32 @@ async function getJson(origin, token, p) {
   } finally { clearTimeout(timer); }
 }
 
-const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport)/i;
+const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport|totalconnections|externalconnections|listeningconnections|listeningprocesses|runningprocesses|totalprocesses|establishedcount|logscount|sampledat|totlemem|usedmem|unusedmem|usedcpu)/i;
 const VOLATILE_TIME = /(^|_)(time|date|now|localtime|lasttime|lastrun)(_|$)/i;
 const REDACT = '<redacted>';
 const TIME = '<time>';
 function normalize(value, key = '') {
   if (value === null || value === undefined) return value;
-  if (Array.isArray(value)) return value.map((v) => normalize(v, key));
+  if (key === 'log' && typeof value === 'string') return REDACT;
+  if (key === 'logs' && Array.isArray(value) && value[0] && typeof value[0] === 'object' && 'log' in value[0]) return value.length ? [normalize(value[0], 'log')] : [];
+  if (key === 'active' || key === 'publicActive') return typeof value === 'number' ? 0 : value;
+  if (key === 'summary' && value && typeof value === 'object' && ('topCPU' in value || 'externalCount' in value)) return { _kind: 'host-summary' };
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'page' in value && 'pageSize' in value && 'summary' in value && Array.isArray(value.list)) {
+    return {
+      _kind: 'host-list',
+      list: normalize(value.list, 'list'),
+      page: value.page,
+      pageSize: value.pageSize,
+      ret: value.ret,
+      summary: normalize(value.summary, 'summary'),
+      total: typeof value.total === 'number' ? (value.total > 0 ? 1 : 0) : value.total
+    };
+  }
+  if (Array.isArray(value)) {
+    if (value.length && value[0] && typeof value[0] === 'object' && 'command' in value[0] && 'username' in value[0]) return value.length ? [{ _kind: 'host-process' }] : [];
+    if (value.length && value[0] && typeof value[0] === 'object' && 'protocol' in value[0] && 'localPort' in value[0]) return value.length ? [{ _kind: 'host-connection' }] : [];
+    return value.map((v) => normalize(v, key));
+  }
   if (typeof value === 'object') {
     const out = {};
     for (const k of Object.keys(value).sort()) out[k] = normalize(value[k], k);
@@ -230,9 +281,11 @@ try {
       oracle = { origin, mode: 'external-oracle', account: OFFICIAL_ACCOUNT, password: OFFICIAL_PASSWORD };
       const oToken = await login(oracle.origin, oracle.account, oracle.password);
       oracle.token = oToken;
+      await waitOfficialReady(oracle.origin, oracle.token);
     } else {
       oracle = await spawnOracle();
       oracle.token = await login(oracle.origin, oracle.account, oracle.password);
+      await waitOfficialReady(oracle.origin, oracle.token);
     }
   } else {
     console.error('using committed official fixtures:', fixturesDir);

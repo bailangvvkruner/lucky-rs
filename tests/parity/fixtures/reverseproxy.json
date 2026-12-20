@@ -76,7 +76,7 @@
           "WebAuthSessionTTLMinutes": 0
         },
         "statisticsMemoryPolicy": {
-          "availableBytes": 2636869632,
+          "availableBytes": 2440130560,
           "defaultBytes": 67108864,
           "effectiveTotalBytes": 8272044032,
           "known": true,

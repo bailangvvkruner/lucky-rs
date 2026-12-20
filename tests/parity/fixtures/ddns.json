@@ -241,7 +241,7 @@
           {
             "Level": "warn",
             "LogContent": "获取 ODHCPD 设备信息失败：DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)",
-            "LogTime": "2026/12/20 17:18:57",
+            "LogTime": "2026/12/20 17:26:22",
             "ShowTime": false
           }
         ],

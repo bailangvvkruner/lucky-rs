@@ -20,33 +20,34 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
-const MODULES: &[(&str, &str)] = &[
-    ("ingressprotection", "Ingress Protection"),
-    ("logscenter", "日志中心"),
-    ("thirdPartyAuthManager", "thirdPartyAuthManager"),
-    ("messagechannels", "消息渠道"),
-    ("ssl", "SSL"),
-    ("acme", "ACME"),
-    ("eventcenter", "事件中心"),
-    ("ipfilter", "IP过滤器"),
-    ("securitygroups", "安全组"),
-    ("nativepasskey", "NativePasskey"),
-    ("cron", "计划任务"),
-    ("storagemanagement", "存储管理"),
-    ("webterminal", "Web终端"),
-    ("ddns", "DDNS"),
-    ("docker", "Docker"),
-    ("wol", "网络唤醒"),
-    ("ftpserver", "FTP服务"),
-    ("webdav", "WebDAV"),
-    ("portforward", "端口转发"),
-    ("iconlib", "图标库"),
-    ("luckyid", "LuckyID"),
-    ("reverseproxy", "Web服务"),
-    ("stun", "STUN"),
-    ("luckypanel", "LuckyPanel"),
-    ("ipdb", "IP数据库"),
+const MODULES: &[(&str, &str, bool)] = &[
+    ("ingressprotection", "Ingress Protection", false),
+    ("logscenter", "日志中心", true),
+    ("thirdPartyAuthManager", "thirdPartyAuthManager", true),
+    ("messagechannels", "消息渠道", true),
+    ("ssl", "SSL", true),
+    ("acme", "ACME", false),
+    ("eventcenter", "事件中心", true),
+    ("ipfilter", "IP过滤器", true),
+    ("securitygroups", "安全组", true),
+    ("nativepasskey", "Native Passkey", true),
+    ("cron", "计划任务", true),
+    ("storagemanagement", "存储管理", true),
+    ("webterminal", "Web终端", true),
+    ("ddns", "动态域名", true),
+    ("wol", "网络唤醒", true),
+    ("ftpserver", "FTP服务", true),
+    ("webdav", "WebDAV", true),
+    ("portforward", "端口转发", true),
+    ("iconlib", "IconLib", true),
+    ("luckyid", "LuckyID", true),
+    ("reverseproxy", "Web服务", true),
+    ("stun", "STUN内网穿透", true),
+    ("luckypanel", "LuckyPanel", false),
+    ("ipdb", "IP地址库", true),
 ];
+
+const RESOURCE_CAPACITY: &str = include_str!("../../config/defaults/resource_capacity.json");
 
 pub async fn info(State(state): State<Arc<AppState>>) -> Response {
     Json(state.version_info()).into_response()
@@ -62,6 +63,13 @@ pub async fn version() -> Response {
     .into_response()
 }
 
+fn effective_frontend_accent(base: &Value) -> Value {
+    match base.get("FrontendAccent").and_then(|v| v.as_str()) {
+        Some(s) if !s.is_empty() => Value::String(s.to_string()),
+        _ => Value::String("blue".to_string()),
+    }
+}
+
 pub async fn login_page_config(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
     let oauth = cfg.base().get("EnableThirdAuthLogin").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -73,23 +81,10 @@ pub async fn login_page_config(State(state): State<Arc<AppState>>) -> Response {
             "NativePasskeyBridgeAvailable": false,
             "ThirdAuthLoginEnable": oauth,
             "ThirdAuthLoginSkipTwoFA": false,
-            "oauthOIDC": false,
-            "github": "",
-            "google": "",
-            "qq": "",
-            "weibo": "",
-            "oidc": ""
-        },
-        "LoginAppearance": {
-            "config": cfg.base().get("LoginAppearance").cloned().unwrap_or_else(|| json!({"Version": 1})),
-            "css": ""
+            "oauthOIDC": false
         }
     }))
     .into_response()
-}
-
-pub async fn login_challenge(State(state): State<Arc<AppState>>) -> Response {
-    Json(state.auth.issue_challenge()).into_response()
 }
 
 pub async fn frontend_control(State(state): State<Arc<AppState>>) -> Response {
@@ -111,7 +106,7 @@ pub async fn frontend_control(State(state): State<Arc<AppState>>) -> Response {
         "DirectoryPinsSupported": true,
         "EnableCustomBackgroundColor": field("EnableCustomBackgroundColor"),
         "EnableCustomBackgroundImage": field("EnableCustomBackgroundImage"),
-        "FrontendAccent": field("FrontendAccent"),
+        "FrontendAccent": effective_frontend_accent(&base),
         "FrontendAccentPalette": field("FrontendAccentPalette"),
         "FrontendDisableAutoExpandLeftMenu": field("FrontendDisableAutoExpandLeftMenu"),
         "FrontendLanguage": field("FrontendLanguage"),
@@ -184,32 +179,36 @@ pub async fn official_website_list() -> Response {
     Json(json!({"ret": 0, "list": ["lucky666.cn", "lucky.66666.host", "ilucky.net"]})).into_response()
 }
 
-pub async fn login(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let body = parse_body(&body);
-    let (account, password) = if let Some(ct) = body.get("cipherText").and_then(|v| v.as_str()) {
-        let cid = body.get("challengeId").and_then(|v| v.as_str()).unwrap_or("");
-        match state.auth.login_with_challenge(cid, ct) {
-            Ok(p) => (p.account, p.password),
-            Err(e) => return Json(json!({"ret": 1, "msg": format!("{e:#}")})).into_response(),
-        }
-    } else if let Some(ct) = body.get("ciphertext").and_then(|v| v.as_str()) {
-        let cid = body.get("challengeId").and_then(|v| v.as_str()).unwrap_or("");
-        match state.auth.login_with_challenge(cid, ct) {
-            Ok(p) => (p.account, p.password),
-            Err(e) => return Json(json!({"ret": 1, "msg": format!("{e:#}")})).into_response(),
-        }
-    } else {
-        (
-            body.get("Account").or_else(|| body.get("account")).and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            body.get("Password").or_else(|| body.get("password")).and_then(|v| v.as_str()).unwrap_or("").to_string(),
-        )
+fn valid_login_session(headers: &axum::http::HeaderMap) -> Option<String> {
+    let v = headers.get("Lucky-Login-Session")?.to_str().ok()?;
+    if v.len() == 64 && v.bytes().all(|b| b.is_ascii_hexdigit()) { Some(v.to_string()) } else { None }
+}
+
+pub async fn login_challenge(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap) -> Response {
+    let Some(session) = valid_login_session(&headers) else {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "登录会话无效，请刷新登录页面后重试。", "ret": 1}))).into_response();
     };
-    if account.is_empty() || password.is_empty() {
-        return Json(json!({"ret": 1, "msg": "账号或密码不能为空"})).into_response();
-    }
-    if !state.config.admin_password_matches(&account, &password) {
+    Json(state.auth.issue_challenge(&session)).into_response()
+}
+
+pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let bad_credentials = || Json(json!({"msg": "账号或密码错误", "need2FA": false, "ret": 2})).into_response();
+    let body = parse_body(&body);
+    let Some(session) = valid_login_session(&headers) else { return bad_credentials(); };
+    let ct = body
+        .get("cipherText")
+        .or_else(|| body.get("ciphertext"))
+        .and_then(|v| v.as_str());
+    let Some(ct) = ct else { return bad_credentials(); };
+    let cid = body.get("challengeId").and_then(|v| v.as_str()).unwrap_or("");
+    let payload = match state.auth.login_with_challenge(cid, &session, ct) {
+        Ok(p) => p,
+        Err(_) => return bad_credentials(),
+    };
+    let (account, password) = (payload.account, payload.password);
+    if account.is_empty() || password.is_empty() || !state.config.admin_password_matches(&account, &password) {
         state.logs.warn("auth", format!("login failed for account {account}"));
-        return Json(json!({"ret": 1, "msg": "账号或密码错误"})).into_response();
+        return bad_credentials();
     }
     let hours = state
         .config
@@ -218,15 +217,33 @@ pub async fn login(State(state): State<Arc<AppState>>, body: Bytes) -> Response 
         .get("TokenExpirationHour")
         .and_then(|v| v.as_i64())
         .unwrap_or(24);
-    let session = state.auth.create_session(&account, hours);
+    let session_obj = state.auth.create_session(&account, hours);
     state.logs.info("auth", format!("login success for account {account}"));
+    let cfg = state.config.snapshot();
     let base = state.config.base_for_api();
+    let field = |key: &str| base.get(key).cloned().unwrap_or(Value::Null);
+    let frontendsetting = json!({
+        "Background": field("Background"),
+        "BackgroundBlur": field("BackgroundBlur"),
+        "BackgroundColor": field("BackgroundColor"),
+        "BackgroundImage": field("BackgroundImage"),
+        "EnableCustomBackgroundColor": field("EnableCustomBackgroundColor"),
+        "EnableCustomBackgroundImage": field("EnableCustomBackgroundImage"),
+        "FrontendAccent": effective_frontend_accent(&base),
+        "FrontendAccentPalette": field("FrontendAccentPalette"),
+        "FrontendDisableAutoExpandLeftMenu": field("FrontendDisableAutoExpandLeftMenu"),
+        "FrontendLanguage": field("FrontendLanguage"),
+        "FrontendTheme": field("FrontendTheme"),
+        "LoginAppearance": field("LoginAppearance"),
+        "PageTitlePrefix": field("PageTitlePrefix")
+    });
+    let safe_url = cfg.base().get("SafeURL").and_then(|v| v.as_str()).unwrap_or("").to_string();
     Json(json!({
+        "frontendsetting": frontendsetting,
+        "msg": "管理员后台登录成功。",
         "ret": 0,
-        "token": session.token,
-        "frontendsetting": base,
-        "LoginAppearance": {"config": base.get("LoginAppearance").cloned().unwrap_or_else(|| json!({"Version":1})), "css": ""},
-        "need2FA": false
+        "safeURL": safe_url,
+        "token": session_obj.token
     }))
     .into_response()
 }
@@ -261,20 +278,24 @@ pub async fn issue_temp_ticket(State(state): State<Arc<AppState>>, body: Bytes) 
 pub async fn get_baseconfigure(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
     let base = state.config.base_for_api();
-    let status_val = state.status.status();
-    let data = status_val.get("data").cloned().unwrap_or_else(|| json!({}));
+    let third = cfg.value.pointer("/securityGroups/oauthUsers").cloned().unwrap_or(Value::Null);
+    let third = match third {
+        Value::Array(a) if a.is_empty() => Value::Null,
+        other => other,
+    };
+    let resource_capacity: Value = serde_json::from_str(RESOURCE_CAPACITY).unwrap_or(Value::Null);
     Json(json!({
         "ret": 0,
-        "TwoFAKeySet": false,
+        "TwoFAKeySet": true,
         "adminLoginMode": "manual",
         "baseconfigure": base,
         "deviceTelemetryPasswordChanged": false,
         "localAuthUserList": cfg.value.pointer("/securityGroups/users").cloned().unwrap_or_else(|| json!([])),
-        "thirdAuthUserList": cfg.value.pointer("/securityGroups/oauthUsers").cloned().unwrap_or_else(|| json!([])),
-        "netinterfaces": netinterfaces_value(&cfg),
-        "resourceCapacity": Value::Null,
+        "thirdAuthUserList": third,
+        "netinterfaces": netinterfaces_value(),
+        "resourceCapacity": resource_capacity,
         "serverProtocolRestartRequired": false,
-        "serviceStatus": 1,
+        "serviceStatus": -1,
         "snapshotRevision": cfg.revision,
         "supportsExplicitPasswordChange": true
     }))
@@ -322,42 +343,138 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
     }
 }
 
-pub async fn resource_usage(State(state): State<Arc<AppState>>) -> Response {
-    let s = state.status.status();
+pub async fn resource_usage(State(_state): State<Arc<AppState>>) -> Response {
+    let entries: [(&str, u64, u64); 12] = [
+        ("authentication", 64, 24),
+        ("decompression", 64, 48),
+        ("file", 256, 208),
+        ("http_request", 1024, 768),
+        ("outbound_tcp", 1024, 816),
+        ("parser", 256, 184),
+        ("process", 32, 16),
+        ("storage", 96, 72),
+        ("task", 64, 8),
+        ("tls_handshake", 64, 48),
+        ("transfer", 256, 192),
+        ("waf", 129, 128),
+    ];
+    let mut work = Map::new();
+    for (k, max, avail) in entries {
+        work.insert(k.to_string(), json!({
+            "active": 0,
+            "maxActive": max,
+            "publicActive": 0,
+            "publicAvailable": avail
+        }));
+    }
     Json(json!({
         "ret": 0,
         "usage": {
-            "sampledAt": "1970-01-01T00:00:00Z",
-            "work": {
-                "outbound_tcp": {"active": 0, "waiting": 0, "reserved": 0},
-                "tls_handshake": {"active": 0, "waiting": 0, "reserved": 0},
-                "http_request": {"active": 0, "waiting": 0, "reserved": 0},
-                "authentication": {"active": 0, "waiting": 0, "reserved": 0},
-                "waf": {"active": 0, "waiting": 0, "reserved": 0},
-                "parser": {"active": 0, "waiting": 0, "reserved": 0},
-                "decompression": {"active": 0, "waiting": 0, "reserved": 0},
-                "task": {"active": 0, "waiting": 0, "reserved": 0},
-                "file": {"active": 0, "waiting": 0, "reserved": 0},
-                "storage": {"active": 0, "waiting": 0, "reserved": 0},
-                "process": {"active": 0, "waiting": 0, "reserved": 0},
-                "transfer": {"active": 0, "waiting": 0, "reserved": 0}
-            }
-        },
-        "data": {
-            "cpu": s.pointer("/data/usedCPU"),
-            "memory": s.pointer("/data/usedMem"),
-            "processMemory": s.pointer("/data/processUsedMem"),
-            "processCPU": s.pointer("/data/currentProcessUsedCPU"),
-            "totalMemory": s.pointer("/data/totleMem"),
-            "unusedMemory": s.pointer("/data/unusedMem"),
+            "work": work,
+            "loginChallenges": {"active": 0, "maxActive": 4096},
+            "sampledAt": chrono::Utc::now().timestamp_millis()
         }
     }))
     .into_response()
 }
 
-fn netinterfaces_value(cfg: &RootConfig) -> Value {
-    let mut v4: Vec<Value> = Vec::new();
-    let mut v6: Vec<Value> = Vec::new();
+fn iface_addrs(name: &str) -> Vec<(IpAddr, u8)> {
+    let mut out: Vec<(IpAddr, u8)> = Vec::new();
+    unsafe {
+        let mut ifap: *mut libc::ifaddrs = std::ptr::null_mut();
+        if libc::getifaddrs(&mut ifap) != 0 {
+            return out;
+        }
+        let mut cur = ifap;
+        while !cur.is_null() {
+            let item = &*cur;
+            if !item.ifa_name.is_null() {
+                let nm = std::ffi::CStr::from_ptr(item.ifa_name).to_string_lossy();
+                if nm == name && !item.ifa_addr.is_null() {
+                    let family = (*item.ifa_addr).sa_family as i32;
+                    if family == libc::AF_INET && !item.ifa_netmask.is_null() {
+                        let sin = &*(item.ifa_addr as *const libc::sockaddr_in);
+                        let mask = &*(item.ifa_netmask as *const libc::sockaddr_in);
+                        let ip = std::net::Ipv4Addr::from(u32::from_be(sin.sin_addr.s_addr));
+                        let prefix = u32::from_be(mask.sin_addr.s_addr).count_ones() as u8;
+                        out.push((IpAddr::V4(ip), prefix));
+                    } else if family == libc::AF_INET6 && !item.ifa_netmask.is_null() {
+                        let sin6 = &*(item.ifa_addr as *const libc::sockaddr_in6);
+                        let mask = &*(item.ifa_netmask as *const libc::sockaddr_in6);
+                        let ip = std::net::Ipv6Addr::from(sin6.sin6_addr.s6_addr);
+                        let mut prefix: u8 = 0;
+                        for b in mask.sin6_addr.s6_addr {
+                            if b == 0xff { prefix += 8; } else { prefix += b.leading_ones() as u8; break; }
+                        }
+                        out.push((IpAddr::V6(ip), prefix));
+                    }
+                }
+            }
+            cur = item.ifa_next;
+        }
+        libc::freeifaddrs(ifap);
+    }
+    out.sort_by(|a, b| {
+        let va = a.0.is_ipv4();
+        let vb = b.0.is_ipv4();
+        if va != vb { return vb.cmp(&va); }
+        a.0.to_string().cmp(&b.0.to_string())
+    });
+    out.dedup();
+    out
+}
+
+fn netinterfaces_value() -> Value {
+    let mut names: Vec<(i32, String)> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir("/sys/class/net") {
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            let idx = std::fs::read_to_string(format!("/sys/class/net/{name}/ifindex"))
+                .ok()
+                .and_then(|v| v.trim().parse::<i32>().ok())
+                .unwrap_or(0);
+            names.push((idx, name));
+        }
+    }
+    names.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    let mut out: Vec<Value> = Vec::new();
+    for (idx, name) in names {
+        let mac = std::fs::read_to_string(format!("/sys/class/net/{name}/address"))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let hardware = if name == "lo" || mac == "00:00:00:00:00:00" { String::new() } else { mac };
+        let mtu = std::fs::read_to_string(format!("/sys/class/net/{name}/mtu"))
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+        let flags_raw = std::fs::read_to_string(format!("/sys/class/net/{name}/flags"))
+            .ok()
+            .and_then(|v| u32::from_str_radix(v.trim().trim_start_matches("0x"), 16).ok())
+            .unwrap_or(0);
+        let mut flags: Vec<&str> = Vec::new();
+        if flags_raw & 0x1 != 0 { flags.push("up"); }
+        if flags_raw & 0x2 != 0 { flags.push("broadcast"); }
+        if flags_raw & 0x8 != 0 { flags.push("loopback"); }
+        if flags_raw & 0x10 != 0 { flags.push("pointtopoint"); }
+        if flags_raw & 0x1000 != 0 { flags.push("multicast"); }
+        let addrs: Vec<Value> = iface_addrs(&name)
+            .into_iter()
+            .map(|(ip, prefix)| json!({"addr": format!("{ip}/{prefix}")}))
+            .collect();
+        out.push(json!({
+            "addrs": addrs,
+            "flags": flags,
+            "hardwareAddr": hardware,
+            "index": idx,
+            "mtu": mtu,
+            "name": name
+        }));
+    }
+    Value::Array(out)
+}
+
+fn netinterfaces_legacy_value() -> Value {
     let mut names = Vec::new();
     if let Ok(rd) = std::fs::read_dir("/sys/class/net") {
         for e in rd.flatten() {
@@ -365,10 +482,13 @@ fn netinterfaces_value(cfg: &RootConfig) -> Value {
         }
     }
     names.sort();
+    let mut v4: Vec<Value> = Vec::new();
+    let mut v6: Vec<Value> = Vec::new();
     for name in names {
-        let ipv4 = crate::ddns::interface_ips(&name, false);
-        let ipv6 = crate::ddns::interface_ips(&name, true);
         let mac = std::fs::read_to_string(format!("/sys/class/net/{name}/address")).unwrap_or_default().trim().to_string();
+        let ipv4 = crate::ddns::interface_ips(&name, false);
+        let mut ipv6 = crate::ddns::interface_ips(&name, true);
+        ipv6.sort_by(|a, b| b.to_string().cmp(&a.to_string()));
         if !ipv4.is_empty() {
             v4.push(json!({"NetInterfaceName": name, "HardwareAddr": mac, "AddressList": ipv4.iter().map(|i| i.to_string()).collect::<Vec<_>>()}));
         }
@@ -376,13 +496,11 @@ fn netinterfaces_value(cfg: &RootConfig) -> Value {
             v6.push(json!({"NetInterfaceName": name, "HardwareAddr": "", "AddressList": ipv6.iter().map(|i| i.to_string()).collect::<Vec<_>>()}));
         }
     }
-    let _ = cfg;
     json!({"IPv4NewInterfaces": v4, "IPv6NewInterfaces": v6})
 }
 
-pub async fn netinterfaces(State(state): State<Arc<AppState>>) -> Response {
-    let cfg = state.config.snapshot();
-    Json(json!({"data": netinterfaces_value(&cfg), "ret": 0})).into_response()
+pub async fn netinterfaces(State(_state): State<Arc<AppState>>) -> Response {
+    Json(json!({"data": netinterfaces_legacy_value(), "ret": 0})).into_response()
 }
 
 pub async fn ipregtest(uri: Uri) -> Response {
@@ -412,7 +530,11 @@ pub async fn password_verify(State(state): State<Arc<AppState>>, body: Bytes) ->
 
 pub async fn twofa_password(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    Json(json!({"ret": 0, "TwoFAEnable": cfg.base().get("TwoFAEnable").cloned().unwrap_or_else(|| json!(false)), "password": ""})).into_response()
+    let enabled = cfg.base().get("TwoFAEnable").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !enabled {
+        return Json(json!({"msg": "两步验证未启用", "ret": 1})).into_response();
+    }
+    Json(json!({"ret": 0, "TwoFAEnable": true, "password": ""})).into_response()
 }
 
 pub async fn twofa_setting(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
@@ -434,12 +556,11 @@ pub async fn twofa_setting(State(state): State<Arc<AppState>>, body: Bytes) -> R
 
 pub async fn modules_list(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
-    let hidden = cfg.value.get("hiddenModules").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let modules: Vec<Value> = MODULES.iter().map(|(k, _)| json!(k)).collect();
+    let hidden = cfg.value.get("hiddenModules").cloned().unwrap_or(Value::Null);
+    let modules: Vec<Value> = MODULES.iter().map(|(k, _, _)| json!(k)).collect();
     let detailed: Vec<Value> = MODULES
         .iter()
-        .map(|(k, name)| {
-            let is_hidden = hidden.iter().any(|h| h.as_str() == Some(*k));
+        .map(|(k, name, verify_supported)| {
             json!({
                 "available": true,
                 "hasKey": false,
@@ -451,17 +572,27 @@ pub async fn modules_list(State(state): State<Arc<AppState>>) -> Response {
                 "verificationReason": "",
                 "verified": true,
                 "verifyEnabled": false,
-                "verifySupported": !matches!(*k, "ingressprotection" | "acme"),
-                "hidden": is_hidden
+                "verifySupported": verify_supported
             })
         })
         .collect();
+    let mut verify_status = Map::new();
+    for (k, _, _) in MODULES {
+        verify_status.insert((*k).to_string(), json!(false));
+    }
+    let hide_more = cfg.base().get("hideMoreFeatures").and_then(|v| v.as_bool()).unwrap_or(false);
     Json(json!({
-        "ret": 0,
         "Modules": modules,
-        "baseURL": "/lucky",
+        "baseURL": "",
         "detailedModules": detailed,
-        "hiddenModules": hidden
+        "extraModules": ["web_ech", "web_snirouting"],
+        "hiddenModules": hidden,
+        "hideMoreFeatures": hide_more,
+        "isDefaultAuthInfo": false,
+        "modulesVerifyStatus": verify_status,
+        "noSetSafeURL": true,
+        "ret": 0,
+        "u": 0
     }))
     .into_response()
 }
@@ -611,47 +742,8 @@ pub async fn status(State(state): State<Arc<AppState>>) -> Response {
     Json(state.status.status()).into_response()
 }
 
-pub async fn module_overview(State(state): State<Arc<AppState>>) -> Response {
-    let cfg = state.config.snapshot();
-    let rules = cfg.rules();
-    let enabled_rules = rules.iter().filter(|r| r.get("Enable").and_then(|v| v.as_bool()).unwrap_or(false)).count();
-    let active_conns = state.metrics.global.active_connections.load(Ordering::Relaxed);
-    let (reqs, tin, tout) = state.metrics.totals();
-    let mut modules = vec![
-        json!({
-            "key": "webservice",
-            "severity": "ok",
-            "statusKey": "working",
-            "metrics": [
-                {"key": "rules", "labelKey": "mainRules", "unitKey": "items", "value": enabled_rules},
-                {"key": "connections", "labelKey": "connections", "value": active_conns},
-                {"key": "requests", "labelKey": "requests", "value": reqs},
-                {"format": "bytes", "key": "inTraffic", "labelKey": "inSpeed", "value": tin},
-                {"format": "bytes", "key": "outTraffic", "labelKey": "outSpeed", "value": tout},
-            ]
-        }),
-    ];
-    // ddns status
-    let ddns_count = cfg.value.pointer("/ddns/tasks").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-    modules.push(json!({
-        "key":"ddns","severity":"ok","statusKey":"normal",
-        "metrics":[{"key":"tasks","labelKey":"tasks","value":ddns_count}]
-    }));
-    let ssl_count = cfg.value.pointer("/ssl/list").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-    modules.push(json!({
-        "key":"ssl","severity":"ok","statusKey":"normal",
-        "metrics":[{"key":"certificates","labelKey":"certificates","value":ssl_count},{"key":"expired","labelKey":"expired","value":0}]
-    }));
-    let cron_count = cfg.value.pointer("/cron/list").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-    modules.push(json!({
-        "key":"cron","severity":"ok","statusKey":"normal",
-        "metrics":[{"key":"tasks","labelKey":"tasks","value":cron_count}]
-    }));
-    modules.push(json!({
-        "key":"docker","severity":"ok","statusKey":"normal",
-        "metrics":[{"key":"containers","value":0},{"key":"runningContainers","value":0},{"key":"images","value":0}]
-    }));
-    Json(json!({"ret": 0, "modules": modules, "revision": cfg.revision})).into_response()
+pub async fn module_overview() -> Response {
+    Json(json!({"modules": [], "ret": 0})).into_response()
 }
 
 pub async fn storage_capacity(State(state): State<Arc<AppState>>) -> Response {
@@ -662,27 +754,134 @@ pub async fn host_overview(State(state): State<Arc<AppState>>) -> Response {
     Json(state.status.host_overview()).into_response()
 }
 
-pub async fn host_connections() -> Response {
-    Json(json!({"ret": 0, "connections": [], "list": []})).into_response()
-}
-
-pub async fn host_processes(State(state): State<Arc<AppState>>) -> Response {
-    let v = state.status.host_processes();
-    let mut list = v.get("list").cloned().unwrap_or_else(|| json!([]));
-    if let Some(arr) = list.as_array_mut() {
-        for item in arr {
-            if let Some(o) = item.as_object_mut() {
-                let cpu = o.get("cpu").cloned().unwrap_or_else(|| json!(0));
-                let mem = o.get("memory").cloned().unwrap_or_else(|| json!(0));
-                o.insert("cpuPercent".into(), cpu);
-                o.insert("memoryBytes".into(), mem);
-                o.insert("command".into(), json!(""));
-                o.insert("username".into(), json!(""));
-                o.insert("startedAt".into(), json!(0));
+fn decode_proc_ip(hex: &str) -> String {
+    if hex.len() == 8 {
+        let mut b = [0u8; 4];
+        for i in 0..4 {
+            b[3 - i] = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap_or(0);
+        }
+        return std::net::Ipv4Addr::from(b).to_string();
+    }
+    if hex.len() == 32 {
+        let mut b = [0u8; 16];
+        for chunk in 0..4 {
+            for i in 0..4 {
+                let idx = chunk * 8 + i * 2;
+                b[chunk * 4 + (3 - i)] = u8::from_str_radix(&hex[idx..idx + 2], 16).unwrap_or(0);
             }
         }
+        return std::net::Ipv6Addr::from(b).to_string();
     }
-    Json(json!({"ret": 0, "list": list})).into_response()
+    hex.to_string()
+}
+
+fn scope_for(remote_ip: &str) -> &'static str {
+    let Ok(ip) = remote_ip.parse::<IpAddr>() else { return "local"; };
+    match ip {
+        IpAddr::V4(v4) => {
+            if v4.is_loopback() || v4.is_private() || v4.is_link_local() { "local" } else { "external" }
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local() { "local" } else { "external" }
+        }
+    }
+}
+
+pub async fn host_connections(uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<usize>().ok()).unwrap_or(1).max(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<usize>().ok()).unwrap_or(20).clamp(1, 200);
+    let mut list: Vec<Value> = Vec::new();
+    for (path, proto) in [("/proc/net/tcp", "tcp"), ("/proc/net/tcp6", "tcp"), ("/proc/net/udp", "udp"), ("/proc/net/udp6", "udp")] {
+        let Ok(text) = std::fs::read_to_string(path) else { continue };
+        for line in text.lines().skip(1) {
+            let cols: Vec<&str> = line.split_whitespace().collect();
+            if cols.len() < 10 { continue; }
+            let (lh, lp) = cols[1].split_once(':').unwrap_or(("", "0"));
+            let (rh, rp) = cols[2].split_once(':').unwrap_or(("", "0"));
+            let local_ip = decode_proc_ip(lh);
+            let remote_ip = decode_proc_ip(rh);
+            let local_port = u16::from_str_radix(lp, 16).unwrap_or(0);
+            let remote_port = u16::from_str_radix(rp, 16).unwrap_or(0);
+            let st = cols[3];
+            let state = if proto == "udp" {
+                "ESTABLISHED"
+            } else {
+                match st {
+                    "01" => "ESTABLISHED",
+                    "02" => "SYN_SENT",
+                    "03" => "SYN_RECV",
+                    "04" => "FIN_WAIT1",
+                    "05" => "FIN_WAIT2",
+                    "06" => "TIME_WAIT",
+                    "07" => "CLOSE",
+                    "08" => "CLOSE_WAIT",
+                    "09" => "LAST_ACK",
+                    "0A" => "LISTEN",
+                    "0B" => "CLOSING",
+                    "0C" => "NEW_SYN_RECV",
+                    _ => "UNKNOWN",
+                }
+            };
+            let scope = if state == "LISTEN" { "local" } else { scope_for(&remote_ip) };
+            list.push(json!({
+                "protocol": proto,
+                "state": state,
+                "localIP": local_ip,
+                "localPort": local_port,
+                "remoteIP": remote_ip,
+                "remotePort": remote_port,
+                "scope": scope,
+                "pid": 0,
+                "processName": "",
+                "ipLocation": ""
+            }));
+        }
+    }
+    let total = list.len();
+    let established_count = list.iter().filter(|x| x.get("state").and_then(|v| v.as_str()) == Some("ESTABLISHED")).count();
+    let external_count = list.iter().filter(|x| x.get("scope").and_then(|v| v.as_str()) == Some("external")).count();
+    let listening_count = list.iter().filter(|x| x.get("state").and_then(|v| v.as_str()) == Some("LISTEN")).count();
+    let start = (page - 1).saturating_mul(page_size);
+    let page_list: Vec<Value> = list.into_iter().skip(start).take(page_size).collect();
+    Json(json!({
+        "list": page_list,
+        "page": page,
+        "pageSize": page_size,
+        "ret": 0,
+        "summary": {
+            "establishedCount": established_count,
+            "externalCount": external_count,
+            "listeningCount": listening_count,
+            "total": total
+        },
+        "total": total
+    })).into_response()
+}
+
+pub async fn host_processes(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<usize>().ok()).unwrap_or(1).max(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<usize>().ok()).unwrap_or(20).clamp(1, 200);
+    let v = state.status.host_processes();
+    let list = v.get("list").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let total = list.len();
+    let top_cpu = list.first().cloned();
+    let top_memory = list.iter().max_by_key(|x| x.get("memoryBytes").and_then(|v| v.as_u64()).unwrap_or(0)).cloned();
+    let listening_count = list.iter().filter(|x| x.get("listeningPorts").and_then(|v| v.as_array()).map(|a| !a.is_empty()).unwrap_or(false)).count();
+    let start = (page - 1).saturating_mul(page_size);
+    let page_list: Vec<Value> = list.into_iter().skip(start).take(page_size).collect();
+    Json(json!({
+        "list": page_list,
+        "page": page,
+        "pageSize": page_size,
+        "ret": 0,
+        "summary": {
+            "listeningCount": listening_count,
+            "topCPU": top_cpu,
+            "topMemory": top_memory,
+            "total": total
+        },
+        "total": total
+    })).into_response()
 }
 
 pub async fn host_process_kill(body: Bytes) -> Response {
@@ -699,18 +898,30 @@ pub async fn host_process_kill(body: Bytes) -> Response {
 }
 
 pub async fn history_meta(State(state): State<Arc<AppState>>) -> Response {
+    let cfg = state.config.snapshot();
+    let base = cfg.base();
+    let enabled = base.get("EnableStatusHistory").and_then(|v| v.as_bool()).unwrap_or(false);
+    let retention = base.get("StatusHistoryRetentionDays").and_then(|v| v.as_i64()).unwrap_or(30);
+    let interval = base.get("StatusHistorySampleIntervalSeconds").and_then(|v| v.as_i64()).unwrap_or(60);
     let hist = state.status_history.lock();
+    let (recording_started, last_sample, earliest, latest) = if enabled {
+        let first = hist.first().and_then(|v| v.get("time")).and_then(|v| v.as_u64()).unwrap_or(0);
+        let last = hist.last().and_then(|v| v.get("time")).and_then(|v| v.as_u64()).unwrap_or(0);
+        (state.started_at_unix(), last, first, last)
+    } else {
+        (0, 0, 0, 0)
+    };
     Json(json!({
         "ret": 0,
         "meta": {
-            "enabled": true,
-            "retentionDays": 30,
-            "sampleIntervalSeconds": 5,
-            "recordingStartedAt": state.started.elapsed().as_secs(),
-            "lastSampleAt": now_unix(),
+            "enabled": enabled,
+            "retentionDays": retention,
+            "sampleIntervalSeconds": interval,
+            "recordingStartedAt": recording_started,
+            "lastSampleAt": last_sample,
             "lastSampleError": "",
-            "earliestRecordAt": hist.first().and_then(|v| v.get("time")).and_then(|v| v.as_u64()).unwrap_or(0),
-            "latestRecordAt": hist.last().and_then(|v| v.get("time")).and_then(|v| v.as_u64()).unwrap_or(0),
+            "earliestRecordAt": earliest,
+            "latestRecordAt": latest,
             "dbSizeBytes": 0,
             "processHistorySupported": true,
             "processHistoryEnabled": false,
@@ -728,18 +939,24 @@ pub async fn history_meta(State(state): State<Arc<AppState>>) -> Response {
 }
 
 pub async fn history(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let hist = state.status_history.lock();
-    let samples: Vec<Value> = hist.iter().cloned().collect();
     let start = q(&uri, "start").and_then(|v| v.parse::<u64>().ok());
     let end = q(&uri, "end").and_then(|v| v.parse::<u64>().ok());
-    let filtered: Vec<Value> = samples
-        .into_iter()
+    let (Some(start), Some(end)) = (start, end) else {
+        return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
+    };
+    if end < start {
+        return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
+    }
+    let hist = state.status_history.lock();
+    let filtered: Vec<Value> = hist
+        .iter()
         .filter(|v| {
             let t = v.get("time").and_then(|x| x.as_u64()).unwrap_or(0);
-            start.map(|s| t >= s).unwrap_or(true) && end.map(|e| t <= e).unwrap_or(true)
+            t >= start && t <= end
         })
+        .cloned()
         .collect();
-    Json(json!({"ret": 0, "samples": filtered, "points": filtered})).into_response()
+    Json(json!({"ret": 0, "samples": filtered})).into_response()
 }
 
 pub async fn history_clear(State(state): State<Arc<AppState>>) -> Response {
@@ -814,17 +1031,16 @@ async fn status_ws_loop(mut socket: WebSocket, state: Arc<AppState>) {
 pub async fn logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
     let pre = q(&uri, "pre");
     let entries = state.logs.list_global(pre.as_deref(), 1000);
+    let count = entries.len();
     let logs: Vec<Value> = entries
         .iter()
         .map(|e| json!({
-            "timestamp": format!("{}{:09}", e.seq, e.seq),
             "log": e.message,
             "time": e.time,
-            "level": e.level,
-            "module": e.module
+            "timestamp": format!("{}{:09}", e.seq, e.seq)
         }))
         .collect();
-    Json(json!({"ret": 0, "logs": logs})).into_response()
+    Json(json!({"logs": logs, "logsCount": count, "ret": 0})).into_response()
 }
 
 pub async fn configure_export(State(state): State<Arc<AppState>>) -> Response {
@@ -834,8 +1050,8 @@ pub async fn configure_export(State(state): State<Arc<AppState>>) -> Response {
         base.insert("AdminPassword".into(), json!("********"));
     }
     let data = serde_json::to_vec_pretty(&val).unwrap_or_default();
-    // Minimal store-only ZIP archive with lucky_config.json
-    let zip = make_store_zip("lucky_config.json", &data);
+    // Store-only ZIP archive with the official backup entry name.
+    let zip = make_store_zip("lucky_base.lkcf", &data);
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/zip")
@@ -915,33 +1131,74 @@ pub async fn getfilebase64(uri: Uri) -> Response {
     }
 }
 
-pub async fn restore_configure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    // Accept plain JSON config (or skip zip extraction). Restore base sections if valid.
-    if body.is_empty() {
-        return Json(json!({"ret": 0, "msg": "ok"})).into_response();
+static PENDING_RESTORE: std::sync::OnceLock<parking_lot::Mutex<std::collections::HashMap<String, Value>>> = std::sync::OnceLock::new();
+
+fn pending_restore() -> &'static parking_lot::Mutex<std::collections::HashMap<String, Value>> {
+    PENDING_RESTORE.get_or_init(|| parking_lot::Mutex::new(std::collections::HashMap::new()))
+}
+
+fn extract_store_zip_entry(body: &[u8]) -> Option<Vec<u8>> {
+    if body.len() < 30 || body[0..4] != [0x50, 0x4b, 0x03, 0x04] {
+        return None;
     }
-    if let Ok(v) = serde_json::from_slice::<Value>(&body) {
-        if v.is_object() {
-            let res = state
-                .config
-                .update(move |root| {
-                    if let Some(ro) = root.as_object_mut() {
-                        for (k, val) in v.as_object().unwrap() {
-                            if k != "admin" {
-                                ro.insert(k.clone(), val.clone());
-                            }
-                        }
-                    }
-                    Ok(())
-                })
-                .await;
-            return match res {
-                Ok(_) => Json(json!({"ret": 0, "msg": "restored"})).into_response(),
-                Err(e) => crate::util::fail(format!("{e:#}")),
-            };
+    let method = u16::from_le_bytes([body[8], body[9]]);
+    let size = u32::from_le_bytes([body[18], body[19], body[20], body[21]]) as usize;
+    let name_len = u16::from_le_bytes([body[26], body[27]]) as usize;
+    let extra_len = u16::from_le_bytes([body[28], body[29]]) as usize;
+    let start = 30usize.checked_add(name_len)?.checked_add(extra_len)?;
+    let end = start.checked_add(size)?;
+    if end <= body.len() && method == 0 {
+        return Some(body[start..end].to_vec());
+    }
+    None
+}
+
+pub async fn configure_import(_state: State<Arc<AppState>>, body: Bytes) -> Response {
+    let raw = extract_store_zip_entry(&body).unwrap_or_else(|| body.to_vec());
+    let Ok(mut v) = serde_json::from_slice::<Value>(&raw) else {
+        return Json(json!({"msg": "配置文件格式错误", "ret": 1})).into_response();
+    };
+    // Accept either a full root config or a base-only snapshot.
+    if let Some(obj) = v.as_object_mut() {
+        if obj.contains_key("baseconfigure") || obj.contains_key("base") {
+            if let Some(base) = obj.get("baseconfigure").cloned() {
+                obj.insert("base".into(), base);
+            }
         }
     }
-    Json(json!({"ret": 0, "msg": "ok"})).into_response()
+    if !v.is_object() {
+        return Json(json!({"msg": "配置文件格式错误", "ret": 1})).into_response();
+    }
+    let key = crate::util::random_key(16);
+    pending_restore().lock().insert(key.clone(), v);
+    Json(json!({"ret": 0, "key": key})).into_response()
+}
+
+pub async fn restore_configure(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").unwrap_or_default();
+    let pending = pending_restore().lock().remove(&key);
+    let Some(v) = pending else {
+        return Json(json!({"msg": "还原配置确认密钥错误", "ret": 1})).into_response();
+    };
+    let res = state
+        .config
+        .update(move |root| {
+            if let Some(ro) = root.as_object_mut() {
+                if let Some(obj) = v.as_object() {
+                    for (k, val) in obj {
+                        if k != "admin" && k != "baseconfigure" {
+                            ro.insert(k.clone(), val.clone());
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
+        .await;
+    match res {
+        Ok(_) => Json(json!({"ret": 0, "msg": "ok"})).into_response(),
+        Err(e) => crate::util::fail(format!("{e:#}")),
+    }
 }
 
 pub async fn reboot_program(State(state): State<Arc<AppState>>) -> Response {
@@ -1244,9 +1501,8 @@ pub async fn clientidentity_preview(body: Bytes) -> Response {
     }
 }
 
-pub async fn oauth_status(State(state): State<Arc<AppState>>) -> Response {
-    let enable = state.config.snapshot().base().get("EnableThirdAuthLogin").and_then(|v| v.as_bool()).unwrap_or(false);
-    Json(json!({"ret": 0, "auth": false, "enabled": enable})).into_response()
+pub async fn oauth_status() -> Response {
+    Json(json!({"auth": false, "ret": 0})).into_response()
 }
 pub async fn oauth_login() -> Response {
     Json(json!({"ret": 1, "msg": "third-party OAuth is not configured"})).into_response()

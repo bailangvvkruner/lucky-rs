@@ -267,14 +267,27 @@ async function stopServer() {
   clearTimeout(timer);
 }
 
+let lastLoginBody = null;
 async function login() {
-  const ch = await req('GET', '/lucky/api/login/challenge');
+  const session = 'a'.repeat(64);
+  const ch = await req('GET', '/lucky/api/login/challenge', { headers: { 'Lucky-Login-Session': session } });
   if (!ch.json?.publicKey) throw new Error('no challenge: ' + ch.text);
   const payload = JSON.stringify({ account: 'lucky', password: ADMIN_PASSWORD, challengeId: ch.json.challengeId, nonce: ch.json.nonce, twoFA: '' });
   const cipher = crypto.publicEncrypt({ key: ch.json.publicKey, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(payload)).toString('base64');
-  const r = await req('POST', '/lucky/api/login', { body: { challengeId: ch.json.challengeId, cipherText: cipher }, headers: { 'Lucky-Login-Session': 'a'.repeat(64) } });
+  const r = await req('POST', '/lucky/api/login', { body: { challengeId: ch.json.challengeId, cipherText: cipher }, headers: { 'Lucky-Login-Session': session } });
   if (!r.json?.token) throw new Error('login failed: ' + r.text);
+  lastLoginBody = r.json;
   return r.json.token;
+}
+async function poll(fn, timeout = 4500, interval = 200) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    last = await fn();
+    if (last) return last;
+    await sleep(interval);
+  }
+  return last;
 }
 
 async function main() {
@@ -321,35 +334,128 @@ async function main() {
   r = await req('GET', '/lucky/version', { openToken: OPEN_TOKEN });
   check('version endpoint', r.json?.version === '3.10.0');
   r = await req('GET', '/lucky/LoginPageConfig');
-  check('LoginPageConfig endpoint', r.json?.ret === 0 && r.json?.oauthcfg);
+  check('LoginPageConfig endpoint', r.json?.ret === 0 && r.json?.oauthcfg && r.json.oauthcfg && !('github' in r.json.oauthcfg) && !('LoginAppearance' in r.json));
+  r = await req('GET', '/lucky/api/login/challenge');
+  check('challenge requires login session header', r.status === 400 && r.json?.ret === 1 && r.json?.msg === '登录会话无效，请刷新登录页面后重试。', r.text);
+  r = await req('GET', '/lucky/api/login/challenge', { headers: { 'Lucky-Login-Session': 'abc' } });
+  check('challenge rejects malformed session header', r.status === 400 && r.json?.ret === 1, r.text);
+  r = await req('GET', '/lucky/api/login/challenge', { headers: { 'Lucky-Login-Session': 'A'.repeat(64) } });
+  check('challenge response contract', r.status === 200 && r.json?.ret === 0 && r.json?.binding === 'session' && r.json?.expiresIn === 120 && r.json.challengeId.length === 24 && r.json.nonce.length === 24 && r.json.publicKey.includes('BEGIN PUBLIC KEY'), r.text.slice(0, 200));
 
   // 2. login flow / challenge encryption
   r = await req('POST', '/lucky/api/login', { body: { account: 'lucky', password: 'wrong' } });
-  check('plain wrong password rejected', r.json?.ret !== 0, r.text);
+  check('plain wrong password rejected', r.json?.ret === 2 && r.json?.need2FA === false && r.json?.msg === '账号或密码错误', r.text);
+  r = await req('POST', '/lucky/api/login', { body: { account: 'lucky', password: ADMIN_PASSWORD } });
+  check('plain correct password rejected like official', r.json?.ret === 2 && r.json?.need2FA === false, r.text);
+  {
+    const session = 'b'.repeat(64);
+    const ch = await req('GET', '/lucky/api/login/challenge', { headers: { 'Lucky-Login-Session': session } });
+    const payload = JSON.stringify({ account: 'lucky', password: 'wrong-pass', challengeId: ch.json.challengeId, nonce: ch.json.nonce, twoFA: '' });
+    const cipher = crypto.publicEncrypt({ key: ch.json.publicKey, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(payload)).toString('base64');
+    r = await req('POST', '/lucky/api/login', { body: { challengeId: ch.json.challengeId, cipherText: cipher }, headers: { 'Lucky-Login-Session': session } });
+    check('challenge wrong password contract', r.json?.ret === 2 && r.json?.need2FA === false && r.json?.msg === '账号或密码错误', r.text);
+  }
   const token = await login();
-  check('challenge login returns token', typeof token === 'string' && token.length >= 32);
+  check('challenge login returns token', typeof token === 'string' && token.length === 303);
+  {
+    const parts = token.split('.');
+    let header = {};
+    try { header = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()); } catch {}
+    check('login token is HS256 JWT shape', parts.length === 3 && header.alg === 'HS256' && header.typ === 'JWT', token.slice(0, 60));
+    check('login response contract', lastLoginBody?.ret === 0 && lastLoginBody?.msg === '管理员后台登录成功。' && lastLoginBody?.safeURL === '' && !('need2FA' in lastLoginBody) && typeof lastLoginBody?.frontendsetting === 'object' && !('LoginAppearance' in lastLoginBody));
+  }
   r = await req('GET', '/lucky/api/status', { token });
-  check('authenticated status', r.json?.ret === 0 && r.json?.data?.totleMem > 0, r.text);
+  check('authenticated status ret 0', r.json?.ret === 0, r.text.slice(0, 120));
+  const statusLive = await poll(async () => {
+    const sr = await req('GET', '/lucky/api/status', { token });
+    return sr.json?.ret === 0 && sr.json?.data?.totleMem > 0 && sr.json?.data?.usedCPU ? sr : null;
+  });
+  check('authenticated status warms up to live values', !!statusLive && statusLive.json.data.maxTCPConnections === '1024', statusLive?.text?.slice(0, 120));
   r = await req('GET', '/lucky/api/modules/list', { token });
-  check('modules list shape', Array.isArray(r.json?.Modules) && r.json.Modules.includes('reverseproxy') && r.json.detailedModules.length === 25);
+  check('modules list shape', Array.isArray(r.json?.Modules) && r.json.Modules.includes('reverseproxy') && !r.json.Modules.includes('docker') && r.json.detailedModules.length === 24 && r.json.baseURL === '' && r.json.noSetSafeURL === true && Array.isArray(r.json?.extraModules) && r.json.extraModules.includes('web_snirouting') && r.json.extraModules.includes('web_ech'));
   r = await req('GET', '/lucky/api/baseconfigure', { token });
   check('baseconfigure shape', r.json?.ret === 0 && r.json?.baseconfigure?.AdminAccount === 'lucky' && r.json?.baseconfigure?.AdminPassword === '********');
   r = await req('GET', `/lucky/api/status/host-processes`, { token });
   check('host processes', r.json?.ret === 0 && Array.isArray(r.json?.list) && r.json.list.length > 0);
+
+  r = await req('GET', '/frontendcontroll');
+  check('frontendcontroll shape', r.status === 200 && r.json?.ret === 0 && r.json?.DirectoryPinsSupported === true && r.json?.Background === null && r.json?.LoginAppearance?.config?.Version === 1, r.text.slice(0, 200));
+  r = await req('GET', '/lucky/api/frontend-preferences/directory-pins', { token });
+  check('directory pins default shape', r.json?.ret === 0 && r.json?.configured === false && Array.isArray(r.json?.entryIds), r.text);
+  r = await req('PATCH', '/lucky/api/frontend-preferences/directory-pins', { token, body: { entryIds: ['p1', 'p2'] } });
+  check('directory pins PATCH saves', r.json?.ret === 0 && r.json?.configured === true && r.json?.entryIds?.length === 2, r.text);
+  {
+    const fd = new FormData();
+    fd.append('file', new Blob([Buffer.from('PNGDATA123')], { type: 'image/png' }), 'bg-test.png');
+    const upB = await fetch(BASE + '/lucky/api/backgrounds', { method: 'POST', headers: { 'Lucky-Admin-Token': token }, body: fd });
+    const upJ = await upB.json();
+    check('background upload multipart', upB.status === 200 && upJ?.ret === 0 && upJ?.assets?.length === 1, JSON.stringify(upJ));
+    const bgKey = upJ?.assets?.[0]?.key;
+    if (bgKey) {
+      r = await req('GET', '/lucky/api/backgrounds', { token });
+      check('background asset listed', r.json?.ret === 0 && r.json.assets.some(a => a.key === bgKey));
+      const rawBg = await req('GET', '/lucky/api/backgrounds/' + bgKey, { token, raw: true });
+      check('background asset content served', rawBg.status === 200 && rawBg.buf.toString() === 'PNGDATA123');
+      r = await req('DELETE', '/lucky/api/backgrounds/' + bgKey, { token });
+      check('background asset deleted', r.json?.ret === 0);
+    }
+  }
+  r = await req('PUT', '/lucky/api/frontend-preferences', { token, body: { domainPrivacyMask: true } });
+  check('frontend preferences PUT', r.json?.ret === 0, r.text.slice(0, 160));
+  r = await req('POST', '/lucky/api/loginappearance/preview', { token, body: { config: { Version: 1 } } });
+  check('login appearance preview', r.json?.ret === 0 && r.json?.config?.Version === 1, r.text.slice(0, 160));
+  r = await req('GET', '/lucky/api/backgrounds', { token });
+  check('backgrounds list shape', r.json?.ret === 0 && Array.isArray(r.json?.assets), r.text);
+  r = await req('GET', '/lucky/api/baseconfigure/resource-usage', { token });
+  check('resource usage shape', r.json?.ret === 0 && r.json?.usage?.work?.http_request?.maxActive === 1024 && typeof r.json?.usage?.sampledAt === 'number' && typeof r.json?.usage?.work?.authentication?.publicAvailable === 'number', r.text.slice(0, 200));
+  r = await req('GET', '/lucky/api/status/host-processes', { token });
+  check('host processes official shape', r.json?.ret === 0 && Array.isArray(r.json?.list) && r.json.list.length > 0 && ['pid','name','username','status','cpuPercent','memoryBytes','command'].every(k => k in r.json.list[0]) && !('exe' in r.json.list[0]), JSON.stringify(r.json?.list?.[0] || {}).slice(0, 200));
+  r = await req('GET', '/lucky/api/status/host-connections', { token });
+  check('host connections official shape', r.json?.ret === 0 && Array.isArray(r.json?.list) && (r.json.list.length === 0 || ['protocol','state','localIP','localPort','remoteIP','remotePort','scope','pid','processName','ipLocation'].every(k => k in r.json.list[0])), r.text.slice(0, 200));
+  r = await req('GET', '/lucky/api/restoreconfigureconfirm', { token });
+  check('restore configure requires key', r.json?.ret === 1 && r.json?.msg === '还原配置确认密钥错误', r.text);
+  {
+    const exportRes = await req('GET', '/lucky/api/configure', { token, raw: true });
+    const hasZip = exportRes.status === 200 && exportRes.buf?.length > 4 && exportRes.buf[0] === 0x50 && exportRes.buf[1] === 0x4b;
+    const hasEntry = hasZip && exportRes.buf.includes(Buffer.from('lucky_base.lkcf'));
+    check('configure export zip contains lucky_base.lkcf', hasZip && hasEntry && /zip/.test(exportRes.headers.get('content-type') || ''), 'status=' + exportRes.status + ' len=' + exportRes.buf?.length);
+    if (hasZip) {
+      const imp = await req('POST', '/lucky/api/configure', { token, body: exportRes.buf, headers: { 'Content-Type': 'application/zip' } });
+      check('configure import returns confirmation key', imp.json?.ret === 0 && typeof imp.json?.key === 'string' && imp.json.key.length > 0, imp.text.slice(0, 160));
+      if (imp.json?.key) {
+        const conf = await req('GET', '/lucky/api/restoreconfigureconfirm?key=' + encodeURIComponent(imp.json.key), { token });
+        check('restore configure confirm applies', conf.json?.ret === 0, conf.text.slice(0, 160));
+      }
+      const rep = await req('GET', '/lucky/api/restoreconfigureconfirm?key=' + encodeURIComponent(imp.json?.key || 'missing'), { token });
+      check('restore configure key is single use', rep.json?.ret === 1, rep.text);
+    }
+  }
   r = await req('GET', `/lucky/api/status/storage-capacity`, { token });
-  check('storage capacity', r.json?.capacity?.volumes?.length > 0);
+  check('storage capacity initial shape', r.json?.ret === 0 && Array.isArray(r.json?.capacity?.volumes) && Array.isArray(r.json?.capacity?.choices), r.text.slice(0, 120));
+  const capLive = await poll(async () => {
+    const sr = await req('GET', '/lucky/api/status/storage-capacity', { token });
+    return sr.json?.capacity?.volumes?.length > 0 ? sr : null;
+  });
+  check('storage capacity warms up', !!capLive, capLive?.text?.slice(0, 120));
   r = await req('GET', `/lucky/api/logs`, { token });
   check('logs endpoint', Array.isArray(r.json?.logs), r.text.slice(0, 120));
   r = await req('GET', `/lucky/api/status/history/meta`, { token });
-  check('status history meta', r.json?.meta?.enabled === true);
+  check('status history meta default disabled', r.json?.meta?.enabled === false && r.json?.meta?.sampleIntervalSeconds === 60 && r.json?.meta?.lastSampleAt === 0, r.text.slice(0, 200));
+  r = await req('GET', `/lucky/api/status/history`, { token });
+  check('status history invalid range', r.json?.ret === 1 && r.json?.msg === 'invalid time range', r.text);
   r = await req('GET', `/lucky/api/status/history?start=0&end=${Math.floor(Date.now() / 1000) + 1000}`, { token });
-  check('status history samples', Array.isArray(r.json?.samples));
+  check('status history samples', r.json?.ret === 0 && Array.isArray(r.json?.samples));
 
   // 3. baseconfigure hot update persists to disk
-  r = await req('PUT', '/lucky/api/baseconfigure', { token, body: { ...(await req('GET', '/lucky/api/baseconfigure', { token })).json.baseconfigure, TokenExpirationHour: 48 } });
+  r = await req('PUT', '/lucky/api/baseconfigure', { token, body: { ...(await req('GET', '/lucky/api/baseconfigure', { token })).json.baseconfigure, TokenExpirationHour: 48, EnableStatusHistory: true, StatusHistorySampleIntervalSeconds: 1 } });
   check('baseconfigure PUT', r.json?.ret === 0, r.text.slice(0, 200));
   const savedCfg = JSON.parse(fs.readFileSync(path.join(dataDir, 'lucky.json'), 'utf8'));
   check('base config persisted to lucky.json', savedCfg.base.TokenExpirationHour === 48);
+  await sleep(1600);
+  r = await req('GET', `/lucky/api/status/history/meta`, { token });
+  check('status history meta enabled after config', r.json?.meta?.enabled === true && r.json?.meta?.sampleIntervalSeconds === 1, r.text.slice(0, 200));
+  r = await req('GET', `/lucky/api/status/history?start=0&end=${Math.floor(Date.now() / 1000) + 1000}`, { token });
+  check('status history records samples after enabling', r.json?.ret === 0 && Array.isArray(r.json?.samples) && r.json.samples.length > 0, r.text.slice(0, 120));
 
   // 4. webservice CRUD + hot reload textoutput
   const ruleText = {

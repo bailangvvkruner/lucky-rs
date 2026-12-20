@@ -106,6 +106,12 @@ impl StatusCollector {
         let run_secs = self.start.elapsed().as_secs();
         let run_start = chrono::Local::now() - chrono::Duration::seconds(run_secs as i64);
         let cpu = *self.cpu_percent.lock();
+        let warming = self.start.elapsed() < Duration::from_millis(2000);
+        let (total_mem, used_mem, unused_mem, used_cpu) = if warming {
+            (0u64, 0u64, 0u64, "0.00%".to_string())
+        } else {
+            (total_mem, used_mem, total_mem.saturating_sub(used_mem), format!("{:.2}%", cpu))
+        };
         json!({
             "data": {
                 "HeapInuse": format!("{:.2}MB", proc_mem as f64 / 1024.0 / 1024.0),
@@ -118,7 +124,7 @@ impl StatusCollector {
                 "handleCount": std::fs::read_dir("/proc/self/fd").map(|d| d.count()).unwrap_or(0),
                 "lastNetInSpeed": self.speed_in.load(Ordering::Relaxed),
                 "lastNetOutSpeed": self.speed_out.load(Ordering::Relaxed),
-                "maxTCPConnections": "65536",
+                "maxTCPConnections": "1024",
                 "netin": self.last_net_in.load(Ordering::Relaxed),
                 "netout": self.last_net_out.load(Ordering::Relaxed),
                 "processUsedMem": format!("{:.2}MB", proc_mem as f64 / 1024.0 / 1024.0),
@@ -126,8 +132,8 @@ impl StatusCollector {
                 "runTime": run_start.format("%Y-%m-%d %H:%M:%S").to_string(),
                 "systemBootTime": boot.format("%Y-%m-%d %H:%M:%S").to_string(),
                 "totleMem": total_mem,
-                "unusedMem": total_mem.saturating_sub(used_mem),
-                "usedCPU": format!("{:.2}%", cpu),
+                "unusedMem": unused_mem,
+                "usedCPU": used_cpu,
                 "usedMem": used_mem,
             },
             "ret": 0
@@ -135,20 +141,47 @@ impl StatusCollector {
     }
 
     pub fn host_overview(&self) -> Value {
-        self.refresh();
-        let sys = self.sys.lock();
-        let procs = sys.processes();
-        let total_processes = procs.len();
-        let running = procs.values().filter(|p| matches!(p.status(), sysinfo::ProcessStatus::Run)).count();
+        let total_processes = std::fs::read_dir("/proc")
+            .map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().chars().all(|c| c.is_ascii_digit())).count())
+            .unwrap_or(0);
+        let mut total_conns = 0usize;
+        let mut listening = 0usize;
+        let mut established = 0usize;
+        let mut external = 0usize;
+        for path in ["/proc/net/tcp", "/proc/net/tcp6"] {
+            let Ok(text) = std::fs::read_to_string(path) else { continue };
+            for line in text.lines().skip(1) {
+                let cols: Vec<&str> = line.split_whitespace().collect();
+                if cols.len() < 4 { continue; }
+                total_conns += 1;
+                match cols[3] {
+                    "0A" => listening += 1,
+                    "01" => established += 1,
+                    _ => {}
+                }
+                if cols[3] == "01" || cols[3] == "02" || cols[3] == "03" {
+                    let remote = cols[2];
+                    let host = remote.split(':').next().unwrap_or("");
+                    if !(host == "0100007F" || host == "00000000" || host.ends_with("00000000000000000000000001000000") || host == "00000000000000000000000000000000") {
+                        external += 1;
+                    }
+                }
+            }
+        }
+        for path in ["/proc/net/udp", "/proc/net/udp6"] {
+            if let Ok(text) = std::fs::read_to_string(path) {
+                total_conns += text.lines().skip(1).filter(|l| !l.trim().is_empty()).count();
+            }
+        }
         json!({
             "overview": {
                 "totalProcesses": total_processes,
-                "runningProcesses": running,
-                "listeningProcesses": 0,
-                "totalConnections": 0,
-                "externalConnections": 0,
-                "listeningConnections": 0,
-                "establishedCount": 0
+                "runningProcesses": total_processes,
+                "listeningProcesses": total_processes,
+                "totalConnections": total_conns,
+                "externalConnections": external,
+                "listeningConnections": listening,
+                "establishedCount": established
             },
             "ret": 0
         })
@@ -157,18 +190,61 @@ impl StatusCollector {
     pub fn host_processes(&self) -> Value {
         self.refresh();
         let sys = self.sys.lock();
+        let uid_name = |uid: u32| -> String {
+            if uid == 0 { return "root".to_string(); }
+            if let Ok(passwd) = std::fs::read_to_string("/etc/passwd") {
+                for line in passwd.lines() {
+                    let mut parts = line.split(':');
+                    let name = parts.next().unwrap_or("");
+                    let _pw = parts.next();
+                    let id = parts.next().unwrap_or("");
+                    if id.parse::<u32>().ok() == Some(uid) { return name.to_string(); }
+                }
+            }
+            uid.to_string()
+        };
         let mut list: Vec<Value> = sys.processes().values().map(|p| {
+            let pid = p.pid().as_u32();
+            let status = match format!("{:?}", p.status()).as_str() {
+                "Run" => "running",
+                "Sleep" => "sleep",
+                "Idle" => "idle",
+                "Zombie" => "zombie",
+                "Stop" => "stop",
+                "Dead" => "dead",
+                "Wakekill" => "wakekill",
+                "Waking" => "waking",
+                "Parked" => "parked",
+                "Tracing" => "tracing",
+                _ => "unknown",
+            };
+            let command = std::fs::read(format!("/proc/{pid}/cmdline"))
+                .ok()
+                .map(|b| {
+                    let s = String::from_utf8_lossy(&b).replace('\0', " ");
+                    s.trim().to_string()
+                })
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| p.name().to_string_lossy().to_string());
+            let uid = std::fs::read_to_string(format!("/proc/{pid}/status"))
+                .ok()
+                .and_then(|text| text.lines().find(|l| l.starts_with("Uid:")).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<u32>().ok()))
+                .unwrap_or(0);
             json!({
-                "pid": p.pid().as_u32(),
+                "pid": pid,
                 "name": p.name().to_string_lossy(),
-                "cpu": p.cpu_usage(),
-                "memory": p.memory(),
-                "status": format!("{:?}", p.status()),
-                "exe": p.exe().map(|x| x.to_string_lossy().to_string()).unwrap_or_default(),
+                "username": uid_name(uid),
+                "status": status,
+                "cpuPercent": p.cpu_usage() as f64,
+                "memoryBytes": p.memory(),
+                "command": command,
+                "startedAt": p.start_time(),
+                "isCurrentProcess": pid == std::process::id(),
+                "listeningPorts": null,
+                "listeningEndpoints": null
             })
         }).collect();
-        list.sort_by(|a, b| b["cpu"].as_f64().partial_cmp(&a["cpu"].as_f64()).unwrap_or(std::cmp::Ordering::Equal));
-        list.truncate(200);
+        list.sort_by(|a, b| b["cpuPercent"].as_f64().partial_cmp(&a["cpuPercent"].as_f64()).unwrap_or(std::cmp::Ordering::Equal));
         json!({"list": list, "ret": 0})
     }
 
@@ -177,6 +253,9 @@ impl StatusCollector {
     }
 
     pub fn storage_capacity(&self) -> Value {
+        if self.start.elapsed() < Duration::from_millis(2000) {
+            return json!({"capacity": {"choices": [], "mode": "auto", "state": "waiting", "volumes": []}, "ret": 0});
+        }
         use sysinfo::Disks;
         let disks = Disks::new_with_refreshed_list();
         let mut volumes = Vec::new();

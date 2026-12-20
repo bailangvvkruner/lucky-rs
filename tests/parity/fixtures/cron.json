@@ -6,66 +6,7 @@
     "/api/cron/list": {
       "status": 200,
       "body": {
-        "list": [
-          {
-            "BootDelaySeconds": 1,
-            "BootRevision": "d574d386-dbef-4548-b0c7-f24f6492ee29",
-            "Enable": true,
-            "ExecHour": 0,
-            "ExecMinute": 0,
-            "ExecSecond": 0,
-            "GroupKey": "",
-            "IOTBemfaClientMsg": "",
-            "IOTBemfaOnline": false,
-            "IOTDianDengClientMsg": "",
-            "IOTDianDengOnline": false,
-            "IOT_BemfaVoiceAssistantTriggerCondition": "",
-            "IOT_Bemfa_Enable": false,
-            "IOT_Bemfa_InsecureSkipVerify": false,
-            "IOT_Bemfa_SecretKey": "<redacted>",
-            "IOT_Bemfa_Topic": "",
-            "IOT_DianDengBindComponent": "",
-            "IOT_DianDengBindComponentEnable": false,
-            "IOT_DianDengBindComponentState": "",
-            "IOT_DianDengBindComponentTriggerCondition": "",
-            "IOT_DianDengBindComponentType": "",
-            "IOT_DianDengVoiceAssistantTriggerCondition": "",
-            "IOT_DianDeng_AUTHKEY": "",
-            "IOT_DianDeng_Enable": false,
-            "IOT_DianDeng_InsecureSkipVerify": false,
-            "Jobs": [
-              {
-                "Key": "09bf0430-7fc6-4e6d-b94b-4028bcadb061",
-                "Options": {
-                  "shell_content": "echo hello",
-                  "shell_timeout_seconds": 5
-                },
-                "Remark": "sh",
-                "Type": "shell_option"
-              }
-            ],
-            "Key": "h0z87dplw4FfHXvk",
-            "Name": "Booty",
-            "NextRunAt": 0,
-            "OtherKey": "",
-            "Parallel": true,
-            "RunState": {
-              "ExecutionProgress": {
-                "stage": ""
-              },
-              "LastDurationMs": 0,
-              "LastError": "",
-              "LastFinishedAt": 0,
-              "LastResult": "",
-              "LastRunAt": 0,
-              "LastTrigger": "",
-              "Running": false,
-              "RunningDurationMs": 0
-            },
-            "Type": 9,
-            "TypeParams": ""
-          }
-        ],
+        "list": null,
         "ret": 0,
         "supportsLuckyStart": true
       }
@@ -76,7 +17,7 @@
         "ret": 0,
         "status": {
           "available": true,
-          "reason": "ready"
+          "reason": "baseline"
         }
       }
     },
@@ -97,7 +38,7 @@
     "/api/cron/groups/taskcount": {
       "status": 200,
       "body": {
-        "count": 1,
+        "count": 0,
         "ret": 0
       }
     },
@@ -105,12 +46,18 @@
       "status": 200,
       "body": {
         "hasMore": false,
-        "loadedCount": 1,
+        "loadedCount": 2,
         "logs": [
           {
             "Level": "info",
+            "LogContent": "已建立本机启动基线，本次不执行开机任务，等待下次系统开机",
+            "LogTime": "2026/12/20 17:26:22",
+            "ShowTime": false
+          },
+          {
+            "Level": "info",
             "LogContent": "ServiceStarted [cronTimeCheck]",
-            "LogTime": "2026/12/20 17:18:56",
+            "LogTime": "2026/12/20 17:26:22",
             "ShowTime": false
           }
         ],
@@ -119,7 +66,7 @@
         "pageSize": 10,
         "partial": false,
         "ret": 0,
-        "total": 1,
+        "total": 2,
         "totalExact": true
       }
     },

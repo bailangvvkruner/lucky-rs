@@ -1,0 +1,510 @@
+{
+  "limits": {
+    "maxChallengesPerIP": 0,
+    "maxLoginChallenges": 0,
+    "work": {
+      "authentication": {
+        "maxActive": 64,
+        "reserved": {
+          "adminClassify": 16,
+          "adminSession": 0,
+          "core": 8,
+          "public": 0,
+          "tunnelControl": 0
+        }
+      },
+      "decompression": {
+        "maxActive": 64,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 8,
+          "public": 0,
+          "tunnelControl": 0
+        }
+      },
+      "file": {
+        "maxActive": 256,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 16,
+          "public": 0,
+          "tunnelControl": 0
+        }
+      },
+      "http_request": {
+        "maxActive": 1024,
+        "reserved": {
+          "adminClassify": 32,
+          "adminSession": 0,
+          "core": 64,
+          "public": 0,
+          "tunnelControl": 32
+        }
+      },
+      "outbound_tcp": {
+        "maxActive": 1024,
+        "reserved": {
+          "adminClassify": 16,
+          "adminSession": 0,
+          "core": 64,
+          "public": 0,
+          "tunnelControl": 64
+        }
+      },
+      "parser": {
+        "maxActive": 256,
+        "reserved": {
+          "adminClassify": 16,
+          "adminSession": 0,
+          "core": 16,
+          "public": 0,
+          "tunnelControl": 8
+        }
+      },
+      "process": {
+        "maxActive": 32,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 8,
+          "public": 0,
+          "tunnelControl": 4
+        }
+      },
+      "storage": {
+        "maxActive": 96,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 16,
+          "public": 0,
+          "tunnelControl": 0
+        }
+      },
+      "task": {
+        "maxActive": 64,
+        "reserved": {
+          "adminClassify": 4,
+          "adminSession": 0,
+          "core": 16,
+          "public": 0,
+          "tunnelControl": 4
+        }
+      },
+      "tls_handshake": {
+        "maxActive": 64,
+        "reserved": {
+          "adminClassify": 8,
+          "adminSession": 0,
+          "core": 4,
+          "public": 0,
+          "tunnelControl": 4
+        }
+      },
+      "transfer": {
+        "maxActive": 256,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 16,
+          "public": 0,
+          "tunnelControl": 16
+        }
+      },
+      "waf": {
+        "maxActive": 129,
+        "reserved": {
+          "adminClassify": 0,
+          "adminSession": 0,
+          "core": 1,
+          "public": 0,
+          "tunnelControl": 0
+        }
+      }
+    }
+  },
+  "owner": "core",
+  "presets": {
+    "balanced": {
+      "maxChallengesPerIP": 0,
+      "maxLoginChallenges": 0,
+      "work": {
+        "authentication": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "decompression": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "file": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "http_request": {
+          "maxActive": 1024,
+          "reserved": {
+            "adminClassify": 32,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 32
+          }
+        },
+        "outbound_tcp": {
+          "maxActive": 1024,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 64
+          }
+        },
+        "parser": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 8
+          }
+        },
+        "process": {
+          "maxActive": 32,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "storage": {
+          "maxActive": 96,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "task": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 4,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "tls_handshake": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 8,
+            "adminSession": 0,
+            "core": 4,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "transfer": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 16
+          }
+        },
+        "waf": {
+          "maxActive": 129,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 1,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        }
+      }
+    },
+    "high_throughput": {
+      "maxChallengesPerIP": 0,
+      "maxLoginChallenges": 0,
+      "work": {
+        "authentication": {
+          "maxActive": 128,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "decompression": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "file": {
+          "maxActive": 2048,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "http_request": {
+          "maxActive": 4096,
+          "reserved": {
+            "adminClassify": 32,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 32
+          }
+        },
+        "outbound_tcp": {
+          "maxActive": 4096,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 64
+          }
+        },
+        "parser": {
+          "maxActive": 2048,
+          "reserved": {
+            "adminClassify": 64,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 64
+          }
+        },
+        "process": {
+          "maxActive": 32,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "storage": {
+          "maxActive": 512,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "task": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 4,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "tls_handshake": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 8,
+            "adminSession": 0,
+            "core": 4,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "transfer": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 16
+          }
+        },
+        "waf": {
+          "maxActive": 129,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 1,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        }
+      }
+    },
+    "strict": {
+      "maxChallengesPerIP": 0,
+      "maxLoginChallenges": 0,
+      "work": {
+        "authentication": {
+          "maxActive": 44,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "decompression": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "file": {
+          "maxActive": 128,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "http_request": {
+          "maxActive": 512,
+          "reserved": {
+            "adminClassify": 32,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 32
+          }
+        },
+        "outbound_tcp": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 64,
+            "public": 0,
+            "tunnelControl": 64
+          }
+        },
+        "parser": {
+          "maxActive": 128,
+          "reserved": {
+            "adminClassify": 16,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 8
+          }
+        },
+        "process": {
+          "maxActive": 32,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 8,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "storage": {
+          "maxActive": 48,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        },
+        "task": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 4,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "tls_handshake": {
+          "maxActive": 64,
+          "reserved": {
+            "adminClassify": 8,
+            "adminSession": 0,
+            "core": 4,
+            "public": 0,
+            "tunnelControl": 4
+          }
+        },
+        "transfer": {
+          "maxActive": 256,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 16,
+            "public": 0,
+            "tunnelControl": 16
+          }
+        },
+        "waf": {
+          "maxActive": 129,
+          "reserved": {
+            "adminClassify": 0,
+            "adminSession": 0,
+            "core": 1,
+            "public": 0,
+            "tunnelControl": 0
+          }
+        }
+      }
+    }
+  },
+  "usageAvailable": true
+}

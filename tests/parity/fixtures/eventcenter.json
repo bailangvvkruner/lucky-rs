@@ -150,7 +150,7 @@
       "status": 200,
       "body": {
         "cursor": {
-          "generation": "NOK777FLZQIDDWHJJ7S2XVWSN3",
+          "generation": "N3W3HFBAK7XR3HUKPRGTDAGZ7A",
           "watermark": "0"
         },
         "list": [],
@@ -368,7 +368,7 @@
         "messageKey": "eventcenter.errors.invalid_request",
         "msg": "部分输入或选择无效，请检查后重试。",
         "ret": 1,
-        "traceId": "4af81bd01fdf8042b322d44fddd28dfb"
+        "traceId": "f881f40875c9b129d6e55ed2b0e2c68f"
       }
     },
     "/api/eventcenter/action-outbox": {

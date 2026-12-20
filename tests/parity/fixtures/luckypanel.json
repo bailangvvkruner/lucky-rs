@@ -7,7 +7,7 @@
       "status": 200,
       "body": {
         "data": [],
-        "requestId": "lp_1b75a6a2fb97ae6fb525d657a93cdb32"
+        "requestId": "lp_d525176b76ec9e8184bb6640958452cd"
       }
     },
     "/api/lightpanel/v1/settings": {
@@ -62,10 +62,10 @@
             "processDays": 5,
             "rawDays": 7
           },
-          "revision": "lp_8ca5cdd5d9b0fd1e295bf72bb7f29ff1",
-          "usedBytes": 1917
+          "revision": "lp_788ba61970427b6d0000f6932566c63c",
+          "usedBytes": 429
         },
-        "requestId": "lp_4ced710f2dd64c0580974d222359f20f"
+        "requestId": "lp_ea1419537656bdbb1759021bb0233cd0"
       }
     }
   }

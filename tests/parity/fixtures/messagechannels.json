@@ -3447,7 +3447,7 @@
                 "name": "事件發生時間"
               }
             },
-            "example": "2026-12-20T09:18:57.81052123Z",
+            "example": "2026-12-20T09:26:23.208080385Z",
             "name": "event.occurredAt",
             "nullable": false,
             "required": true,
@@ -3469,7 +3469,7 @@
                 "name": "本機接收時間"
               }
             },
-            "example": "2026-12-20T09:18:57.81052123Z",
+            "example": "2026-12-20T09:26:23.208080385Z",
             "name": "event.receivedAt",
             "nullable": false,
             "required": true,
@@ -3869,7 +3869,7 @@
                 "name": "本次呈現時間"
               }
             },
-            "example": "2026-12-20T09:18:57.81052123Z",
+            "example": "2026-12-20T09:26:23.208080385Z",
             "name": "render.renderedAt",
             "nullable": false,
             "required": true,
@@ -6520,16 +6520,16 @@
                     }
                   ],
                   "failedCount": 2,
-                  "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                   "provider": "cloudflare",
                   "records": [
                     {
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": "Provider rejected update",
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "192.0.2.1"
                       ],
@@ -6544,8 +6544,8 @@
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": "Provider rejected update",
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "2001:db8::1"
                       ],
@@ -6590,16 +6590,16 @@
                     }
                   ],
                   "failedCount": 2,
-                  "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                   "provider": null,
                   "records": [
                     {
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": "Provider rejected update",
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "192.0.2.1"
                       ],
@@ -6614,8 +6614,8 @@
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": "Provider rejected update",
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "2001:db8::1"
                       ],
@@ -6930,7 +6930,7 @@
                     "name": "首次失敗時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstFailedAt",
                 "nullable": true,
@@ -6953,7 +6953,7 @@
                     "name": "最近失敗時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastFailedAt",
                 "nullable": true,
@@ -6981,8 +6981,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": "Provider rejected update",
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "192.0.2.1"
                     ],
@@ -6997,8 +6997,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": "Provider rejected update",
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "2001:db8::1"
                     ],
@@ -7016,8 +7016,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": "Provider rejected update",
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "192.0.2.1"
                     ],
@@ -7252,7 +7252,7 @@
                           "name": "首次失敗時間"
                         }
                       },
-                      "example": "2026-12-20T09:16:57.792924726Z",
+                      "example": "2026-12-20T09:24:23.190772748Z",
                       "maxLength": 16384,
                       "name": "firstFailedAt",
                       "nullable": true,
@@ -7275,7 +7275,7 @@
                           "name": "最近失敗時間"
                         }
                       },
-                      "example": "2026-12-20T09:18:57.792924726Z",
+                      "example": "2026-12-20T09:26:23.190772748Z",
                       "maxLength": 16384,
                       "name": "lastFailedAt",
                       "nullable": true,
@@ -7482,16 +7482,16 @@
                   "durationSeconds": 0,
                   "errors": [],
                   "failedCount": 0,
-                  "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                   "provider": "cloudflare",
                   "records": [
                     {
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "192.0.2.2",
                         "192.0.2.3"
@@ -7507,8 +7507,8 @@
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "2001:db8::2"
                       ],
@@ -7547,16 +7547,16 @@
                   "durationSeconds": 0,
                   "errors": [],
                   "failedCount": 0,
-                  "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                   "provider": null,
                   "records": [
                     {
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "192.0.2.2",
                         "192.0.2.3"
@@ -7572,8 +7572,8 @@
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "2001:db8::2"
                       ],
@@ -7612,16 +7612,16 @@
                   "durationSeconds": 0,
                   "errors": [],
                   "failedCount": 1,
-                  "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                   "provider": "cloudflare",
                   "records": [
                     {
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "192.0.2.2",
                         "192.0.2.3"
@@ -7637,8 +7637,8 @@
                       "attempts": 3,
                       "domain": "home.example.com",
                       "error": null,
-                      "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                      "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                      "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                      "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                       "newAddresses": [
                         "2001:db8::2"
                       ],
@@ -7953,7 +7953,7 @@
                     "name": "首次失敗時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstFailedAt",
                 "nullable": true,
@@ -7976,7 +7976,7 @@
                     "name": "最近失敗時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastFailedAt",
                 "nullable": true,
@@ -8004,8 +8004,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": null,
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "192.0.2.2",
                       "192.0.2.3"
@@ -8021,8 +8021,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": null,
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "2001:db8::2"
                     ],
@@ -8040,8 +8040,8 @@
                     "attempts": 3,
                     "domain": "home.example.com",
                     "error": null,
-                    "firstFailedAt": "2026-12-20T09:16:57.792924726Z",
-                    "lastFailedAt": "2026-12-20T09:18:57.792924726Z",
+                    "firstFailedAt": "2026-12-20T09:24:23.190772748Z",
+                    "lastFailedAt": "2026-12-20T09:26:23.190772748Z",
                     "newAddresses": [
                       "192.0.2.2",
                       "192.0.2.3"
@@ -8278,7 +8278,7 @@
                           "name": "首次失敗時間"
                         }
                       },
-                      "example": "2026-12-20T09:16:57.792924726Z",
+                      "example": "2026-12-20T09:24:23.190772748Z",
                       "maxLength": 16384,
                       "name": "firstFailedAt",
                       "nullable": true,
@@ -8301,7 +8301,7 @@
                           "name": "最近失敗時間"
                         }
                       },
-                      "example": "2026-12-20T09:18:57.792924726Z",
+                      "example": "2026-12-20T09:26:23.190772748Z",
                       "maxLength": 16384,
                       "name": "lastFailedAt",
                       "nullable": true,
@@ -12124,8 +12124,8 @@
                   "country": "",
                   "countryCode": "",
                   "executable": "/usr/sbin/sshd",
-                  "firstAt": "2026-12-20T09:13:57.792924726Z",
-                  "lastAt": "2026-12-20T09:14:57.792924726Z",
+                  "firstAt": "2026-12-20T09:21:23.190772748Z",
+                  "lastAt": "2026-12-20T09:22:23.190772748Z",
                   "localIP": "192.0.2.10",
                   "localPort": 22,
                   "lookupStatus": "not_found",
@@ -12319,7 +12319,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -12342,7 +12342,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:14:57.792924726Z",
+                "example": "2026-12-20T09:22:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -12658,7 +12658,7 @@
                 "payload": {
                   "durationSeconds": 0,
                   "extremeValue": 97,
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 85,
                   "unit": "%",
@@ -12728,7 +12728,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -12751,7 +12751,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -12857,7 +12857,7 @@
                 "payload": {
                   "durationSeconds": 0,
                   "extremeValue": 97,
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 75,
                   "unit": "%",
@@ -12927,7 +12927,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -12950,7 +12950,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -13060,8 +13060,8 @@
                   "country": "United States",
                   "countryCode": "US",
                   "executable": "/usr/sbin/sshd",
-                  "firstAt": "2026-12-20T09:13:57.792924726Z",
-                  "lastAt": "2026-12-20T09:14:57.792924726Z",
+                  "firstAt": "2026-12-20T09:21:23.190772748Z",
+                  "lastAt": "2026-12-20T09:22:23.190772748Z",
                   "localIP": "192.0.2.10",
                   "localPort": 22,
                   "lookupStatus": "ok",
@@ -13255,7 +13255,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -13278,7 +13278,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:14:57.792924726Z",
+                "example": "2026-12-20T09:22:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -13594,7 +13594,7 @@
                 "payload": {
                   "durationSeconds": 0,
                   "extremeValue": 98,
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 90,
                   "unit": "%",
@@ -13664,7 +13664,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -13687,7 +13687,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -13793,7 +13793,7 @@
                 "payload": {
                   "durationSeconds": 0,
                   "extremeValue": 98,
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 82,
                   "unit": "%",
@@ -13863,7 +13863,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -13886,7 +13886,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -14281,9 +14281,9 @@
                   "authMethod": "password",
                   "clientPort": 45022,
                   "count": 5,
-                  "firstAt": "2026-12-20T09:13:57.792924726Z",
+                  "firstAt": "2026-12-20T09:21:23.190772748Z",
                   "groupBy": "ip",
-                  "lastAt": "2026-12-20T09:15:57.792924726Z",
+                  "lastAt": "2026-12-20T09:23:23.190772748Z",
                   "logSource": "openssh",
                   "sourceIP": "198.51.100.40",
                   "sourceIPLocation": "Example region · Example ISP",
@@ -14307,9 +14307,9 @@
                   "authMethod": "password",
                   "clientPort": 45022,
                   "count": 5,
-                  "firstAt": "2026-12-20T09:13:57.792924726Z",
+                  "firstAt": "2026-12-20T09:21:23.190772748Z",
                   "groupBy": "account",
-                  "lastAt": "2026-12-20T09:15:57.792924726Z",
+                  "lastAt": "2026-12-20T09:23:23.190772748Z",
                   "logSource": "openssh",
                   "windowSeconds": 300
                 }
@@ -14474,7 +14474,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -14538,7 +14538,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:15:57.792924726Z",
+                "example": "2026-12-20T09:23:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -14941,7 +14941,7 @@
                   "extremeValue": 3,
                   "fileSystem": "ext4",
                   "mountPoint": "/data",
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 10,
                   "totalBytes": 107374182400,
@@ -15082,7 +15082,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -15105,7 +15105,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -15260,7 +15260,7 @@
                   "extremeValue": 3,
                   "fileSystem": "ext4",
                   "mountPoint": "/data",
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 15,
                   "totalBytes": 107374182400,
@@ -15401,7 +15401,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -15424,7 +15424,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -15578,7 +15578,7 @@
                   "durationSeconds": 0,
                   "extremeValue": 105,
                   "interfaces": "eth0",
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 80,
                   "unit": "Mbps",
@@ -15712,7 +15712,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -15735,7 +15735,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -15843,7 +15843,7 @@
                   "durationSeconds": 0,
                   "extremeValue": 105,
                   "interfaces": "eth0",
-                  "sampledAt": "2026-12-20T09:18:57.792924726Z",
+                  "sampledAt": "2026-12-20T09:26:23.190772748Z",
                   "startedAt": "<redacted>",
                   "threshold": 70,
                   "unit": "Mbps",
@@ -15977,7 +15977,7 @@
                     "name": "取樣時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "sampledAt",
                 "nullable": false,
@@ -16000,7 +16000,7 @@
                     "name": "本輪超限開始時間"
                   }
                 },
-                "example": "2026-12-20T09:13:57.792924726Z",
+                "example": "2026-12-20T09:21:23.190772748Z",
                 "maxLength": 16384,
                 "name": "startedAt",
                 "nullable": false,
@@ -16119,8 +16119,8 @@
                   "count": 12,
                   "current": 128,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": 128,
                   "reason": "static_socket_capacity",
                   "resourceClass": "public",
@@ -16146,8 +16146,8 @@
                   "count": 12,
                   "current": null,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "reason": "static_socket_capacity",
                   "resourceClass": "public",
@@ -16660,7 +16660,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -16683,7 +16683,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -16817,8 +16817,8 @@
                   "action": "rejected",
                   "count": 12,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "tls_handshake_aborted",
                   "resourceClass": "public",
                   "scope": "protocol",
@@ -16844,8 +16844,8 @@
                   "action": "rejected",
                   "count": 1,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "tls_handshake_aborted",
                   "recordBasis": "automation_threshold",
                   "resourceClass": "public",
@@ -16873,8 +16873,8 @@
                   "count": 12,
                   "current": null,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "reason": "tls_handshake_aborted",
                   "resourceClass": "public",
@@ -16901,8 +16901,8 @@
                   "action": "rejected",
                   "count": 12,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "tls_handshake_aborted",
                   "resourceClass": "public",
                   "scope": "protocol",
@@ -17414,7 +17414,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -17437,7 +17437,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -17638,8 +17638,8 @@
                   "action": "rejected",
                   "count": 1,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "descriptor_exhausted",
                   "resourceClass": "public",
                   "scope": "inbound",
@@ -17664,8 +17664,8 @@
                   "count": 1,
                   "current": null,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "reason": "descriptor_exhausted",
                   "resourceClass": "public",
@@ -18178,7 +18178,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -18201,7 +18201,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -18336,8 +18336,8 @@
                   "count": 12,
                   "detectionSource": "event_detector",
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "pathCount": 7,
                   "probePathLimit": 6,
                   "probeRequestLimit": 12,
@@ -18368,8 +18368,8 @@
                   "count": 12,
                   "detectionSource": "ingress_protection",
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "pathCount": 7,
                   "probePathLimit": 6,
                   "probeRequestLimit": 12,
@@ -18401,8 +18401,8 @@
                   "current": null,
                   "detectionSource": "event_detector",
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "pathCount": 7,
                   "probePathLimit": 6,
@@ -18434,8 +18434,8 @@
                   "count": 12,
                   "detectionSource": "event_detector",
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "pathCount": 7,
                   "probePathLimit": 6,
                   "probeRequestLimit": 12,
@@ -18951,7 +18951,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -18974,7 +18974,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -19288,9 +19288,9 @@
                   "action": "rejected",
                   "count": 12,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
                   "identity": "203.0.113.8/32",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "client_work_rate",
                   "resourceClass": "public",
                   "scope": "source",
@@ -19316,9 +19316,9 @@
                   "action": "rejected",
                   "count": 1,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
                   "identity": "203.0.113.8/32",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "client_work_rate",
                   "recordBasis": "automation_threshold",
                   "resourceClass": "public",
@@ -19346,9 +19346,9 @@
                   "count": 12,
                   "current": null,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
                   "identity": "203.0.113.8/32",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "reason": "client_work_rate",
                   "resourceClass": "public",
@@ -19375,9 +19375,9 @@
                   "action": "rejected",
                   "count": 12,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
                   "identity": "203.0.113.8/32",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "reason": "client_work_rate",
                   "resourceClass": "public",
                   "scope": "source",
@@ -19889,7 +19889,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -19912,7 +19912,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -20114,8 +20114,8 @@
                   "count": 12,
                   "current": 129,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": 128,
                   "reason": "work_max",
                   "resourceClass": "public",
@@ -20141,8 +20141,8 @@
                   "count": 12,
                   "current": null,
                   "endpointId": "luckyweb/admin",
-                  "firstAt": "2026-10-09T01:16:57.792924726Z",
-                  "lastAt": "2026-10-09T01:17:22.792924726Z",
+                  "firstAt": "2026-10-09T01:24:23.190772748Z",
+                  "lastAt": "2026-10-09T01:24:48.190772748Z",
                   "limit": null,
                   "reason": "work_max",
                   "resourceClass": "public",
@@ -20655,7 +20655,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-10-09T01:16:57.792924726Z",
+                "example": "2026-10-09T01:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -20678,7 +20678,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-10-09T01:17:22.792924726Z",
+                "example": "2026-10-09T01:24:48.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -20793,8 +20793,8 @@
                 },
                 "payload": {
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "recorded",
                   "port": 2323,
                   "protocol": "tcp",
@@ -20817,8 +20817,8 @@
                 },
                 "payload": {
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "unknown_result",
                   "port": 2323,
                   "protocol": "tcp",
@@ -20964,7 +20964,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -20987,7 +20987,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -21202,8 +21202,8 @@
                 },
                 "payload": {
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "recorded",
                   "port": 2323,
                   "protocol": "tcp",
@@ -21226,8 +21226,8 @@
                 },
                 "payload": {
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "unknown_result",
                   "port": 2323,
                   "protocol": "tcp",
@@ -21373,7 +21373,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -21396,7 +21396,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -21578,8 +21578,8 @@
                 },
                 "payload": {
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "recorded",
                   "port": 2323,
                   "protocol": "tcp",
@@ -21602,8 +21602,8 @@
                 },
                 "payload": {
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "outcome": "unknown_result",
                   "port": 2323,
                   "protocol": "tcp",
@@ -21749,7 +21749,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -21772,7 +21772,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -22146,7 +22146,7 @@
                     "name": "批次到期時間"
                   }
                 },
-                "example": "2026-12-31T09:46:57.792924726Z",
+                "example": "2026-12-31T09:54:23.190772748Z",
                 "maxLength": 16384,
                 "name": "expiresAt",
                 "nullable": false,
@@ -22753,7 +22753,7 @@
                     "*.example.com"
                   ],
                   "error": "ACME authorization failed",
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "issue",
                   "remainingDays": 90,
                   "remark": "Home certificate",
@@ -22957,7 +22957,7 @@
                     "name": "到期時間"
                   }
                 },
-                "example": "2027-03-20T09:16:57.792924726Z",
+                "example": "2027-03-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "notAfter",
                 "nullable": true,
@@ -23079,7 +23079,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "issue",
                   "remainingDays": 90,
                   "remark": "Home certificate",
@@ -23105,7 +23105,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "issue",
                   "remainingDays": 90,
                   "remark": null,
@@ -23283,7 +23283,7 @@
                     "name": "到期時間"
                   }
                 },
-                "example": "2027-03-20T09:16:57.792924726Z",
+                "example": "2027-03-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "notAfter",
                 "nullable": true,
@@ -23404,7 +23404,7 @@
                     "*.example.com"
                   ],
                   "error": "ACME authorization failed",
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "renew",
                   "remainingDays": 90,
                   "remark": "Home certificate",
@@ -23608,7 +23608,7 @@
                     "name": "到期時間"
                   }
                 },
-                "example": "2027-03-20T09:16:57.792924726Z",
+                "example": "2027-03-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "notAfter",
                 "nullable": true,
@@ -23730,7 +23730,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "renew",
                   "remainingDays": 90,
                   "remark": "Home certificate",
@@ -23756,7 +23756,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2027-03-20T09:16:57.792924726Z",
+                  "notAfter": "2027-03-20T09:24:23.190772748Z",
                   "operation": "renew",
                   "remainingDays": 90,
                   "remark": null,
@@ -23934,7 +23934,7 @@
                     "name": "到期時間"
                   }
                 },
-                "example": "2027-03-20T09:16:57.792924726Z",
+                "example": "2027-03-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "notAfter",
                 "nullable": true,
@@ -24076,7 +24076,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2026-12-27T09:16:57.792924726Z",
+                  "notAfter": "2026-12-27T09:24:23.190772748Z",
                   "operation": "expiry_threshold",
                   "remainingDays": 7,
                   "remark": "Home certificate",
@@ -24102,7 +24102,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2026-12-19T09:16:57.792924726Z",
+                  "notAfter": "2026-12-19T09:24:23.190772748Z",
                   "operation": "expiry_threshold",
                   "remainingDays": -1,
                   "remark": "Home certificate",
@@ -24128,7 +24128,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2026-12-27T09:16:57.792924726Z",
+                  "notAfter": "2026-12-27T09:24:23.190772748Z",
                   "operation": "expiry_threshold",
                   "remainingDays": 7,
                   "remark": null,
@@ -24154,7 +24154,7 @@
                     "*.example.com"
                   ],
                   "error": null,
-                  "notAfter": "2026-12-20T09:46:57.792924726Z",
+                  "notAfter": "2026-12-20T09:54:23.190772748Z",
                   "operation": "expiry_threshold",
                   "remainingDays": 0,
                   "remark": "Home certificate",
@@ -24332,7 +24332,7 @@
                     "name": "到期時間"
                   }
                 },
-                "example": "2026-12-27T09:16:57.792924726Z",
+                "example": "2026-12-27T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "notAfter",
                 "nullable": true,
@@ -25510,11 +25510,11 @@
                   "count": 1,
                   "country": "Example country",
                   "countryCode": "US",
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
                   "isp": "Example ISP",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "ok",
                   "method": "GET",
@@ -25544,11 +25544,11 @@
                   "count": 1,
                   "country": null,
                   "countryCode": null,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
                   "isp": null,
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "unknown",
                   "method": "GET",
@@ -25964,7 +25964,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -25987,7 +25987,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -26090,11 +26090,11 @@
                   "count": 1,
                   "country": "Example country",
                   "countryCode": "US",
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
                   "isp": "Example ISP",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "ok",
                   "method": "GET",
@@ -26124,11 +26124,11 @@
                   "count": 1,
                   "country": null,
                   "countryCode": null,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
                   "isp": null,
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "unknown",
                   "method": "GET",
@@ -26544,7 +26544,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -26567,7 +26567,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -26667,10 +26667,10 @@
                 },
                 "payload": {
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "not_found",
                   "method": "GET",
@@ -26699,11 +26699,11 @@
                   "count": 1,
                   "country": null,
                   "countryCode": null,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
                   "firstPath": "/",
                   "host": "home.example.com",
                   "isp": null,
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "lastPath": "/status",
                   "lookupStatus": "unknown",
                   "method": "GET",
@@ -27119,7 +27119,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -27142,7 +27142,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -28880,8 +28880,8 @@
                   "action": "block",
                   "attackCategory": "sqli",
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "high",
@@ -28906,8 +28906,8 @@
                   "action": "allow",
                   "attackCategory": null,
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "critical",
@@ -28932,8 +28932,8 @@
                   "action": "block",
                   "attackCategory": "sqli",
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "high",
@@ -29302,7 +29302,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -29325,7 +29325,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,
@@ -29451,8 +29451,8 @@
                   "action": "block",
                   "attackCategory": "sqli",
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "high",
@@ -29477,8 +29477,8 @@
                   "action": "allow",
                   "attackCategory": null,
                   "count": 1,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "critical",
@@ -29503,8 +29503,8 @@
                   "action": "block",
                   "attackCategory": "sqli",
                   "count": 10,
-                  "firstAt": "2026-12-20T09:16:57.792924726Z",
-                  "lastAt": "2026-12-20T09:18:57.792924726Z",
+                  "firstAt": "2026-12-20T09:24:23.190772748Z",
+                  "lastAt": "2026-12-20T09:26:23.190772748Z",
                   "ruleId": "sample-rule",
                   "serviceKey": "home-web",
                   "severity": "high",
@@ -29873,7 +29873,7 @@
                     "name": "首次發生時間"
                   }
                 },
-                "example": "2026-12-20T09:16:57.792924726Z",
+                "example": "2026-12-20T09:24:23.190772748Z",
                 "maxLength": 16384,
                 "name": "firstAt",
                 "nullable": false,
@@ -29896,7 +29896,7 @@
                     "name": "最近發生時間"
                   }
                 },
-                "example": "2026-12-20T09:18:57.792924726Z",
+                "example": "2026-12-20T09:26:23.190772748Z",
                 "maxLength": 16384,
                 "name": "lastAt",
                 "nullable": false,

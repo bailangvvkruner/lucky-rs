@@ -6,7 +6,7 @@
     "/api/wol/devices": {
       "status": 200,
       "body": {
-        "groupRevision": 5,
+        "groupRevision": 0,
         "groups": [
           {
             "Collapsed": false,
@@ -47,7 +47,7 @@
       "status": 200,
       "body": {
         "connections": null,
-        "groupRevision": 5,
+        "groupRevision": 0,
         "groups": [
           {
             "Collapsed": false,

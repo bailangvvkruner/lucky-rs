@@ -80,8 +80,9 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       (tokens/timestamps/runtime gauges/ports/paths), saves per-module
       fixtures under `tests/parity/fixtures/`, and writes
       `tests/parity/PARITY_REPORT.md` + `tests/parity/parity_report.json`.
-      Baseline: **17/156 exact matches, 139 diffs, 0 official errors,
-      8 rust errors** (details per module in the report). `--use-fixtures`
+      Updated after T1: **162 endpoints, 37 matched, 125 diffs,
+      0 official errors, 8 rust errors** (core 21/21; original baseline was
+      17/156 matches, 139 diffs) (details per module in the report). `--use-fixtures`
       re-runs Rust-only diff against committed official fixtures.
 - [x] **T0.4 Oracle frontend smoke harness** —
       `scripts/parity-ui-smoke.mjs` (CDP via existing headless Chromium :9222)
@@ -99,19 +100,31 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
   report committed; current Rust deviations listed per module.
 
 ### T1. Core system, auth, config and status
-- [ ] Login challenge/session contract exactly matches official (400 without
-      `Lucky-Login-Session`, `need2FA`, `msg`, `safeURL`, token length/shape,
-      logout revocation).
-- [ ] `/api/modules/list` detailedModules/extraModules/hiddenModules shapes,
-      `/api/baseconfigure` (including 2FA fields, netinterfaces, resource
-      capacity), `/api/info`, `/api/status/*` (overview, host processes, host
-      connections, storage capacity, history, module-overview).
-- [ ] `/frontendcontroll`, `/LoginPageConfig`, login appearance, background
-      assets, frontend preferences, backup/restore config.
-- [ ] WebSocket `/api/status/ws` format/gzip parity.
-- Acceptance: `tests/e2e-core.mjs` (or `tests/e2e.mjs` core blocks) + parity
-diff for these endpoints; official UI `/lucky/official/` login + status page
-clean.
+- [x] Login challenge/session contract matches official: 400 + msg without a
+      64-hex `Lucky-Login-Session`, binding/session challenge shape
+      (`binding`/`challengeId` 24/`nonce` 24/`expiresIn` 120/`publicKey`),
+      RSA-PKCS1 challenge-only login, wrong-password `ret:2 need2FA:false`,
+      success `msg:"管理员后台登录成功。"` + `safeURL` + frontendsetting subset,
+      HS256 JWT 303-char token, logout revocation. Covered by
+      `tests/e2e.mjs` (challenge/login contract block).
+- [x] `/api/modules/list` (24 modules official order/names/verify flags,
+      extraModules, hiddenModules, modulesVerifyStatus), `/api/baseconfigure`
+      (official defaults, LoginAppearance, ClientIdentity, IngressProtection,
+      netinterfaces, resourceCapacity, snapshotRevision), `/api/info`,
+      `/api/status/*` (status warmup/live, module-overview, host-overview,
+      host-processes paging/summary, host-connections paging/summary, storage
+      capacity warmup/live, history meta/invalid-range/samples). Core parity
+      snapshot: **21/21 matched, 0 diffs**.
+- [x] `/frontendcontroll` (effective accent default), `/LoginPageConfig`,
+      loginappearance preview, background assets upload/list/get/delete,
+      frontend preferences + directory pins GET/PATCH, `/api/configure`
+      export ZIP (`lucky_base.lkcf` entry) + import confirmation key +
+      `/api/restoreconfigureconfirm` single-use confirm. (Rust export uses its
+      JSON config inside the LKCF-named entry; binary LKCF v2 codec deferred.)
+- [x] WebSocket `/api/status/ws` gzip binary payload verified.
+- Acceptance: `tests/e2e.mjs` core blocks (**345 passed / 0 failed**) + parity
+  core snapshot **21/21**; official UI `/lucky/official/` login + all 34
+  routes smoke clean (`tests/parity/UI_SMOKE.md`, 34/0).
 
 ### T2. SSL certificates and ACME
 - [ ] SSL store CRUD, upload/paste, expiry, SNI selection, hot reload,
@@ -286,15 +299,15 @@ hot reload; official UI SSL page smoke.
 - Route inventory (T0.2): official backend **619**, frontend refs **531**,
   Rust **517**, matched **461**, wildcard fallback **35**, missing **158**
   (see `tests/parity/ROUTE_INVENTORY.md`), frontend-only refs **174**.
-- Parity snapshots (T0.3): **156** GET endpoints across 25 modules;
-  **17 matched**, **139 diff**, **0 official errors**, **8 rust errors**
-  (see `tests/parity/PARITY_REPORT.md`).
+- Parity snapshots (T0.3/T1): **162** GET endpoints across 25 modules;
+  **37 matched**, **125 diff**, **0 official errors**, **8 rust errors**;
+  core module **21/21 matched** (see `tests/parity/PARITY_REPORT.md`).
 - Official Vue UI smoke (T0.4): **34 passed / 0 failed** across 34 routes
   (see `tests/parity/UI_SMOKE.md`).
 - Official oracle: **verified** (15/15 checks), 25 modules, frontend 372 assets.
-- Rust core E2E: **315 passed / 0 failed**.
+- Rust core E2E: **345 passed / 0 failed**.
 - Rust HTTP/3 E2E: **30 passed / 0 failed**.
-- Rust WASM browser UI E2E: **49 passed / 0 failed**.
+- Rust WASM browser UI E2E: **49 passed / 0 failed** (official Vue smoke 34/0).
 - Existing Rust implementations already substantial: auth challenge/openToken,
   Web Service core/proxy/HTTP3/io_uring, 26 DDNS providers, STUN, SSL
   self-signed generation, cron, terminal PTY, real Docker Engine proxy.

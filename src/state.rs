@@ -88,12 +88,31 @@ impl AppState {
             status_history: parking_lot::Mutex::new(Vec::new()),
         });
 
-        // history sampler
+        // history sampler (only when EnableStatusHistory is enabled, matching official defaults)
         let st = Arc::clone(&state);
         tokio::spawn(async move {
-            let mut tick = tokio::time::interval(std::time::Duration::from_secs(5));
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(1));
+            let mut last_push: Option<Instant> = None;
             loop {
                 tick.tick().await;
+                let cfg = st.config.snapshot();
+                let base = cfg.base();
+                let enabled = base.get("EnableStatusHistory").and_then(|v| v.as_bool()).unwrap_or(false);
+                if !enabled {
+                    last_push = None;
+                    continue;
+                }
+                let interval = base
+                    .get("StatusHistorySampleIntervalSeconds")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(60)
+                    .max(1);
+                let now = Instant::now();
+                let due = last_push.map(|t| now.duration_since(t).as_secs() >= interval).unwrap_or(true);
+                if !due {
+                    continue;
+                }
+                last_push = Some(now);
                 let snap = st.status.status();
                 let mut hist = st.status_history.lock();
                 hist.push(json!({"time": crate::util::now_unix(), "status": snap["data"]}));
@@ -106,6 +125,10 @@ impl AppState {
         Ok(state)
     }
 
+    pub fn started_at_unix(&self) -> u64 {
+        chrono::Utc::now().timestamp().saturating_sub(self.started.elapsed().as_secs() as i64) as u64
+    }
+
     pub fn emit(&self, event: Value) {
         let _ = self.events.send(event);
     }
@@ -116,12 +139,12 @@ impl AppState {
                 "RunMode": "prod",
                 "AppName": "Lucky",
                 "Version": "3.10.0",
-                "VersionName": "lucky-rs",
-                "ReleaseProduct": "lucky_rs",
+                "VersionName": "lucky",
+                "ReleaseProduct": "lucky",
                 "OS": std::env::consts::OS,
                 "ARCH": std::env::consts::ARCH,
-                "Date": env!("CARGO_PKG_VERSION"),
-                "GoVersion": "",
+                "Date": "2026-12-07 22:34:11",
+                "GoVersion": "go1.27.4",
                 "MD5": ""
             },
             "ret": 0

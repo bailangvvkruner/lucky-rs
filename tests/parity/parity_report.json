@@ -1,20 +1,20 @@
 {
   "generatedBy": "scripts/parity-snapshot.mjs",
-  "officialSource": "spawned-dedicated-oracle",
+  "officialSource": "committed fixtures (tests/parity/fixtures)",
   "rustSource": "spawned-lucky-rs",
   "counts": {
-    "endpoints": 156,
-    "matched": 17,
-    "diff": 139,
+    "endpoints": 162,
+    "matched": 37,
+    "diff": 125,
     "officialErrors": 0,
     "rustErrors": 8
   },
   "modules": [
     {
       "module": "core",
-      "endpoints": 15,
-      "matched": 1,
-      "diff": 14,
+      "endpoints": 21,
+      "matched": 21,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -37,8 +37,8 @@
     {
       "module": "cron",
       "endpoints": 7,
-      "matched": 2,
-      "diff": 5,
+      "matched": 1,
+      "diff": 6,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -93,8 +93,8 @@
     {
       "module": "wol",
       "endpoints": 4,
-      "matched": 0,
-      "diff": 4,
+      "matched": 1,
+      "diff": 3,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -215,1885 +215,306 @@
     {
       "module": "core",
       "path": "/LoginPageConfig",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 6,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "LoginAppearance",
-          "kind": "missing-in-official",
-          "rust": {
-            "config": {
-              "Background": {
-                "Background": {
-                  "Color": "",
-                  "Fit": "cover",
-                  "ImageIDs": null,
-                  "IntervalSeconds": 300,
-                  "MobilePosition": "",
-                  "Mode": "fixed",
-                  "Position": "center",
-                  "Shuffle": false,
-                  "Source": "theme"
-                },
-                "BackgroundBlur": 0,
-                "BackgroundColor": "",
-                "BackgroundImage": "",
-                "Independent": false,
-                "Mask": 0
-              },
-              "Card": {
-                "Blur": 16,
-                "Opacity": 82,
-                "Padding": 40,
-                "Radius": 20,
-                "Shadow": "theme",
-                "Style": "theme"
-              },
-              "CustomCSS": {
-                "Enabled": false,
-                "Source": ""
-              },
-              "Layout": {
-                "Horizontal": "center",
-                "MarginX": 40,
-                "MarginY": 40,
-                "OffsetX": 0,
-                "OffsetXPx": 0,
-                "OffsetY": 0,
-                "OffsetYPx": 0,
-                "Vertical": "center",
-                "Width": 420
-              },
-              "Version": 1
-            },
-            "css": ""
-          }
-        },
-        {
-          "path": "oauthcfg.github",
-          "kind": "missing-in-official",
-          "rust": ""
-        },
-        {
-          "path": "oauthcfg.google",
-          "kind": "missing-in-official",
-          "rust": ""
-        },
-        {
-          "path": "oauthcfg.oidc",
-          "kind": "missing-in-official",
-          "rust": ""
-        },
-        {
-          "path": "oauthcfg.qq",
-          "kind": "missing-in-official",
-          "rust": ""
-        },
-        {
-          "path": "oauthcfg.weibo",
-          "kind": "missing-in-official",
-          "rust": ""
-        }
-      ],
-      "diffCount": 6
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/info",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 3,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "info.GoVersion",
-          "kind": "value",
-          "official": "go1.27.4",
-          "rust": ""
-        },
-        {
-          "path": "info.ReleaseProduct",
-          "kind": "value",
-          "official": "lucky",
-          "rust": "lucky_rs"
-        },
-        {
-          "path": "info.VersionName",
-          "kind": "value",
-          "official": "lucky",
-          "rust": "lucky-rs"
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/baseconfigure",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 26,
-        "extraKeys": 1,
-        "valueDiffs": 14,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "TwoFAKeySet",
-          "kind": "value",
-          "official": true,
-          "rust": false
-        },
-        {
-          "path": "baseconfigure.AdminAccount",
-          "kind": "value",
-          "official": "666",
-          "rust": "lucky"
-        },
-        {
-          "path": "baseconfigure.AdminWebListenTLS",
-          "kind": "value",
-          "official": true,
-          "rust": false
-        },
-        {
-          "path": "baseconfigure.Background",
-          "kind": "missing-in-official",
-          "rust": {
-            "Color": "",
-            "Fit": "cover",
-            "ImageIDs": null,
-            "IntervalSeconds": 600,
-            "MobilePosition": "",
-            "Mode": "fixed",
-            "Position": "center",
-            "Shuffle": false,
-            "Source": "theme"
-          }
-        },
-        {
-          "path": "baseconfigure.EnableStatusHistory",
-          "kind": "value",
-          "official": false,
-          "rust": true
-        },
-        {
-          "path": "baseconfigure.FrontendAccent",
-          "kind": "value",
-          "official": "",
-          "rust": "blue"
-        },
-        {
-          "path": "baseconfigure.FrontendAccentPalette",
-          "kind": "type",
-          "official": "null",
-          "rust": "object"
-        },
-        {
-          "path": "baseconfigure.FrontendLanguage",
-          "kind": "value",
-          "official": "",
-          "rust": "zh_CN"
-        },
-        {
-          "path": "baseconfigure.FrontendTheme",
-          "kind": "value",
-          "official": "",
-          "rust": "light"
-        },
-        {
-          "path": "baseconfigure.IgnoreAuthInfoCheck",
-          "kind": "value",
-          "official": false,
-          "rust": true
-        },
-        {
-          "path": "baseconfigure.IgnoreSafeURLCheck",
-          "kind": "value",
-          "official": false,
-          "rust": true
-        },
-        {
-          "path": "baseconfigure.IngressProtection.classes",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": {
-              "burst": 80,
-              "maxActive": 256,
-              "ratePerSecond": 120
-            },
-            "adminSession": {
-              "burst": 80,
-              "maxActive": 256,
-              "ratePerSecond": 120
-            },
-            "core": {
-              "burst": 40,
-              "maxActive": 128,
-              "ratePerSecond": 60
-            },
-            "public": {
-              "burst": 900,
-              "maxActive": 3072,
-              "ratePerSecond": 1800
-            },
-            "tunnelControl": {
-              "burst": 80,
-              "maxActive": 256,
-              "ratePerSecond": 120
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.client",
-          "kind": "missing-in-rust",
-          "official": {
-            "probe": {
-              "autoBlockSeconds": 600,
-              "maxUniquePaths": 12,
-              "rate": {
-                "burst": 12,
-                "ratePerSecond": 4
-              },
-              "windowSeconds": 60
-            },
-            "protocolAbuse": {
-              "autoBlockSeconds": 600,
-              "maxEvents": 24,
-              "windowSeconds": 60
-            },
-            "transport": {
-              "burst": 80,
-              "maxActive": 64,
-              "ratePerSecond": 120
-            },
-            "udpEgress": {
-              "bytes": {
-                "burst": 8388608,
-                "ratePerSecond": 16777216
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 1000,
-                "ratePerSecond": 2000
-              }
-            },
-            "udpPacket": {
-              "bytes": {
-                "burst": 8388608,
-                "ratePerSecond": 16777216
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 1000,
-                "ratePerSecond": 2000
-              }
-            },
-            "udpSession": {
-              "burst": 120,
-              "maxActive": 128,
-              "ratePerSecond": 240
-            },
-            "work": {
-              "burst": 160,
-              "maxActive": 96,
-              "ratePerSecond": 160
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.history",
-          "kind": "missing-in-rust",
-          "official": {
-            "enabled": false,
-            "maxDiskMiB": 128,
-            "maxGroups": 4096,
-            "maxTimestamps": 0,
-            "retentionDays": 7
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.ipv4Prefixes",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "bits": 24,
-              "probe": {
-                "autoBlockSeconds": 0,
-                "maxUniquePaths": 160,
-                "rate": {
-                  "burst": 160,
-                  "ratePerSecond": 80
-                },
-                "windowSeconds": 60
-              },
-              "protocolAbuse": {
-                "autoBlockSeconds": 0,
-                "maxEvents": 192,
-                "windowSeconds": 60
-              },
-              "transport": {
-                "burst": 400,
-                "maxActive": 512,
-                "ratePerSecond": 800
-              },
-              "udpEgress": {
-                "bytes": {
-                  "burst": 50331648,
-                  "ratePerSecond": 100663296
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 6000,
-                  "ratePerSecond": 12000
-                }
-              },
-              "udpPacket": {
-                "bytes": {
-                  "burst": 50331648,
-                  "ratePerSecond": 100663296
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 6000,
-                  "ratePerSecond": 12000
-                }
-              },
-              "udpSession": {
-                "burst": 800,
-                "maxActive": 1024,
-                "ratePerSecond": 1600
-              },
-              "work": {
-                "burst": 600,
-                "maxActive": 256,
-                "ratePerSecond": 1200
-              }
-            }
-          ]
-        },
-        {
-          "path": "baseconfigure.IngressProtection.ipv6Prefixes",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "bits": 64,
-              "probe": {
-                "autoBlockSeconds": 600,
-                "maxUniquePaths": 48,
-                "rate": {
-                  "burst": 40,
-                  "ratePerSecond": 16
-                },
-                "windowSeconds": 60
-              },
-              "protocolAbuse": {
-                "autoBlockSeconds": 600,
-                "maxEvents": 96,
-                "windowSeconds": 60
-              },
-              "transport": {
-                "burst": 160,
-                "maxActive": 128,
-                "ratePerSecond": 240
-              },
-              "udpEgress": {
-                "bytes": {
-                  "burst": 16777216,
-                  "ratePerSecond": 33554432
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 2000,
-                  "ratePerSecond": 4000
-                }
-              },
-              "udpPacket": {
-                "bytes": {
-                  "burst": 16777216,
-                  "ratePerSecond": 33554432
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 2000,
-                  "ratePerSecond": 4000
-                }
-              },
-              "udpSession": {
-                "burst": 240,
-                "maxActive": 256,
-                "ratePerSecond": 480
-              },
-              "work": {
-                "burst": 200,
-                "maxActive": 128,
-                "ratePerSecond": 320
-              }
-            },
-            {
-              "bits": 60,
-              "probe": {
-                "autoBlockSeconds": 0,
-                "maxUniquePaths": 128,
-                "rate": {
-                  "burst": 128,
-                  "ratePerSecond": 64
-                },
-                "windowSeconds": 60
-              },
-              "protocolAbuse": {
-                "autoBlockSeconds": 600,
-                "maxEvents": 384,
-                "windowSeconds": 60
-              },
-              "transport": {
-                "burst": 400,
-                "maxActive": 512,
-                "ratePerSecond": 800
-              },
-              "udpEgress": {
-                "bytes": {
-                  "burst": 50331648,
-                  "ratePerSecond": 100663296
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 6000,
-                  "ratePerSecond": 12000
-                }
-              },
-              "udpPacket": {
-                "bytes": {
-                  "burst": 50331648,
-                  "ratePerSecond": 100663296
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 6000,
-                  "ratePerSecond": 12000
-                }
-              },
-              "udpSession": {
-                "burst": 800,
-                "maxActive": 1024,
-                "ratePerSecond": 1600
-              },
-              "work": {
-                "burst": 600,
-                "maxActive": 256,
-                "ratePerSecond": 1200
-              }
-            },
-            {
-              "bits": 56,
-              "probe": {
-                "autoBlockSeconds": 0,
-                "maxUniquePaths": 192,
-                "rate": {
-                  "burst": 320,
-                  "ratePerSecond": 160
-                },
-                "windowSeconds": 60
-              },
-              "protocolAbuse": {
-                "autoBlockSeconds": 0,
-                "maxEvents": 768,
-                "windowSeconds": 60
-              },
-              "transport": {
-                "burst": 800,
-                "maxActive": 1024,
-                "ratePerSecond": 1600
-              },
-              "udpEgress": {
-                "bytes": {
-                  "burst": 100663296,
-                  "ratePerSecond": 201326592
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 12000,
-                  "ratePerSecond": 24000
-                }
-              },
-              "udpPacket": {
-                "bytes": {
-                  "burst": 100663296,
-                  "ratePerSecond": 201326592
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 12000,
-                  "ratePerSecond": 24000
-                }
-              },
-              "udpSession": {
-                "burst": 1600,
-                "maxActive": 2048,
-                "ratePerSecond": 3200
-              },
-              "work": {
-                "burst": 1200,
-                "maxActive": 512,
-                "ratePerSecond": 2400
-              }
-            },
-            {
-              "bits": 48,
-              "probe": {
-                "autoBlockSeconds": 0,
-                "maxUniquePaths": 224,
-                "rate": {
-                  "burst": 640,
-                  "ratePerSecond": 320
-                },
-                "windowSeconds": 60
-              },
-              "protocolAbuse": {
-                "autoBlockSeconds": 0,
-                "maxEvents": 768,
-                "windowSeconds": 60
-              },
-              "transport": {
-                "burst": 2400,
-                "maxActive": 3072,
-                "ratePerSecond": 4800
-              },
-              "udpEgress": {
-                "bytes": {
-                  "burst": 201326592,
-                  "ratePerSecond": 402653184
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 30000,
-                  "ratePerSecond": 60000
-                }
-              },
-              "udpPacket": {
-                "bytes": {
-                  "burst": 201326592,
-                  "ratePerSecond": 402653184
-                },
-                "maxPacketBytes": 65535,
-                "packets": {
-                  "burst": 30000,
-                  "ratePerSecond": 60000
-                }
-              },
-              "udpSession": {
-                "burst": 3200,
-                "maxActive": 4096,
-                "ratePerSecond": 6400
-              },
-              "work": {
-                "burst": 3600,
-                "maxActive": 1536,
-                "ratePerSecond": 7200
-              }
-            }
-          ]
-        },
-        {
-          "path": "baseconfigure.IngressProtection.mode",
-          "kind": "missing-in-rust",
-          "official": "observe"
-        },
-        {
-          "path": "baseconfigure.IngressProtection.preset",
-          "kind": "missing-in-rust",
-          "official": "balanced"
-        },
-        {
-          "path": "baseconfigure.IngressProtection.pressure",
-          "kind": "missing-in-rust",
-          "official": {
-            "lifelineCPUPercent": 95,
-            "lifelineGoroutines": 0,
-            "publicCPUPercent": 75,
-            "publicGoroutines": 0
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.reserved",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": 32,
-            "adminSession": 0,
-            "core": 64,
-            "public": 0,
-            "tunnelControl": 32
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.safeEntryProbe",
-          "kind": "missing-in-rust",
-          "official": {
-            "autoBlockSeconds": 0,
-            "maxUniquePaths": 192,
-            "rate": {
-              "burst": 200,
-              "ratePerSecond": 400
-            },
-            "windowSeconds": 60
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.sourceExemptCIDRs",
-          "kind": "missing-in-rust",
-          "official": [
-            "127.0.0.1/32",
-            "::1/128"
-          ]
-        },
-        {
-          "path": "baseconfigure.IngressProtection.sourceExemptIPInfo",
-          "kind": "missing-in-rust",
-          "official": {
-            "enabled": false,
-            "rules": null
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.state",
-          "kind": "missing-in-rust",
-          "official": {
-            "identityIdleSeconds": 900,
-            "maxBlockedPrefixes": 4096,
-            "maxChallengesPerIP": 0,
-            "maxIdentityEntries": 65536,
-            "maxLoginChallenges": 0,
-            "maxRecentDecisionTimestamps": 0,
-            "maxRecentDecisions": 1024,
-            "maxUDPSessions": 0,
-            "udpSessionIdleSeconds": 0
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.totalTCP",
-          "kind": "missing-in-rust",
-          "official": {
-            "burst": 1200,
-            "maxActive": 4096,
-            "ratePerSecond": 2400
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.totalUDP",
-          "kind": "missing-in-rust",
-          "official": {
-            "burst": 1380,
-            "maxActive": 4096,
-            "ratePerSecond": 2760
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.trustedProxyCIDRs",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpClasses",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": {
-              "burst": 30,
-              "maxActive": 64,
-              "ratePerSecond": 60
-            },
-            "adminSession": {
-              "burst": 30,
-              "maxActive": 64,
-              "ratePerSecond": 60
-            },
-            "core": {
-              "burst": 120,
-              "maxActive": 256,
-              "ratePerSecond": 240
-            },
-            "public": {
-              "burst": 800,
-              "maxActive": 3072,
-              "ratePerSecond": 1600
-            },
-            "tunnelControl": {
-              "burst": 400,
-              "maxActive": 1024,
-              "ratePerSecond": 800
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpEgressClasses",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": {
-              "bytes": {
-                "burst": 8388608,
-                "ratePerSecond": 16777216
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 1000,
-                "ratePerSecond": 2000
-              }
-            },
-            "adminSession": {
-              "bytes": {
-                "burst": 16777216,
-                "ratePerSecond": 33554432
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 2000,
-                "ratePerSecond": 4000
-              }
-            },
-            "core": {
-              "bytes": {
-                "burst": 33554432,
-                "ratePerSecond": 67108864
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 4000,
-                "ratePerSecond": 8000
-              }
-            },
-            "public": {
-              "bytes": {
-                "burst": 201326592,
-                "ratePerSecond": 402653184
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 35000,
-                "ratePerSecond": 70000
-              }
-            },
-            "tunnelControl": {
-              "bytes": {
-                "burst": 100663296,
-                "ratePerSecond": 201326592
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 15000,
-                "ratePerSecond": 30000
-              }
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpEgressPackets",
-          "kind": "missing-in-rust",
-          "official": {
-            "bytes": {
-              "burst": 360710144,
-              "ratePerSecond": 721420288
-            },
-            "maxPacketBytes": 65535,
-            "packets": {
-              "burst": 57000,
-              "ratePerSecond": 114000
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpPacketClasses",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": {
-              "bytes": {
-                "burst": 8388608,
-                "ratePerSecond": 16777216
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 1000,
-                "ratePerSecond": 2000
-              }
-            },
-            "adminSession": {
-              "bytes": {
-                "burst": 16777216,
-                "ratePerSecond": 33554432
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 2000,
-                "ratePerSecond": 4000
-              }
-            },
-            "core": {
-              "bytes": {
-                "burst": 33554432,
-                "ratePerSecond": 67108864
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 4000,
-                "ratePerSecond": 8000
-              }
-            },
-            "public": {
-              "bytes": {
-                "burst": 201326592,
-                "ratePerSecond": 402653184
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 35000,
-                "ratePerSecond": 70000
-              }
-            },
-            "tunnelControl": {
-              "bytes": {
-                "burst": 100663296,
-                "ratePerSecond": 201326592
-              },
-              "maxPacketBytes": 65535,
-              "packets": {
-                "burst": 15000,
-                "ratePerSecond": 30000
-              }
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpPackets",
-          "kind": "missing-in-rust",
-          "official": {
-            "bytes": {
-              "burst": 360710144,
-              "ratePerSecond": 721420288
-            },
-            "maxPacketBytes": 65535,
-            "packets": {
-              "burst": 57000,
-              "ratePerSecond": 114000
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpReserved",
-          "kind": "missing-in-rust",
-          "official": {
-            "adminClassify": 0,
-            "adminSession": 0,
-            "core": 64,
-            "public": 0,
-            "tunnelControl": 256
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.udpResponse",
-          "kind": "missing-in-rust",
-          "official": {
-            "initialAllowanceBytes": 8192,
-            "initialAllowancePackets": 16,
-            "maxAmplification": 16
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.version",
-          "kind": "missing-in-rust",
-          "official": 5
-        },
-        {
-          "path": "baseconfigure.IngressProtection.work",
-          "kind": "missing-in-rust",
-          "official": {
-            "authentication": {
-              "burst": 128,
-              "maxActive": 64,
-              "ratePerSecond": 256
-            },
-            "decompression": {
-              "burst": 120,
-              "maxActive": 64,
-              "ratePerSecond": 240
-            },
-            "file": {
-              "burst": 400,
-              "maxActive": 256,
-              "ratePerSecond": 800
-            },
-            "httpRequest": {
-              "burst": 2000,
-              "maxActive": 1024,
-              "ratePerSecond": 4000
-            },
-            "outboundTCP": {
-              "burst": 600,
-              "maxActive": 1024,
-              "ratePerSecond": 1200
-            },
-            "parser": {
-              "burst": 800,
-              "maxActive": 256,
-              "ratePerSecond": 1600
-            },
-            "process": {
-              "burst": 32,
-              "maxActive": 32,
-              "ratePerSecond": 64
-            },
-            "storage": {
-              "burst": 120,
-              "maxActive": 96,
-              "ratePerSecond": 240
-            },
-            "task": {
-              "burst": 512,
-              "maxActive": 64,
-              "ratePerSecond": 1024
-            },
-            "tlsHandshake": {
-              "burst": 120,
-              "maxActive": 64,
-              "ratePerSecond": 240
-            },
-            "transfer": {
-              "burst": 6000,
-              "maxActive": 256,
-              "ratePerSecond": 12000
-            },
-            "waf": {
-              "burst": 404,
-              "maxActive": 129,
-              "ratePerSecond": 807
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.IngressProtection.workReserved",
-          "kind": "missing-in-rust",
-          "official": {
-            "authentication": {
-              "adminClassify": 16,
-              "adminSession": 0,
-              "core": 8,
-              "public": 0,
-              "tunnelControl": 0
-            },
-            "decompression": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 8,
-              "public": 0,
-              "tunnelControl": 0
-            },
-            "file": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 16,
-              "public": 0,
-              "tunnelControl": 0
-            },
-            "httpRequest": {
-              "adminClassify": 32,
-              "adminSession": 0,
-              "core": 64,
-              "public": 0,
-              "tunnelControl": 32
-            },
-            "outboundTCP": {
-              "adminClassify": 16,
-              "adminSession": 0,
-              "core": 64,
-              "public": 0,
-              "tunnelControl": 64
-            },
-            "parser": {
-              "adminClassify": 16,
-              "adminSession": 0,
-              "core": 16,
-              "public": 0,
-              "tunnelControl": 8
-            },
-            "process": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 8,
-              "public": 0,
-              "tunnelControl": 4
-            },
-            "storage": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 16,
-              "public": 0,
-              "tunnelControl": 0
-            },
-            "task": {
-              "adminClassify": 4,
-              "adminSession": 0,
-              "core": 16,
-              "public": 0,
-              "tunnelControl": 4
-            },
-            "tlsHandshake": {
-              "adminClassify": 8,
-              "adminSession": 0,
-              "core": 4,
-              "public": 0,
-              "tunnelControl": 4
-            },
-            "transfer": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 16,
-              "public": 0,
-              "tunnelControl": 16
-            },
-            "waf": {
-              "adminClassify": 0,
-              "adminSession": 0,
-              "core": 1,
-              "public": 0,
-              "tunnelControl": 0
-            }
-          }
-        },
-        {
-          "path": "baseconfigure.LoginAppearance.Background.Background.ImageIDs",
-          "kind": "type",
-          "official": "array",
-          "rust": "null"
-        },
-        {
-          "path": "baseconfigure.ProxyProtocolTrustedCIDRs",
-          "kind": "value",
-          "official": "",
-          "rust": "0.0.0.0/0\n::/0"
-        },
-        {
-          "path": "baseconfigure.SafeURL",
-          "kind": "value",
-          "official": "",
-          "rust": "/lucky"
-        },
-        {
-          "path": "baseconfigure.ServerProtocol.http2MaxConcurrentStreams",
-          "kind": "value",
-          "official": 128,
-          "rust": 65536
-        },
-        {
-          "path": "baseconfigure.ServerProtocol.http3AddressValidation",
-          "kind": "value",
-          "official": "always",
-          "rust": "never"
-        },
-        {
-          "path": "baseconfigure.hiddenModules",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "netinterfaces",
-          "kind": "type",
-          "official": "array",
-          "rust": "object"
-        },
-        {
-          "path": "resourceCapacity",
-          "kind": "type",
-          "official": "object",
-          "rust": "null"
-        },
-        {
-          "path": "serviceStatus",
-          "kind": "value",
-          "official": -1,
-          "rust": 1
-        },
-        {
-          "path": "thirdAuthUserList",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        }
-      ],
-      "diffCount": 47
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 4,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data.maxTCPConnections",
-          "kind": "value",
-          "official": "1024",
-          "rust": "65536"
-        },
-        {
-          "path": "data.unusedMem",
-          "kind": "value",
-          "official": 863952896,
-          "rust": 2655887360
-        },
-        {
-          "path": "data.usedCPU",
-          "kind": "value",
-          "official": "0.00%",
-          "rust": "73.33%"
-        },
-        {
-          "path": "data.usedMem",
-          "kind": "value",
-          "official": 5631135744,
-          "rust": 5616156672
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status/module-overview",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 1,
+        "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "modules",
-          "kind": "array-length",
-          "official": 0,
-          "rust": 5
-        },
-        {
-          "path": "revision",
-          "kind": "missing-in-official",
-          "rust": 1
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status/host-overview",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 7,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "overview.establishedCount",
-          "kind": "value",
-          "official": 13,
-          "rust": 0
-        },
-        {
-          "path": "overview.externalConnections",
-          "kind": "value",
-          "official": 25,
-          "rust": 0
-        },
-        {
-          "path": "overview.listeningConnections",
-          "kind": "value",
-          "official": 268,
-          "rust": 0
-        },
-        {
-          "path": "overview.listeningProcesses",
-          "kind": "value",
-          "official": 26,
-          "rust": 0
-        },
-        {
-          "path": "overview.runningProcesses",
-          "kind": "value",
-          "official": 27,
-          "rust": 5
-        },
-        {
-          "path": "overview.totalConnections",
-          "kind": "value",
-          "official": 336,
-          "rust": 0
-        },
-        {
-          "path": "overview.totalProcesses",
-          "kind": "value",
-          "official": 27,
-          "rust": 199
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status/storage-capacity",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 1,
-        "arrayLengthDiffs": 2
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "capacity.choices",
-          "kind": "array-length",
-          "official": 0,
-          "rust": 8
-        },
-        {
-          "path": "capacity.state",
-          "kind": "value",
-          "official": "waiting",
-          "rust": "available"
-        },
-        {
-          "path": "capacity.volumes",
-          "kind": "array-length",
-          "official": 0,
-          "rust": 8
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status/history/meta",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 5,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "meta.earliestRecordAt",
-          "kind": "value",
-          "official": 0,
-          "rust": 1797758336
-        },
-        {
-          "path": "meta.enabled",
-          "kind": "value",
-          "official": false,
-          "rust": true
-        },
-        {
-          "path": "meta.lastSampleAt",
-          "kind": "value",
-          "official": 0,
-          "rust": 1797758337
-        },
-        {
-          "path": "meta.latestRecordAt",
-          "kind": "value",
-          "official": 0,
-          "rust": 1797758336
-        },
-        {
-          "path": "meta.sampleIntervalSeconds",
-          "kind": "value",
-          "official": 60,
-          "rust": 5
-        }
-      ],
-      "diffCount": 5
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/status/history",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 2,
-        "valueDiffs": 1,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "invalid time range"
-        },
-        {
-          "path": "points",
-          "kind": "missing-in-official",
-          "rust": [
-            {
-              "status": {
-                "HeapInuse": "<redacted>",
-                "NumForcedGC": 0,
-                "NumGC": 0,
-                "currentProcessUsedCPU": "<redacted>",
-                "currentTCPConnections": "0",
-                "currentUDPConnections": "0",
-                "goroutine": "<redacted>",
-                "handleCount": 0,
-                "lastNetInSpeed": 0,
-                "lastNetOutSpeed": 0,
-                "maxTCPConnections": "65536",
-                "netin": 0,
-                "netout": 0,
-                "processUsedMem": "<redacted>",
-                "queryTime": "<redacted>",
-                "runTime": "<redacted>",
-                "systemBootTime": "<redacted>",
-                "totleMem": 8272044032,
-                "unusedMem": 2655887360,
-                "usedCPU": "73.33%",
-                "usedMem": 5616156672
-              },
-              "time": "<time>"
-            }
-          ]
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        },
-        {
-          "path": "samples",
-          "kind": "missing-in-official",
-          "rust": [
-            {
-              "status": {
-                "HeapInuse": "<redacted>",
-                "NumForcedGC": 0,
-                "NumGC": 0,
-                "currentProcessUsedCPU": "<redacted>",
-                "currentTCPConnections": "0",
-                "currentUDPConnections": "0",
-                "goroutine": "<redacted>",
-                "handleCount": 0,
-                "lastNetInSpeed": 0,
-                "lastNetOutSpeed": 0,
-                "maxTCPConnections": "65536",
-                "netin": 0,
-                "netout": 0,
-                "processUsedMem": "<redacted>",
-                "queryTime": "<redacted>",
-                "runTime": "<redacted>",
-                "systemBootTime": "<redacted>",
-                "totleMem": 8272044032,
-                "unusedMem": 2655887360,
-                "usedCPU": "73.33%",
-                "usedMem": 5616156672
-              },
-              "time": "<time>"
-            }
-          ]
-        }
-      ],
-      "diffCount": 4
-    },
-    {
-      "module": "core",
-      "path": "/api/modules/list",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 6,
-        "extraKeys": 20,
-        "valueDiffs": 21,
-        "arrayLengthDiffs": 2
-      },
-      "diffs": [
-        {
-          "path": "Modules",
-          "kind": "array-length",
-          "official": 24,
-          "rust": 25
-        },
-        {
-          "path": "Modules[14]",
-          "kind": "value",
-          "official": "wol",
-          "rust": "docker"
-        },
-        {
-          "path": "Modules[15]",
-          "kind": "value",
-          "official": "ftpserver",
-          "rust": "wol"
-        },
-        {
-          "path": "Modules[16]",
-          "kind": "value",
-          "official": "webdav",
-          "rust": "ftpserver"
-        },
-        {
-          "path": "Modules[17]",
-          "kind": "value",
-          "official": "portforward",
-          "rust": "webdav"
-        },
-        {
-          "path": "Modules[18]",
-          "kind": "value",
-          "official": "iconlib",
-          "rust": "portforward"
-        },
-        {
-          "path": "Modules[19]",
-          "kind": "value",
-          "official": "luckyid",
-          "rust": "iconlib"
-        },
-        {
-          "path": "baseURL",
-          "kind": "value",
-          "official": "",
-          "rust": "/lucky"
-        },
-        {
-          "path": "detailedModules",
-          "kind": "array-length",
-          "official": 24,
-          "rust": 25
-        },
-        {
-          "path": "detailedModules[0].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[1].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[2].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[3].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[4].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[5].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[6].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[7].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[8].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[9].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[9].name",
-          "kind": "value",
-          "official": "Native Passkey",
-          "rust": "NativePasskey"
-        },
-        {
-          "path": "detailedModules[10].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[11].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[12].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[13].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[13].name",
-          "kind": "value",
-          "official": "动态域名",
-          "rust": "DDNS"
-        },
-        {
-          "path": "detailedModules[14].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[14].key",
-          "kind": "value",
-          "official": "wol",
-          "rust": "docker"
-        },
-        {
-          "path": "detailedModules[14].name",
-          "kind": "value",
-          "official": "网络唤醒",
-          "rust": "Docker"
-        },
-        {
-          "path": "detailedModules[15].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[15].key",
-          "kind": "value",
-          "official": "ftpserver",
-          "rust": "wol"
-        },
-        {
-          "path": "detailedModules[15].name",
-          "kind": "value",
-          "official": "FTP服务",
-          "rust": "网络唤醒"
-        },
-        {
-          "path": "detailedModules[16].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[16].key",
-          "kind": "value",
-          "official": "webdav",
-          "rust": "ftpserver"
-        },
-        {
-          "path": "detailedModules[16].name",
-          "kind": "value",
-          "official": "WebDAV",
-          "rust": "FTP服务"
-        },
-        {
-          "path": "detailedModules[17].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[17].key",
-          "kind": "value",
-          "official": "portforward",
-          "rust": "webdav"
-        },
-        {
-          "path": "detailedModules[17].name",
-          "kind": "value",
-          "official": "端口转发",
-          "rust": "WebDAV"
-        },
-        {
-          "path": "detailedModules[18].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[18].key",
-          "kind": "value",
-          "official": "iconlib",
-          "rust": "portforward"
-        },
-        {
-          "path": "detailedModules[18].name",
-          "kind": "value",
-          "official": "IconLib",
-          "rust": "端口转发"
-        },
-        {
-          "path": "detailedModules[19].hidden",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "detailedModules[19].key",
-          "kind": "value",
-          "official": "luckyid",
-          "rust": "iconlib"
-        },
-        {
-          "path": "detailedModules[19].name",
-          "kind": "value",
-          "official": "LuckyID",
-          "rust": "图标库"
-        },
-        {
-          "path": "extraModules",
-          "kind": "missing-in-rust",
-          "official": [
-            "web_ech",
-            "web_snirouting"
-          ]
-        },
-        {
-          "path": "hiddenModules",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "hideMoreFeatures",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "isDefaultAuthInfo",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "modulesVerifyStatus",
-          "kind": "missing-in-rust",
-          "official": {
-            "acme": false,
-            "cron": false,
-            "ddns": false,
-            "eventcenter": false,
-            "ftpserver": false,
-            "iconlib": false,
-            "ingressprotection": false,
-            "ipdb": false,
-            "ipfilter": false,
-            "logscenter": false,
-            "luckyid": false,
-            "luckypanel": false,
-            "messagechannels": false,
-            "nativepasskey": false,
-            "portforward": false,
-            "reverseproxy": false,
-            "securitygroups": false,
-            "ssl": false,
-            "storagemanagement": false,
-            "stun": false,
-            "thirdPartyAuthManager": false,
-            "webdav": false,
-            "webterminal": false,
-            "wol": false
-          }
-        },
-        {
-          "path": "noSetSafeURL",
-          "kind": "missing-in-rust",
-          "official": true
-        },
-        {
-          "path": "u",
-          "kind": "missing-in-rust",
-          "official": 0
-        }
-      ],
-      "diffCount": 50
-    },
-    {
-      "module": "core",
-      "path": "/api/logs",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 4,
-        "valueDiffs": 2,
-        "arrayLengthDiffs": 1
-      },
-      "diffs": [
-        {
-          "path": "logs",
-          "kind": "array-length",
-          "official": 32,
-          "rust": 2
-        },
-        {
-          "path": "logs[0].level",
-          "kind": "missing-in-official",
-          "rust": "info"
-        },
-        {
-          "path": "logs[0].log",
-          "kind": "value",
-          "official": "配置目录：/tmp/lucky-parity-oracle-r8hhGR",
-          "rust": "Lucky RS 3.10.0 admin web listening on 127.0.0.1:38945 (tls=false)"
-        },
-        {
-          "path": "logs[0].module",
-          "kind": "missing-in-official",
-          "rust": "system"
-        },
-        {
-          "path": "logs[1].level",
-          "kind": "missing-in-official",
-          "rust": "info"
-        },
-        {
-          "path": "logs[1].log",
-          "kind": "value",
-          "official": "可以将下面指令加入cron计划任务，每分钟定时检测lucky进程意外退出影响使用。",
-          "rust": "login success for account lucky"
-        },
-        {
-          "path": "logs[1].module",
-          "kind": "missing-in-official",
-          "rust": "auth"
-        },
-        {
-          "path": "logsCount",
-          "kind": "missing-in-rust",
-          "official": 32
-        }
-      ],
-      "diffCount": 8
-    },
-    {
-      "module": "core",
-      "path": "/api/netinterfaces",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 2,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data.IPv6NewInterfaces[0].AddressList[0]",
-          "kind": "value",
-          "official": "2409:8a55:50f9:2930::352",
-          "rust": "2409:8a55:50f9:2930:7e2b:e1ff:fe11:9db5"
-        },
-        {
-          "path": "data.IPv6NewInterfaces[0].AddressList[1]",
-          "kind": "value",
-          "official": "2409:8a55:50f9:2930:7e2b:e1ff:fe11:9db5",
-          "rust": "2409:8a55:50f9:2930::352"
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
-      "path": "/api/twofapassword",
-      "matched": false,
-      "officialStatus": 200,
-      "rustStatus": 200,
-      "stats": {
-        "missingKeys": 1,
-        "extraKeys": 2,
-        "valueDiffs": 1,
-        "arrayLengthDiffs": 0
-      },
-      "diffs": [
-        {
-          "path": "TwoFAEnable",
-          "kind": "missing-in-official",
-          "rust": false
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "两步验证未启用"
-        },
-        {
-          "path": "password",
-          "kind": "missing-in-official",
-          "rust": "<redacted>"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 4
-    },
-    {
-      "module": "core",
-      "path": "/api/oauth/status",
-      "matched": false,
+      "path": "/api/modules/list",
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 1,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "enabled",
-          "kind": "missing-in-official",
-          "rust": false
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/logs",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/netinterfaces",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/twofapassword",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/oauth/status",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "core",
       "path": "/api/backgrounds",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/frontendcontroll",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/frontend-preferences/directory-pins",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/baseconfigure/resource-usage",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/restoreconfigureconfirm",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/status/host-processes",
+      "matched": true,
+      "officialStatus": 200,
+      "rustStatus": 200,
+      "stats": {
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
+        "arrayLengthDiffs": 0
+      },
+      "diffs": [],
+      "diffCount": 0
+    },
+    {
+      "module": "core",
+      "path": "/api/status/host-connections",
       "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
@@ -2744,7 +1165,7 @@
         {
           "path": "statisticsMemoryPolicy.availableBytes",
           "kind": "value",
-          "official": 2636869632,
+          "official": 2440130560,
           "rust": 4294967296
         },
         {
@@ -3326,14 +1747,14 @@
         "missingKeys": 1,
         "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
       "diffs": [
         {
           "path": "list",
-          "kind": "array-length",
-          "official": 1,
-          "rust": 0
+          "kind": "type",
+          "official": "null",
+          "rust": "array"
         },
         {
           "path": "supportsLuckyStart",
@@ -3346,17 +1767,24 @@
     {
       "module": "cron",
       "path": "/api/cron/boot-status",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "status.reason",
+          "kind": "value",
+          "official": "baseline",
+          "rust": "ready"
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "cron",
@@ -3415,7 +1843,7 @@
         {
           "path": "count",
           "kind": "missing-in-rust",
-          "official": 1
+          "official": 0
         },
         {
           "path": "list",
@@ -3441,13 +1869,13 @@
         {
           "path": "loadedCount",
           "kind": "value",
-          "official": 1,
+          "official": 2,
           "rust": 0
         },
         {
           "path": "logs",
           "kind": "array-length",
-          "official": 1,
+          "official": 2,
           "rust": 0
         },
         {
@@ -3465,7 +1893,7 @@
         {
           "path": "total",
           "kind": "value",
-          "official": 1,
+          "official": 2,
           "rust": 0
         }
       ],
@@ -3551,7 +1979,7 @@
         {
           "path": "defaultACMEEMail",
           "kind": "value",
-          "official": "nyrwqcbo@acme.lucky666.cn",
+          "official": "b4ifjrtl@acme.lucky666.cn",
           "rust": ""
         },
         {
@@ -3572,7 +2000,7 @@
         {
           "path": "syncClientRevision",
           "kind": "value",
-          "official": "663ce1fbc6267db7f06759d17b35a8b61f3fac7caa9e588d6486cb0b0a541ab8",
+          "official": "09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e",
           "rust": ""
         }
       ],
@@ -4325,7 +2753,7 @@
             "entries": [
               {
                 "isDir": true,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "ipdb",
                 "path": "<path>",
                 "readable": true,
@@ -4333,7 +2761,7 @@
               },
               {
                 "isDir": true,
-                "modTime": "2026-12-20T17:18:55+08:00",
+                "modTime": "2026-12-20T17:26:21+08:00",
                 "name": "ipfilterdb",
                 "path": "<path>",
                 "readable": true,
@@ -4341,7 +2769,7 @@
               },
               {
                 "isDir": true,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lightpaneldb",
                 "path": "<path>",
                 "readable": true,
@@ -4349,7 +2777,7 @@
               },
               {
                 "isDir": true,
-                "modTime": "2026-12-20T17:18:55+08:00",
+                "modTime": "2026-12-20T17:26:21+08:00",
                 "name": "porttrapdb",
                 "path": "<path>",
                 "readable": true,
@@ -4357,7 +2785,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:21+08:00",
                 "name": "ip-allowlist.txt",
                 "path": "<path>",
                 "readable": true,
@@ -4365,23 +2793,23 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:53+08:00",
+                "modTime": "2026-12-20T17:26:21+08:00",
                 "name": "lucky_base.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 5170
+                "size": 14388
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_cron.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 1385
+                "size": 504
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_ddns.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4389,7 +2817,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_eventcenter.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4397,7 +2825,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_ftpserver.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4405,7 +2833,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_iconlib.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4413,15 +2841,15 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_ipdb.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 465
+                "size": 467
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_logscenter.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4429,7 +2857,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_luckyid.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4437,7 +2865,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_messagechannels.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4445,7 +2873,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_nativepasskey.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4453,15 +2881,15 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_portforward.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 935
+                "size": 937
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:53+08:00",
+                "modTime": "2026-12-20T17:26:18+08:00",
                 "name": "lucky_restored_state.json",
                 "path": "<path>",
                 "readable": true,
@@ -4469,7 +2897,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_reverseproxy.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4477,7 +2905,7 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_securitygroups.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4485,31 +2913,31 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:21+08:00",
                 "name": "lucky_ssl.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 1018
+                "size": 1020
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_storagemanagement.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 494
+                "size": 496
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_stun.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 3152
+                "size": 3154
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_thirdPartyAuthManager.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4517,15 +2945,15 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_webdav.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 671
+                "size": 650
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_webterminal.lkcf",
                 "path": "<path>",
                 "readable": true,
@@ -4533,11 +2961,11 @@
               },
               {
                 "isDir": false,
-                "modTime": "2026-12-20T17:18:52+08:00",
+                "modTime": "2026-12-20T17:26:22+08:00",
                 "name": "lucky_wol.lkcf",
                 "path": "<path>",
                 "readable": true,
-                "size": 1404
+                "size": 1406
               }
             ],
             "parent": "/tmp",
@@ -4720,16 +3148,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797758336,
+              "ModTime": 1797762676,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 73728,
+              "Size": 90112,
               "isDir": true,
-              "modTime": 1797758336,
+              "modTime": 1797762676,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 73728
+              "size": 90112
             },
             {
               "IsDir": true,
@@ -5012,16 +3440,16 @@
             },
             {
               "IsDir": true,
-              "ModTime": 1797758336,
+              "ModTime": 1797762676,
               "Name": "tmp",
               "Path": "/tmp",
-              "Size": 73728,
+              "Size": 90112,
               "isDir": true,
-              "modTime": 1797758336,
+              "modTime": 1797762676,
               "mode": 17407,
               "name": "tmp",
               "path": "/tmp",
-              "size": 73728
+              "size": 90112
             },
             {
               "IsDir": true,
@@ -5320,7 +3748,7 @@
       "stats": {
         "missingKeys": 0,
         "extraKeys": 1,
-        "valueDiffs": 1,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
       "diffs": [
@@ -5328,15 +3756,9 @@
           "path": "devices",
           "kind": "missing-in-official",
           "rust": []
-        },
-        {
-          "path": "groupRevision",
-          "kind": "value",
-          "official": 5,
-          "rust": 0
         }
       ],
-      "diffCount": 2
+      "diffCount": 1
     },
     {
       "module": "wol",
@@ -5415,24 +3837,17 @@
     {
       "module": "wol",
       "path": "/api/wol/management",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 1,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "groupRevision",
-          "kind": "value",
-          "official": 5,
-          "rust": 0
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "iconlib",
@@ -5583,14 +3998,14 @@
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 1
+        "arrayLengthDiffs": 0
       },
       "diffs": [
         {
           "path": "list",
-          "kind": "array-length",
-          "official": 2,
-          "rust": 0
+          "kind": "type",
+          "official": "null",
+          "rust": "array"
         }
       ],
       "diffCount": 1
@@ -5854,7 +4269,7 @@
         {
           "path": "configure.BasicAccount",
           "kind": "value",
-          "official": "nwVb3lRP",
+          "official": "UMx7ESUW",
           "rust": ""
         },
         {
@@ -5866,7 +4281,7 @@
         {
           "path": "configure.SafeURL",
           "kind": "value",
-          "official": "ss4vt01g",
+          "official": "jR1ND0Xi",
           "rust": ""
         }
       ],
@@ -7044,7 +5459,7 @@
         {
           "path": "runtime.platformResource.sampledAt",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:18:55.794463142+08:00"
+          "official": "<redacted>"
         },
         {
           "path": "runtime.platformResource.softLimit",
@@ -7070,7 +5485,7 @@
         {
           "path": "runtime.processPressure.cpuPercent",
           "kind": "value",
-          "official": 18.525774301194918,
+          "official": 20.49472932389136,
           "rust": 0
         },
         {
@@ -7106,12 +5521,12 @@
         {
           "path": "runtime.processPressure.rawCPUPercent",
           "kind": "missing-in-rust",
-          "official": 35.072810382752735
+          "official": 49.406861950871345
         },
         {
           "path": "runtime.processPressure.sampledAt",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:18:57.295213615+08:00"
+          "official": "<redacted>"
         },
         {
           "path": "runtime.processPressure.supported",
@@ -7239,7 +5654,7 @@
           "official": {
             "items": [
               {
-                "acceptedAt": "2026-12-20T17:18:56.214849465+08:00",
+                "acceptedAt": "2026-12-20T17:26:21.706883367+08:00",
                 "attributionDisplays": [
                   {}
                 ],
@@ -7250,18 +5665,18 @@
                     "module": "luckyweb"
                   }
                 ],
-                "bytesReceived": 57034,
-                "bytesSent": 45899,
+                "bytesReceived": 57343,
+                "bytesSent": 45454,
                 "class": "admin_session",
                 "directIP": "127.0.0.1",
                 "direction": "inbound",
-                "endpointId": "luckyweb/admin/http/:34941",
+                "endpointId": "luckyweb/admin/http/:34599",
                 "endpointInstance": "admin",
                 "endpointModule": "luckyweb",
                 "id": "tcp-1",
                 "instance": "admin",
-                "lastActivityAt": "2026-12-20T17:18:57.687224664+08:00",
-                "localAddress": "127.0.0.1:34941",
+                "lastActivityAt": "2026-12-20T17:26:23.083921651+08:00",
+                "localAddress": "127.0.0.1:34599",
                 "module": "luckyweb",
                 "network": "tcp",
                 "ownerDisplay": {},
@@ -7272,7 +5687,7 @@
                   "scope": "ingress_current",
                   "trusted": false
                 },
-                "remoteAddress": "127.0.0.1:48776",
+                "remoteAddress": "127.0.0.1:35630",
                 "requestSources": {
                   "items": [
                     {
@@ -7299,7 +5714,7 @@
                 "transport": "tcp"
               },
               {
-                "acceptedAt": "2026-12-20T17:18:56.344315717+08:00",
+                "acceptedAt": "2026-12-20T17:26:21.732554495+08:00",
                 "attributionDisplays": [
                   {}
                 ],
@@ -7311,17 +5726,17 @@
                   }
                 ],
                 "bytesReceived": 276,
-                "bytesSent": 704,
+                "bytesSent": 702,
                 "class": "admin_classify",
                 "directIP": "127.0.0.1",
                 "direction": "inbound",
-                "endpointId": "luckyweb/admin/http/:34941",
+                "endpointId": "luckyweb/admin/http/:34599",
                 "endpointInstance": "admin",
                 "endpointModule": "luckyweb",
                 "id": "tcp-4",
                 "instance": "admin",
-                "lastActivityAt": "2026-12-20T17:18:56.346838846+08:00",
-                "localAddress": "127.0.0.1:34941",
+                "lastActivityAt": "2026-12-20T17:26:21.736314649+08:00",
+                "localAddress": "127.0.0.1:34599",
                 "module": "luckyweb",
                 "network": "tcp",
                 "ownerDisplay": {},
@@ -7332,7 +5747,7 @@
                   "scope": "ingress_current",
                   "trusted": false
                 },
-                "remoteAddress": "127.0.0.1:48790",
+                "remoteAddress": "127.0.0.1:35638",
                 "requestSources": {
                   "items": [
                     {
@@ -7444,7 +5859,7 @@
         {
           "path": "snapshot",
           "kind": "missing-in-rust",
-          "official": "SGMXQB7MYWBALVD2DYVNCLGIRA"
+          "official": "OL3QWD4KIYR4435JIUJUL2YMHS"
         },
         {
           "path": "status",
@@ -11235,7 +9650,7 @@
           "path": "cursor",
           "kind": "missing-in-rust",
           "official": {
-            "generation": "NOK777FLZQIDDWHJJ7S2XVWSN3",
+            "generation": "N3W3HFBAK7XR3HUKPRGTDAGZ7A",
             "watermark": "0"
           }
         },
@@ -11381,7 +9796,7 @@
         {
           "path": "traceId",
           "kind": "missing-in-rust",
-          "official": "4af81bd01fdf8042b322d44fddd28dfb"
+          "official": "f881f40875c9b129d6e55ed2b0e2c68f"
         }
       ],
       "diffCount": 8
@@ -11997,7 +10412,7 @@
         {
           "path": "stats.memoryRecords",
           "kind": "value",
-          "official": 41,
+          "official": 42,
           "rust": 2
         },
         {
@@ -12500,7 +10915,7 @@
         {
           "path": "requestId",
           "kind": "missing-in-rust",
-          "official": "lp_1b75a6a2fb97ae6fb525d657a93cdb32"
+          "official": "lp_d525176b76ec9e8184bb6640958452cd"
         },
         {
           "path": "ret",
@@ -12606,7 +11021,7 @@
         {
           "path": "data.revision",
           "kind": "missing-in-rust",
-          "official": "lp_8ca5cdd5d9b0fd1e295bf72bb7f29ff1"
+          "official": "lp_788ba61970427b6d0000f6932566c63c"
         },
         {
           "path": "data.settings",
@@ -12616,12 +11031,12 @@
         {
           "path": "data.usedBytes",
           "kind": "missing-in-rust",
-          "official": 1917
+          "official": 429
         },
         {
           "path": "requestId",
           "kind": "missing-in-rust",
-          "official": "lp_4ced710f2dd64c0580974d222359f20f"
+          "official": "lp_ea1419537656bdbb1759021bb0233cd0"
         },
         {
           "path": "ret",
@@ -12675,7 +11090,7 @@
         {
           "path": "status.detectedAt",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:18:56.726495919+08:00"
+          "official": "2026-12-20T17:26:22.281722206+08:00"
         },
         {
           "path": "status.enabled",
@@ -12685,7 +11100,7 @@
         {
           "path": "status.lastChecked",
           "kind": "missing-in-rust",
-          "official": "2026-12-20T17:18:56.726537652+08:00"
+          "official": "2026-12-20T17:26:22.281766032+08:00"
         },
         {
           "path": "status.message",

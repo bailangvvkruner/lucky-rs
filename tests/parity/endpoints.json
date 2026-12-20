@@ -16,7 +16,13 @@
       "/api/netinterfaces",
       "/api/twofapassword",
       "/api/oauth/status",
-      "/api/backgrounds"
+      "/api/backgrounds",
+      "/frontendcontroll",
+      "/api/frontend-preferences/directory-pins",
+      "/api/baseconfigure/resource-usage",
+      "/api/restoreconfigureconfirm",
+      "/api/status/host-processes",
+      "/api/status/host-connections"
     ],
     "ddns": [
       "/api/ddnstasklist",

@@ -57,10 +57,10 @@
       "status": 200,
       "body": {
         "configure": {
-          "BasicAccount": "nwVb3lRP",
+          "BasicAccount": "UMx7ESUW",
           "BasicPassword": "<redacted>",
           "Enable": false,
-          "SafeURL": "ss4vt01g"
+          "SafeURL": "jR1ND0Xi"
         },
         "ret": 0
       }
@@ -134,14 +134,14 @@
         "logs": [
           {
             "Level": "info",
-            "LogContent": "[PortTrap] 2026/12/20 17:18:56.122318 [PortTrap] Not starting, disabled by configuration",
-            "LogTime": "2026/12/20 17:18:56",
+            "LogContent": "[PortTrap] 2026/12/20 17:26:21.671907 [PortTrap] Not starting, disabled by configuration",
+            "LogTime": "2026/12/20 17:26:21",
             "ShowTime": false
           },
           {
             "Level": "info",
-            "LogContent": "[PortTrap] 2026/12/20 17:18:55.820160 [PortTrap] Database opened at /tmp/lucky-parity-oracle-r8hhGR/porttrapdb",
-            "LogTime": "2026/12/20 17:18:55",
+            "LogContent": "[PortTrap] 2026/12/20 17:26:21.367289 [PortTrap] Database opened at /tmp/lucky-parity-oracle-C5rQrg/porttrapdb",
+            "LogTime": "2026/12/20 17:26:21",
             "ShowTime": false
           }
         ],

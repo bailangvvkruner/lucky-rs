@@ -46,7 +46,7 @@
         "TwoFAKeySet": true,
         "adminLoginMode": "manual",
         "baseconfigure": {
-          "AdminAccount": "666",
+          "AdminAccount": "lucky",
           "AdminPassword": "<redacted>",
           "AdminProxyIPHeaders": [],
           "AdminWebListenHttpsPort": 0,
@@ -1556,7 +1556,7 @@
         "ret": 0,
         "serverProtocolRestartRequired": false,
         "serviceStatus": -1,
-        "snapshotRevision": 1,
+        "snapshotRevision": 2,
         "supportsExplicitPasswordChange": "<redacted>",
         "thirdAuthUserList": null
       }
@@ -1582,10 +1582,10 @@
           "queryTime": "<redacted>",
           "runTime": "<redacted>",
           "systemBootTime": "<redacted>",
-          "totleMem": 8272044032,
-          "unusedMem": 863952896,
-          "usedCPU": "0.00%",
-          "usedMem": 5631135744
+          "totleMem": 0,
+          "unusedMem": 0,
+          "usedCPU": "<redacted>",
+          "usedMem": 0
         },
         "ret": 0
       }
@@ -1601,13 +1601,13 @@
       "status": 200,
       "body": {
         "overview": {
-          "establishedCount": 13,
-          "externalConnections": 25,
-          "listeningConnections": 268,
-          "listeningProcesses": 26,
-          "runningProcesses": 27,
-          "totalConnections": 336,
-          "totalProcesses": 27
+          "establishedCount": 0,
+          "externalConnections": 0,
+          "listeningConnections": 0,
+          "listeningProcesses": 0,
+          "runningProcesses": 0,
+          "totalConnections": 0,
+          "totalProcesses": 0
         },
         "ret": 0
       }
@@ -2008,7 +2008,7 @@
         ],
         "hiddenModules": null,
         "hideMoreFeatures": false,
-        "isDefaultAuthInfo": true,
+        "isDefaultAuthInfo": false,
         "modulesVerifyStatus": {
           "acme": false,
           "cron": false,
@@ -2045,167 +2045,12 @@
       "body": {
         "logs": [
           {
-            "log": "配置目录：/tmp/lucky-parity-oracle-r8hhGR",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "可以将下面指令加入cron计划任务，每分钟定时检测lucky进程意外退出影响使用。",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "*/1 * * * * test -z \"$(pidof lucky)\" && /workspace/lucky-official/lucky -port 34941 -cd /tmp/lucky-parity-oracle-r8hhGR  >/dev/null 2>&1",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "启动信息 | 运行模式 | prod",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "启动信息 | 版本 | 3.10.0 commit 915b2dbc5ee1d2604ae81ca4083fa93f6f751df1，构建时间 2026-12-07T14:34:11Z",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "启动信息 | HTTP 监听 | http://:34941",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "管理后台 · 密码 · 登录成功 · 账号 666 · [客户端 IP：127.0.0.1]",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "启动信息 | HTTPS 监听 | https://:16602",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "LuckyWeb 启动成功",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | ingressprotection | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | logscenter | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | messagechannels | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | ssl | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | thirdPartyAuthManager | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | acme | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | securitygroups | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | eventcenter | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | nativepasskey | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | cron | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | storagemanagement | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | webterminal | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | ddns | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | wol | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | ftpserver | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | webdav | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | portforward | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | iconlib | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | luckyid | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | reverseproxy | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | stun | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | ipdb | 已启动",
-            "time": "<time>",
-            "timestamp": "<redacted>"
-          },
-          {
-            "log": "模块启动 | luckypanel | 已启动",
+            "log": "<redacted>",
             "time": "<time>",
             "timestamp": "<redacted>"
           }
         ],
-        "logsCount": 32,
+        "logsCount": 0,
         "ret": 0
       }
     },
@@ -2262,6 +2107,210 @@
       "body": {
         "assets": [],
         "ret": 0
+      }
+    },
+    "/frontendcontroll": {
+      "status": 200,
+      "body": {
+        "Background": null,
+        "BackgroundBlur": 0,
+        "BackgroundColor": "",
+        "BackgroundImage": "",
+        "DirectoryPinsSupported": true,
+        "EnableCustomBackgroundColor": false,
+        "EnableCustomBackgroundImage": false,
+        "FrontendAccent": "blue",
+        "FrontendAccentPalette": null,
+        "FrontendDisableAutoExpandLeftMenu": false,
+        "FrontendLanguage": "",
+        "FrontendTheme": "",
+        "LoginAppearance": {
+          "config": {
+            "Background": {
+              "Background": {
+                "Color": "",
+                "Fit": "cover",
+                "ImageIDs": [],
+                "IntervalSeconds": 300,
+                "MobilePosition": "",
+                "Mode": "fixed",
+                "Position": "center",
+                "Shuffle": false,
+                "Source": "theme"
+              },
+              "BackgroundBlur": 0,
+              "BackgroundColor": "",
+              "BackgroundImage": "",
+              "Independent": false,
+              "Mask": 0
+            },
+            "Card": {
+              "Blur": 16,
+              "Opacity": 82,
+              "Padding": 40,
+              "Radius": 20,
+              "Shadow": "theme",
+              "Style": "theme"
+            },
+            "CustomCSS": {
+              "Enabled": false,
+              "Source": ""
+            },
+            "Layout": {
+              "Horizontal": "center",
+              "MarginX": 40,
+              "MarginY": 40,
+              "OffsetX": 0,
+              "OffsetXPx": 0,
+              "OffsetY": 0,
+              "OffsetYPx": 0,
+              "Vertical": "center",
+              "Width": 420
+            },
+            "Version": 1
+          },
+          "css": ""
+        },
+        "PageTitlePrefix": "",
+        "ret": 0
+      }
+    },
+    "/api/frontend-preferences/directory-pins": {
+      "status": 200,
+      "body": {
+        "configured": false,
+        "entryIds": [],
+        "ret": 0
+      }
+    },
+    "/api/baseconfigure/resource-usage": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "usage": {
+          "loginChallenges": {
+            "active": 0,
+            "maxActive": 4096
+          },
+          "sampledAt": 0,
+          "work": {
+            "authentication": {
+              "active": 0,
+              "maxActive": 64,
+              "publicActive": 0,
+              "publicAvailable": 24
+            },
+            "decompression": {
+              "active": 0,
+              "maxActive": 64,
+              "publicActive": 0,
+              "publicAvailable": 48
+            },
+            "file": {
+              "active": 0,
+              "maxActive": 256,
+              "publicActive": 0,
+              "publicAvailable": 208
+            },
+            "http_request": {
+              "active": 0,
+              "maxActive": 1024,
+              "publicActive": 0,
+              "publicAvailable": 768
+            },
+            "outbound_tcp": {
+              "active": 0,
+              "maxActive": 1024,
+              "publicActive": 0,
+              "publicAvailable": 816
+            },
+            "parser": {
+              "active": 0,
+              "maxActive": 256,
+              "publicActive": 0,
+              "publicAvailable": 184
+            },
+            "process": {
+              "active": 0,
+              "maxActive": 32,
+              "publicActive": 0,
+              "publicAvailable": 16
+            },
+            "storage": {
+              "active": 0,
+              "maxActive": 96,
+              "publicActive": 0,
+              "publicAvailable": 72
+            },
+            "task": {
+              "active": 0,
+              "maxActive": 64,
+              "publicActive": 0,
+              "publicAvailable": 8
+            },
+            "tls_handshake": {
+              "active": 0,
+              "maxActive": 64,
+              "publicActive": 0,
+              "publicAvailable": 48
+            },
+            "transfer": {
+              "active": 0,
+              "maxActive": 256,
+              "publicActive": 0,
+              "publicAvailable": 192
+            },
+            "waf": {
+              "active": 0,
+              "maxActive": 129,
+              "publicActive": 0,
+              "publicAvailable": 128
+            }
+          }
+        }
+      }
+    },
+    "/api/restoreconfigureconfirm": {
+      "status": 200,
+      "body": {
+        "msg": "还原配置确认密钥错误",
+        "ret": 1
+      }
+    },
+    "/api/status/host-processes": {
+      "status": 200,
+      "body": {
+        "_kind": "host-list",
+        "list": [
+          {
+            "_kind": "host-process"
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "ret": 0,
+        "summary": {
+          "_kind": "host-summary"
+        },
+        "total": 1
+      }
+    },
+    "/api/status/host-connections": {
+      "status": 200,
+      "body": {
+        "_kind": "host-list",
+        "list": [
+          {
+            "_kind": "host-connection"
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "ret": 0,
+        "summary": {
+          "_kind": "host-summary"
+        },
+        "total": 1
       }
     }
   }

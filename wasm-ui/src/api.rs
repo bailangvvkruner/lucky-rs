@@ -133,7 +133,13 @@ fn encrypt_payload(public_pem: &str, plain: &[u8]) -> Result<String, ApiError> {
 }
 
 pub async fn login(account: &str, password: &str) -> Result<String, ApiError> {
-    let ch = public_get("/login/challenge").await?;
+    let session = "a".repeat(64);
+    let ch_resp = Request::get("/lucky/api/login/challenge")
+        .header("Lucky-Login-Session", &session)
+        .send()
+        .await
+        .map_err(|e| ApiError::new(format!("网络请求失败: {e}")))?;
+    let ch = parse_response(ch_resp).await?;
     let cid = ch.get("challengeId").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let nonce = ch.get("nonce").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let pem = ch.get("publicKey").and_then(|v| v.as_str()).unwrap_or("");
@@ -149,7 +155,7 @@ pub async fn login(account: &str, password: &str) -> Result<String, ApiError> {
     });
     let cipher = encrypt_payload(pem, payload.to_string().as_bytes())?;
     let resp = Request::post("/lucky/api/login")
-        .header("Lucky-Login-Session", &"w".repeat(64))
+        .header("Lucky-Login-Session", &session)
         .json(&json!({"challengeId": cid, "cipherText": cipher}))
         .map_err(|e| ApiError::new(format!("请求序列化失败: {e}")))?
         .send()

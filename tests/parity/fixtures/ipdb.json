@@ -30,10 +30,7 @@
     "/api/ipdb/avalidDBFiles": {
       "status": 200,
       "body": {
-        "list": [
-          "@IPDB/db (1).bin",
-          "@IPDB/db.bin"
-        ],
+        "list": null,
         "ret": 0
       }
     },

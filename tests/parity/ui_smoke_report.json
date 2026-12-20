@@ -1,8 +1,8 @@
 {
   "generatedBy": "scripts/parity-ui-smoke.mjs",
   "server": {
-    "origin": "http://127.0.0.1:45043",
-    "pageUrl": "http://127.0.0.1:45043/lucky/official/",
+    "origin": "http://127.0.0.1:38075",
+    "pageUrl": "http://127.0.0.1:38075/lucky/official/",
     "mode": "spawned-lucky-rs"
   },
   "counts": {
@@ -16,13 +16,13 @@
       "module": "about",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 5,
+      "apiCalls": 2,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
         "hash": "#/about",
         "title": "Lucky | 关于",
-        "textLen": 902,
+        "textLen": 1506,
         "sample": "Lucky\n3.10.0\n关于\nLucky / 关于\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功能导航\nmonit",
         "appChildren": 2,
         "hasLogin": false
@@ -50,7 +50,7 @@
       "module": "logs",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 1,
+      "apiCalls": 2,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -67,13 +67,13 @@
       "module": "settings",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 6,
+      "apiCalls": 5,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
         "hash": "#/set",
         "title": "Lucky | 设置",
-        "textLen": 1781,
+        "textLen": 1871,
         "sample": "Lucky\n3.10.0\n基础安全\nLucky / 设置 / 基础安全\nwb_sunny\nL\nLucky Admin\nexpand_more\ndashboard\n总览\napps\n功",
         "appChildren": 2,
         "hasLogin": false
@@ -271,7 +271,7 @@
       "module": "portforward",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 3,
+      "apiCalls": 4,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -288,7 +288,7 @@
       "module": "ipfilter",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 4,
+      "apiCalls": 3,
       "apiErrors": [],
       "jsErrors": [],
       "page": {

@@ -101,7 +101,7 @@ fn default_root() -> Value {
     root.entry("base".to_string()).or_insert_with(|| json!({}));
     let password = std::env::var("LUCKY_ADMIN_PASSWORD").unwrap_or_else(|_| "lucky".into());
     root.insert("admin".into(), make_admin(&password));
-    root.insert("hiddenModules".into(), json!([]));
+    root.insert("hiddenModules".into(), Value::Null);
     root.insert("webservice".into(), json!({
         "rules": [],
         "groups": [],
@@ -238,12 +238,12 @@ impl ConfigManager {
             default_root()
         };
         let normalized = normalize_root(root);
-        let cfg = RootConfig { value: normalized, revision: 1 };
+        let cfg = RootConfig { value: normalized, revision: 2 };
         let cm = Arc::new(Self {
             path: path.clone(),
             current: ArcSwap::from_pointee(cfg),
             save_lock: Mutex::new(()),
-            revision: AtomicU64::new(1),
+            revision: AtomicU64::new(2),
             changed_tx: broadcast::channel(64).0,
             watcher: PLMutex::new(None),
         });
