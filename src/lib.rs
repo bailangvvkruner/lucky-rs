@@ -1,3 +1,4 @@
+#![recursion_limit = "512"]
 pub mod api;
 pub mod auth;
 pub mod config;
@@ -14,3 +15,4 @@ pub mod storage;
 pub mod terminal;
 pub mod util;
 pub mod webdav;
+pub mod wol;
