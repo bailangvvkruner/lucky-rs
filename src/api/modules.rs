@@ -73,6 +73,17 @@ async fn list_section(state: &Arc<AppState>, section: &str, list_key: &str) -> V
 async fn upsert_section(state: Arc<AppState>, section: &str, list_key: &str, path_key: Option<String>, body: Bytes, module_label: &str) -> Response {
     let b = parse_body(&body);
     let (key, item) = normalize_item(section, b, path_key.as_deref());
+    let existed_storage = if section == "storage" {
+        let cfg = state.config.snapshot();
+        cfg.value
+            .get(section)
+            .and_then(|s| s.get(list_key))
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().any(|x| key_of(x).as_deref() == Some(key.as_str())))
+            .unwrap_or(false)
+    } else {
+        false
+    };
     let section_c = section.to_string();
     let list_c = list_key.to_string();
     let key_c = key.clone();
@@ -103,6 +114,9 @@ async fn upsert_section(state: Arc<AppState>, section: &str, list_key: &str, pat
     match res {
         Ok(cfg) => {
             state.logs.info(module_label, format!("saved item {key}"));
+            if section == "storage" {
+                state.ftp.log_store_callback(if existed_storage { "update" } else { "add" }, &key);
+            }
             state.emit(json!({"type":"module_changed","module":section,"revision":cfg.revision}));
             json_resp(json!({"ret": 0, "Key": key, "key": key, "TaskKey": key, "item": item}))
         }
@@ -127,6 +141,13 @@ async fn delete_section(state: Arc<AppState>, section: &str, list_key: &str, pat
     } else {
         vec![key.clone()]
     };
+    let existed_storage_keys: Vec<String> = if section == "storage" {
+        let cfg = state.config.snapshot();
+        let arr = cfg.value.get(section).and_then(|s| s.get(list_key)).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        keys.iter().filter(|k| arr.iter().any(|x| key_of(x).as_deref() == Some(k.as_str()))).cloned().collect()
+    } else {
+        Vec::new()
+    };
     let section_c = section.to_string();
     let list_c = list_key.to_string();
     let keys_c = keys.clone();
@@ -149,6 +170,11 @@ async fn delete_section(state: Arc<AppState>, section: &str, list_key: &str, pat
     match res {
         Ok(cfg) => {
             state.logs.info(module_label, format!("deleted item(s) {keys:?}"));
+            if section == "storage" {
+                for k in &existed_storage_keys {
+                    state.ftp.log_store_callback("delete", k);
+                }
+            }
             state.emit(json!({"type":"module_changed","module":section,"revision":cfg.revision}));
             json_resp(json!({"ret": 0}))
         }

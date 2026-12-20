@@ -3,6 +3,7 @@ pub mod auth;
 pub mod config;
 pub mod cron;
 pub mod ddns;
+pub mod ftp;
 pub mod logs;
 pub mod metrics;
 pub mod proxy;

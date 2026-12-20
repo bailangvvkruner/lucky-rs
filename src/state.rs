@@ -2,6 +2,7 @@ use crate::auth::AuthManager;
 use crate::config::ConfigManager;
 use crate::cron::CronRuntime;
 use crate::ddns::DdnsRuntime;
+use crate::ftp::FtpManager;
 use crate::logs::LogStore;
 use crate::metrics::Metrics;
 use crate::proxy::l4::{PortForwardManager, StunRuntime};
@@ -34,6 +35,7 @@ pub struct AppState {
     pub cron: Arc<CronRuntime>,
     pub ddns: Arc<DdnsRuntime>,
     pub terminal: Arc<TerminalManager>,
+    pub ftp: Arc<FtpManager>,
     pub web_dir: PathBuf,
     pub data_dir: PathBuf,
     pub events: broadcast::Sender<Value>,
@@ -67,6 +69,11 @@ impl AppState {
         let cron = CronRuntime::new(config.clone(), logs.clone());
         let ddns = DdnsRuntime::new(config.clone(), logs.clone());
         let terminal = TerminalManager::new(config.clone(), logs.clone());
+        let ftp = FtpManager::new(config.clone());
+        {
+            let cfg = config.snapshot();
+            ftp.apply_initial(&cfg).await;
+        }
 
         let state = Arc::new(Self {
             config: config.clone(),
@@ -80,6 +87,7 @@ impl AppState {
             cron,
             ddns,
             terminal,
+            ftp: ftp.clone(),
             web_dir,
             data_dir: data_dir.clone(),
             events: events.clone(),
@@ -87,6 +95,21 @@ impl AppState {
             assets: DashMap::new(),
             status_history: parking_lot::Mutex::new(Vec::new()),
         });
+
+        // FTP hot reload on config changes (API updates and external file reloads).
+        {
+            let mut rx = config.changed_tx.subscribe();
+            let ftp_watch = ftp.clone();
+            tokio::spawn(async move {
+                loop {
+                    match rx.recv().await {
+                        Ok(cfg) => ftp_watch.reload_from_config(&cfg, false).await,
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(broadcast::error::RecvError::Closed) => break,
+                    }
+                }
+            });
+        }
 
         // history sampler (only when EnableStatusHistory is enabled, matching official defaults)
         let st = Arc::clone(&state);
