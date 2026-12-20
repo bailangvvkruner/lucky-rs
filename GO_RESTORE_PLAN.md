@@ -165,8 +165,30 @@ Not recoverable from the binary alone:
       Aliyunpan OAuth URL/pending check, LKCF persistence; 59 E2E. Remaining:
       real VFS mounts/store capacity and full Aliyunpan OAuth exchange.
       Official Vue `#/storagemanagement` + `#/webdav` smoke now clean (no 404).
-- [ ] **G14 `ipdb`** — mmdb files/items/query, update source/policy/tasks,
-      download stream/cancel, logs.
+- [~] **G14 `ipdb`** — core done: configure GET/PUT (both casing keys),
+      items CRUD with official view shape (Key/Remark/Enable/Format/FilePath/
+      SupportTypes/BufferType/Ready/Size/DBParam1/UpdateFilePolicy/
+      UpdateSourceConfigured), format validation errors (ip2region/ip2location/
+      geoip/geocn/qqwry/ipip/lkdb/czdb/zxipv6wry/UnsupportFormat, file not
+      found ret3), upload multipart to @IPDB (non-multipart c.FormFile error),
+      avalidDBFiles for @IPDB/@CustomIPDB, dbfile delete with FileInUse
+      references/NoFilesToDelete, item/{key}/{name}, raw download, query
+      errors + textual test-DB lookup, logs shape, raw []string order
+      adjustment (IllegalOperation 002 [n:m]), update-source GET/PUT
+      (IPDBUpdate* validation/normalization, revision conflict TargetChanged,
+      risk ack, proxyPassword keep), update-policy GET/PUT (naming/retention
+      risk rules, revision), update-check + sync/background update runs
+      (download, file validation, test IP expectations, sha256/size
+      strategies, original/preserve/versioned naming + previous/all/current
+      retention, revision increment), update-runs GET/cancel, download-tasks
+      GET/POST/DELETE single/all with requestId dedup/cancel/404/collision
+      rename, download-tasks/stream ticket-gated WebSocket snapshot/update,
+      LKCF persistence + restart rediscovery; `e2e_ipdb.mjs` **155/0** +
+      official Vue `#/ipdb` smoke clean. Remaining: real binary codecs for
+      production ip2location/ip2region/geoip/qqwry/ipip/lkdb/czdb/zxipv6wry
+      databases (currently validation + textual test DB lookup), archive
+      extraction download tasks, persistent download-task history, full
+      proxy/TLS download options.
 - [ ] **G15 `ipfilter`** — list/rules/bans/ban history/collections/diagnose/
       porttrap/portal/autorecord.
 - [ ] **G16 `ingressprotection`** — config/blocks/connections/UDP sessions/
@@ -208,15 +230,18 @@ Not recoverable from the binary alone:
 ## Current status
 
 - Oracle checked: **running**, but this is only the reference binary.
-- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G6-core/G7-core/G11-core/G12-core/G13-core/G22-core/G23-core complete.
+- Restored Go source: G0.2b/G1a/G1b/G2-core/G5-core/G6-core/G7-core/G11-core/G12-core/G13-core/G14-core/G22-core/G23-core complete.
   `e2e_core.mjs` **49/0**, `e2e_wol.mjs` **46/0**, `e2e_iconlib.mjs`
   **51/0**, `e2e_ssl.mjs` **65/0**, `e2e_webdav.mjs` **83/0**,
   `e2e_storage.mjs` **59/0**, `e2e_ftpserver.mjs` **113/0**,
-  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**, `e2e_stun.mjs` **69/0**; Go unit tests pass;
+  `e2e_cron.mjs` **113/0**, `e2e_portforward.mjs` **70/0**, `e2e_stun.mjs` **69/0**, `e2e_ipdb.mjs` **155/0** (all suites 873/0 total); Go unit tests pass;
   LKCF v2 verified compatible with the official binary; official Vue UI logs in
   and renders `#/status`, `#/wol`, `#/iconlib`, `#/ssl`, `#/webdav`,
-  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward`, `#/stun`
-  with clean API calls. Next: G14 `ipdb` (probe oracle → implement → e2e → UI
-  smoke → commit), then remaining modules one at a time.
+  `#/storagemanagement`, `#/ftpserver`, `#/cron`, `#/portforward`, `#/stun`, `#/ipdb`
+  with clean API calls. Next: remaining modules one at a time (G3 `reverseproxy`,
+  G4 `ddns`, G8 `logscenter`, G9 `eventcenter`, G10 `messagechannels`,
+  G15 `ipfilter`, G16 `ingressprotection`, G17 `securitygroups`,
+  G18 `nativepasskey`, G19 `thirdPartyAuthManager`, G20 `luckyid`,
+  G21 `webterminal`, G24 `luckypanel`, G25 final integration).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.

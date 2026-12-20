@@ -23,21 +23,22 @@ import (
 )
 
 type Server struct {
-	cfg      *ConfigManager
-	auth     *AuthManager
-	webDir   string
-	logs     *LogBuffer
-	tickets  *ticketStore
-	wol      *wolManager
-	icons    *iconManager
-	ssl      *sslManager
-	webdav   *webdavManager
-	storage  *storageManager
-	ftp      *ftpManager
-	cron     *cronManager
-	pf       *pfManager
-	stun     *stunManager
-	httpPort int
+	cfg       *ConfigManager
+	auth      *AuthManager
+	webDir    string
+	logs      *LogBuffer
+	tickets   *ticketStore
+	wol       *wolManager
+	icons     *iconManager
+	ssl       *sslManager
+	webdav    *webdavManager
+	storage   *storageManager
+	ftp       *ftpManager
+	cron      *cronManager
+	pf        *pfManager
+	stun      *stunManager
+	ipdb      *ipdbManager
+	httpPort  int
 	httpsPort int
 }
 
@@ -45,7 +46,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage := newStorageManager(cfg.dataDir)
 	ftp := newFTPManager(cfg.dataDir, storage)
 	storage.onChange = ftp.storeItemChanged
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -131,6 +132,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if path == "/api/status/ws" {
 		s.handleStatusWS(w, r)
+		return
+	}
+	if path == "/api/ipdb/download-tasks/stream" {
+		s.handleIPDBDownloadStreamWS(w, r)
 		return
 	}
 	if path == "/api" || strings.HasPrefix(path, "/api/") {
@@ -265,6 +270,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 	case path == "/api/portforwards" || path == "/api/portforwards_lite" || path == "/api/portforward" || strings.HasPrefix(path, "/api/portforward/"):
 		s.pf.handle(w, r, path)
 		return
+	case strings.HasPrefix(path, "/api/ipdb/"):
+		s.ipdb.handle(w, r, path)
+		return
 	case path == "/api/stunrulelist" || path == "/api/stunrulelist_lite" || path == "/api/stunrule" || strings.HasPrefix(path, "/api/stunrule/") || path == "/api/stun/configure" || strings.HasPrefix(path, "/api/stun/"):
 		s.stun.handle(w, r, path)
 		return
@@ -296,7 +304,7 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		writeJSON(w, 200, map[string]any{
 			"msg": "配置保存成功", "ret": 0,
 			"serverProtocolRestartRequired": false,
-			"snapshotRevision": s.cfg.revision,
+			"snapshotRevision":              s.cfg.revision,
 		})
 		return
 	case path == "/api/baseconfigure/resource-usage" && r.Method == http.MethodGet:
@@ -466,13 +474,13 @@ func generateSelfSignedCert() (tls.Certificate, error) {
 	serial, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
 	tmpl := x509.Certificate{
 		SerialNumber: serial,
-		Subject: pkix.Name{CommonName: "Lucky Restored"},
-		NotBefore: time.Now().Add(-time.Hour),
-		NotAfter: time.Now().Add(365 * 24 * time.Hour),
-		KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
-		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		DNSNames: []string{"localhost"},
-		IPAddresses: []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
+		Subject:      pkix.Name{CommonName: "Lucky Restored"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(365 * 24 * time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		DNSNames:     []string{"localhost"},
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
 	}
 	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &priv.PublicKey, priv)
 	if err != nil {
