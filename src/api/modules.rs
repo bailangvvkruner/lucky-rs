@@ -937,101 +937,177 @@ pub async fn ipfilter_porttrap_stats() -> Response {
 }
 
 // ---------------- PORT FORWARD ----------------
+fn req_string_array(body: &Bytes) -> Result<Vec<String>, Response> {
+    let b = parse_body(body);
+    match b {
+        serde_json::Value::Array(arr) => {
+            let mut out = Vec::new();
+            for x in arr {
+                if let Some(s) = x.as_str() {
+                    out.push(s.to_string());
+                } else {
+                    return Err((StatusCode::BAD_REQUEST, Json(json!({"msg": "json: cannot unmarshal number into Go value of type string", "ret": 1}))).into_response());
+                }
+            }
+            Ok(out)
+        }
+        serde_json::Value::Object(_) => Err((StatusCode::BAD_REQUEST, Json(json!({"msg": "json: cannot unmarshal object into Go value of type []string", "ret": 1}))).into_response()),
+        _ => Err((StatusCode::BAD_REQUEST, Json(json!({"msg": "json: cannot unmarshal value into Go value of type []string", "ret": 1}))).into_response()),
+    }
+}
+
 pub async fn portforward_list(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "portforward", "list").await;
-    let lite = Json(json!({"ret": 0, "list": list, "forwardlist": list})).into_response();
-    lite
+    json_resp(state.portforward.list_payload())
 }
 pub async fn portforward_list_lite(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "portforward", "list").await;
-    json_resp(json!({"ret": 0, "list": list}))
+    json_resp(state.portforward.lite_payload())
 }
-pub async fn portforward_upsert(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
-    match key.as_str() {
-        "" => {
-            let path_key = uri.path().rsplit('/').next().filter(|s| *s != "portforward" && *s != "portforwards").map(|s| s.to_string());
-            upsert_section(state, "portforward", "list", path_key, body, "portforward").await
-        }
-        _ => upsert_section(state, "portforward", "list", Some(key), body, "portforward").await,
+pub async fn portforward_create(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.portforward.add_rule(&b, None))
+}
+pub async fn portforward_update_body(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.portforward.update_rule(&b))
+}
+pub async fn portforward_upsert(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
+    let mut b = parse_body(&body);
+    if let Some(o) = b.as_object_mut() {
+        o.insert("Key".into(), json!(key));
     }
+    json_resp(state.portforward.update_rule(&b))
 }
 pub async fn portforward_get(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
-    let cfg = state.config.snapshot();
-    match find_section_item(&cfg, "portforward", "list", &key) {
-        Some(item) => json_resp(json!({"ret": 0, "item": item, "rule": item})),
-        None => fail("portforward rule not found"),
-    }
+    json_resp(state.portforward.detail(&key))
+}
+fn pf_delete_key(path_key: &str, uri: &Uri, body: &Bytes) -> String {
+    if !path_key.is_empty() { return path_key.to_string(); }
+    if let Some(k) = q(uri, "key").or_else(|| q(uri, "Key")) { return k; }
+    let b = parse_body(body);
+    b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string()
 }
 pub async fn portforward_delete(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "portforward", "list", Some(key), &uri, &body, "portforward").await
+    let key = pf_delete_key(&key, &uri, &body);
+    json_resp(state.portforward.delete_rule(&key))
+}
+pub async fn portforward_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+    let key = pf_delete_key("", &uri, &body);
+    json_resp(state.portforward.delete_rule(&key))
 }
 pub async fn portforward_configure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if !body.is_empty() {
         let b = parse_body(&body);
-        let conf = b.get("configure").cloned().unwrap_or(b);
-        return save_section_field(state, "portforward", "configure", conf).await;
+        let raw_unwrap = if b.get("configure").is_some() && b.get("Enable").is_none() && b.get("PortForwardsLimit").is_none() {
+            b.get("configure").cloned().unwrap_or_else(|| json!({}))
+        } else {
+            b
+        };
+        return json_resp(state.portforward.configure_put(&raw_unwrap));
     }
-    let cfg = state.config.snapshot();
-    let conf = cfg.value.pointer("/portforward/configure").cloned().unwrap_or_else(|| json!({}));
-    json_resp(json!({"ret": 0, "configure": conf}))
+    json_resp(state.portforward.configure_get())
+}
+pub async fn portforward_enable(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
+    let enable = q(&uri, "enable").map(|v| matches!(v.to_ascii_lowercase().as_str(), "true" | "1")).unwrap_or(false);
+    json_resp(state.portforward.enable_rule(&key, enable))
+}
+pub async fn portforward_logs(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(20);
+    let decision = q(&uri, "accessDecision").unwrap_or_default();
+    json_resp(state.portforward.logs_page(&key, page, page_size, &decision))
+}
+pub async fn portforward_order(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    match req_string_array(&body) {
+        Ok(keys) => json_resp(state.portforward.reorder(&keys)),
+        Err(r) => r,
+    }
 }
 
 // ---------------- STUN ----------------
 pub async fn stun_list(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "stun", "list").await;
-    let results = state.stun.results.lock().clone();
-    let enriched: Vec<Value> = list
-        .into_iter()
-        .map(|mut item| {
-            let key = key_of(&item).unwrap_or_default();
-            if let Some(o) = item.as_object_mut() {
-                if let Some(r) = results.get(&key) {
-                    o.insert("StunResult".into(), r.clone());
-                }
-            }
-            item
-        })
-        .collect();
-    json_resp(json!({"ret": 0, "list": enriched}))
+    json_resp(state.stun.list_payload())
+}
+pub async fn stun_list_lite(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.stun.lite_payload())
 }
 pub async fn stun_results(State(state): State<Arc<AppState>>) -> Response {
-    let results = state.stun.results.lock().clone();
-    json_resp(json!({"ret": 0, "results": results}))
+    json_resp(state.stun.results_payload())
 }
 pub async fn stun_logs(State(state): State<Arc<AppState>>) -> Response {
     json_resp(module_logs_value(&state, "stun"))
 }
-pub async fn stun_list_lite(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "stun", "list").await;
-    json_resp(json!({"ret": 0, "list": list}))
+pub async fn stun_create(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.stun.add_rule(&b))
 }
-pub async fn stun_upsert(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
-    if key.is_empty() {
-        let path_key = uri.path().rsplit('/').next().filter(|s| *s != "stunrule" && *s != "stun").map(|s| s.to_string());
-        upsert_section(state, "stun", "list", path_key, body, "stun").await
-    } else {
-        upsert_section(state, "stun", "list", Some(key), body, "stun").await
-    }
+pub async fn stun_update_body(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.stun.update_rule(&b, None))
+}
+pub async fn stun_upsert(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.stun.update_rule(&b, Some(&key)))
 }
 pub async fn stun_get(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
-    let cfg = state.config.snapshot();
-    match find_section_item(&cfg, "stun", "list", &key) {
-        Some(item) => json_resp(json!({"ret": 0, "item": item, "rule": item})),
-        None => fail("stun rule not found"),
-    }
+    json_resp(state.stun.detail(&key))
+}
+fn stun_delete_key(path_key: &str, uri: &Uri, body: &Bytes) -> String {
+    if !path_key.is_empty() { return path_key.to_string(); }
+    if let Some(k) = q(uri, "key").or_else(|| q(uri, "Key")) { return k; }
+    let b = parse_body(body);
+    b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string()
 }
 pub async fn stun_delete(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "stun", "list", Some(key), &uri, &body, "stun").await
+    let key = stun_delete_key(&key, &uri, &body);
+    json_resp(state.stun.delete_rule(&key))
+}
+pub async fn stun_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+    let key = stun_delete_key("", &uri, &body);
+    json_resp(state.stun.delete_rule(&key))
 }
 pub async fn stun_configure(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if !body.is_empty() {
         let b = parse_body(&body);
-        let conf = b.get("configure").cloned().unwrap_or(b);
-        return save_section_field(state, "stun", "configure", conf).await;
+        let conf = if b.get("configure").is_some() && b.get("EnableModule").is_none() && b.get("ConfVer").is_none() {
+            b.get("configure").cloned().unwrap_or_else(|| json!({}))
+        } else {
+            b
+        };
+        return json_resp(state.stun.configure_put(&conf));
     }
-    let cfg = state.config.snapshot();
-    let conf = cfg.value.pointer("/stun/configure").cloned().unwrap_or_else(|| json!({}));
-    json_resp(json!({"ret": 0, "configure": conf}))
+    json_resp(state.stun.configure_get())
+}
+pub async fn stun_enable(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
+    let enable = q(&uri, "enable").map(|v| matches!(v.to_ascii_lowercase().as_str(), "true" | "1")).unwrap_or(false);
+    json_resp(state.stun.enable_rule(&key, enable))
+}
+pub async fn stun_rule_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(20);
+    let decision = q(&uri, "accessDecision").unwrap_or_default();
+    json_resp(state.stun.logs_page(&key, page, page_size, &decision))
+}
+pub async fn stun_rule_logs_path(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(20);
+    let decision = q(&uri, "accessDecision").unwrap_or_default();
+    json_resp(state.stun.logs_page(&key, page, page_size, &decision))
+}
+pub async fn stun_order(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    match req_string_array(&body) {
+        Ok(keys) => json_resp(state.stun.reorder(&keys)),
+        Err(r) => r,
+    }
+}
+pub async fn stun_order_get() -> Response {
+    json_resp(json!({"msg": "ItemNotFoundForKey ruleorderadjustment", "ret": 1}))
+}
+pub async fn stun_webhook_test(body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(crate::proxy::stun::webhook_test(&b).await)
 }
 
 // ---------------- SECURITY GROUPS ----------------
@@ -1490,116 +1566,108 @@ pub async fn service_status(State(state): State<Arc<AppState>>, uri: Uri) -> Res
 
 // ---------------- WOL ----------------
 pub async fn wol_devices(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "wol", "devices").await;
-    let groups = list_section(&state, "wol", "groups").await;
-    json_resp(json!({
-        "ret": 0,
-        "list": if list.is_empty() { json!(null) } else { json!(list) },
-        "devices": list,
-        "groups": groups,
-        "groupRevision": 0,
-        "lastLogs": null,
-        "logsError": "",
-        "logsPartial": false
-    }))
+    json_resp(state.wol.devices_payload())
 }
 pub async fn wol_devices_lite(State(state): State<Arc<AppState>>) -> Response {
-    let list = list_section(&state, "wol", "devices").await;
-    json_resp(json!({"ret": 0, "list": list}))
+    json_resp(state.wol.devices_lite_payload())
 }
 pub async fn wol_device_get(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
     let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
-    let cfg = state.config.snapshot();
-    match find_section_item(&cfg, "wol", "devices", &key) {
-        Some(item) => json_resp(json!({"ret": 0, "device": item, "item": item})),
-        None => fail("device not found"),
-    }
+    json_resp(state.wol.device_get(&key))
 }
-pub async fn wol_device_upsert(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+pub async fn wol_device_add(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let path_key = b.get("Key").and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| q(&uri, "key"));
-    upsert_section(state, "wol", "devices", path_key, body, "wol").await
+    json_resp(state.wol.add_device(&b))
+}
+pub async fn wol_device_update(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.update_device(&b))
 }
 pub async fn wol_device_delete(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "wol", "devices", None, &uri, &body, "wol").await
-}
-fn mac_bytes(mac: &str) -> Option<[u8; 6]> {
-    let parts: Vec<&str> = mac.split(|c| c == ':' || c == '-' || c == '.').filter(|s| !s.is_empty()).collect();
-    if parts.len() != 6 {
-        return None;
-    }
-    let mut out = [0u8; 6];
-    for (i, p) in parts.iter().enumerate() {
-        out[i] = u8::from_str_radix(p, 16).ok()?;
-    }
-    Some(out)
-}
-fn magic_packet(mac: [u8; 6]) -> Vec<u8> {
-    let mut p = vec![0xffu8; 6];
-    for _ in 0..16 {
-        p.extend_from_slice(&mac);
-    }
-    p
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_else(|| {
+        let b = parse_body(&body);
+        b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).unwrap_or("").to_string()
+    });
+    json_resp(state.wol.delete_device(&key))
 }
 pub async fn wol_wakeup(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let cfg = state.config.snapshot();
-    let key = b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).map(|s| s.to_string()).or_else(|| q(&uri, "key")).unwrap_or_default();
-    let device = find_section_item(&cfg, "wol", "devices", &key).unwrap_or_else(|| b.clone());
-    let mac = ["Mac", "MAC", "MacAddress", "MACAddress", "mac"].iter().find_map(|k| device.get(*k).and_then(|v| v.as_str())).unwrap_or("");
-    let Some(mb) = mac_bytes(mac) else {
-        return fail("invalid MAC address");
-    };
-    let packet = magic_packet(mb);
-    let port = device.get("Port").and_then(|v| v.as_u64()).unwrap_or(9) as u16;
-    let broadcast = ["Broadcast", "BroadcastIP", "BroadcastAddr"].iter().find_map(|k| device.get(*k).and_then(|v| v.as_str())).unwrap_or("255.255.255.255");
-    match tokio::net::UdpSocket::bind("0.0.0.0:0").await {
-        Ok(sock) => {
-            let _ = sock.set_broadcast(true);
-            let addr = format!("{broadcast}:{port}");
-            match sock.send_to(&packet, &addr).await {
-                Ok(_) => {
-                    state.logs.info("wol", format!("sent magic packet to {mac} via {addr}"));
-                    json_resp(json!({"ret": 0, "msg": "magic packet sent", "key": key, "mac": mac}))
-                }
-                Err(e) => fail(format!("send failed: {e}")),
-            }
-        }
-        Err(e) => fail(format!("socket failed: {e}")),
-    }
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key")).unwrap_or_default();
+    json_resp(state.wol.wakeup_device(&key, &b).await)
 }
-pub async fn wol_shutdown() -> Response {
-    json_resp(json!({"ret": 1, "msg": "shutdown requires SSH connection configuration"}))
+pub async fn wol_shutdown(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let key = q(&uri, "key").or_else(|| q(&uri, "Key"))
+        .or_else(|| b.get("Key").or_else(|| b.get("key")).and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .unwrap_or_default();
+    json_resp(state.wol.shutdown_device(&key).await)
 }
-pub async fn wol_groups(State(state): State<Arc<AppState>>) -> Response {
-    let groups = list_section(&state, "wol", "groups").await;
-    json_resp(json!({"ret": 0, "list": groups, "groups": groups}))
+pub async fn wol_groups_get_404() -> Response {
+    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+}
+pub async fn wol_groups_save(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.groups_put(&b))
+}
+pub async fn wol_group_collapsed(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.group_collapsed(&b))
 }
 pub async fn wol_management(State(state): State<Arc<AppState>>) -> Response {
-    let cfg = state.config.snapshot();
-    let groups = cfg.value.pointer("/wol/groups").cloned().unwrap_or_else(|| json!([]));
-    json_resp(json!({
-        "ret": 0,
-        "connections": null,
-        "groupRevision": 0,
-        "groups": groups,
-        "references": {},
-        "webTerminalAvailable": true,
-        "webTerminalConnections": []
-    }))
+    json_resp(state.wol.management_payload())
+}
+pub async fn wol_layout_save(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.layout_put(&b))
+}
+pub async fn wol_device_order(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    match req_string_array(&body) {
+        Ok(keys) => json_resp(state.wol.device_order(&keys)),
+        Err(r) => r,
+    }
 }
 pub async fn wol_service(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if !body.is_empty() {
         let b = parse_body(&body);
-        let conf = b.get("configure").cloned().unwrap_or(b);
-        return save_section_field(state, "wol", "service", conf).await;
+        return json_resp(state.wol.service_put(&b));
     }
-    let cfg = state.config.snapshot();
-    let mut conf = cfg.value.pointer("/wol/service").cloned().unwrap_or_else(|| json!({}));
-    if let Some(o) = conf.as_object_mut() {
-        o.entry("Server").or_insert_with(|| json!({"Enable": false, "Token": "666666"}));
-    }
-    json_resp(json!({"ret": 0, "configure": conf, "ClientState": "", "ClientStateMsg": ""}))
+    json_resp(state.wol.service_payload())
+}
+pub async fn wol_service_empty_get() -> Response {
+    (StatusCode::OK, "").into_response()
+}
+pub async fn wol_client_state(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.wol.client_state_payload())
+}
+pub async fn wol_ipv4interfaces(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.wol.ipv4_interfaces_payload())
+}
+pub async fn wol_ssh_connection_put(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.ssh_connection_put(&b))
+}
+pub async fn wol_ssh_connection_delete(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let id = q(&uri, "id").or_else(|| q(&uri, "ID")).unwrap_or_default();
+    json_resp(state.wol.ssh_connection_delete(&id))
+}
+pub async fn wol_ssh_test(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.ssh_test(&b).await)
+}
+pub async fn wol_webhook_test(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    json_resp(state.wol.webhook_test(&b).await)
+}
+pub async fn wol_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let page = q(&uri, "page").and_then(|v| v.parse::<i64>().ok()).unwrap_or(1);
+    let page_size = q(&uri, "pageSize").and_then(|v| v.parse::<i64>().ok()).unwrap_or(10);
+    json_resp(state.wol.logs_page(page, page_size))
+}
+pub async fn wol_lastlogs(State(state): State<Arc<AppState>>) -> Response {
+    json_resp(state.wol.last_logs_payload())
+}
+pub async fn wol_quickcontrol() -> Response {
+    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "quick control requires a configured WOL service", "ret": 1}))).into_response()
 }
 
 // ---------------- IPDB ----------------
@@ -2415,18 +2483,6 @@ pub async fn logs_center_query(State(state): State<Arc<AppState>>, uri: Uri) -> 
 }
 
 
-pub async fn portforward_create(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    upsert_section(state, "portforward", "list", None, body, "portforward").await
-}
-pub async fn portforward_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "portforward", "list", None, &uri, &body, "portforward").await
-}
-pub async fn stun_create(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    upsert_section(state, "stun", "list", None, body, "stun").await
-}
-pub async fn stun_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    delete_section(state, "stun", "list", None, &uri, &body, "stun").await
-}
 pub async fn ddns_delete_body(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
     delete_section(state, "ddns", "tasks", None, &uri, &body, "ddns").await
 }
@@ -2499,44 +2555,6 @@ pub async fn local_fs_delete(State(_state): State<Arc<AppState>>, uri: Uri, body
         Ok(_) => json_resp(json!({"ret": 0, "deleted": p})),
         Err(e) => fail(format!("delete failed: {e}")),
     }
-}
-
-pub async fn wol_groups_save(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    if uri.path().contains("collapsed") && b.get("groups").is_none() {
-        let key = b.get("key").or_else(|| b.get("Key")).or_else(|| b.get("groupKey")).or_else(|| b.get("group")).and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_default();
-        let collapsed = b.get("collapsed").or_else(|| b.get("Collapsed")).and_then(|v| v.as_bool()).unwrap_or(true);
-        let res = state.config.update(move |root| {
-            if let Some(arr) = root.pointer_mut("/wol/groups").and_then(|v| v.as_array_mut()) {
-                for g in arr.iter_mut() {
-                    if g.get("Key").and_then(|v| v.as_str()) == Some(key.as_str()) {
-                        if let Some(o) = g.as_object_mut() { o.insert("Collapsed".into(), json!(collapsed)); }
-                    }
-                }
-            }
-            Ok(())
-        }).await;
-        return match res { Ok(_) => json_resp(json!({"ret": 0})), Err(e) => fail(format!("{e:#}")) };
-    }
-    let groups = b.get("groups").cloned().unwrap_or_else(|| if b.is_array() { b.clone() } else { json!([]) });
-    let res = state.config.update(move |root| {
-        if let Some(o) = root.get_mut("wol").and_then(|v| v.as_object_mut()) {
-            o.insert("groups".into(), groups);
-        }
-        Ok(())
-    }).await;
-    match res { Ok(_) => json_resp(json!({"ret": 0})), Err(e) => fail(format!("{e:#}")) }
-}
-
-pub async fn wol_layout_save(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let res = state.config.update(move |root| {
-        if let Some(o) = root.get_mut("wol").and_then(|v| v.as_object_mut()) {
-            o.insert("layout".into(), b);
-        }
-        Ok(())
-    }).await;
-    match res { Ok(_) => json_resp(json!({"ret": 0})), Err(e) => fail(format!("{e:#}")) }
 }
 
 // ---------------- compatibility shapes for UI explorers ----------------

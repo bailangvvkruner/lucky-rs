@@ -1,3 +1,4 @@
+#![recursion_limit = "512"]
 use anyhow::Context;
 use lucky_rs::api::build_router;
 use lucky_rs::state::AppState;

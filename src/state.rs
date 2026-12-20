@@ -5,7 +5,9 @@ use crate::ddns::DdnsRuntime;
 use crate::ftp::FtpManager;
 use crate::logs::LogStore;
 use crate::metrics::Metrics;
-use crate::proxy::l4::{PortForwardManager, StunRuntime};
+use crate::proxy::portforward::PortForwardManager;
+use crate::proxy::stun::StunRuntimeManager;
+use crate::wol::WolManager;
 use crate::proxy::ProxyManager;
 use crate::ssl::SslManager;
 use crate::status::StatusCollector;
@@ -34,7 +36,8 @@ pub struct AppState {
     pub proxy: Arc<ProxyManager>,
     pub ssl: Arc<SslManager>,
     pub portforward: Arc<PortForwardManager>,
-    pub stun: Arc<StunRuntime>,
+    pub stun: Arc<StunRuntimeManager>,
+    pub wol: Arc<WolManager>,
     pub cron: Arc<CronRuntime>,
     pub ddns: Arc<DdnsRuntime>,
     pub terminal: Arc<TerminalManager>,
@@ -71,8 +74,9 @@ impl AppState {
         proxy.start();
         let _ = proxy.reload(&config.snapshot()).await;
 
-        let portforward = PortForwardManager::new(config.clone(), logs.clone());
-        let stun = StunRuntime::new(config.clone(), logs.clone());
+        let portforward = PortForwardManager::new(data_dir.clone(), logs.clone());
+        let stun = StunRuntimeManager::new(data_dir.clone(), logs.clone());
+        let wol = WolManager::new(data_dir.clone(), logs.clone());
         let cron = CronRuntime::new(config.clone(), logs.clone());
         let ddns = DdnsRuntime::new(config.clone(), logs.clone());
         let terminal = TerminalManager::new(config.clone(), logs.clone());
@@ -94,6 +98,7 @@ impl AppState {
             ssl,
             portforward,
             stun,
+            wol,
             cron,
             ddns,
             terminal,
