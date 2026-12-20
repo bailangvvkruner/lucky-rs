@@ -1,6 +1,7 @@
 pub mod cron;
 pub mod ddns;
 pub mod iconlib;
+pub mod ipfilter;
 pub mod logscenter;
 pub mod luckypanel;
 pub mod luckypanel_lp;
@@ -325,40 +326,8 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/cron/ipv6-selection-test", post(cron::ipv6_selection_test))
         .route("/cron/odhcpdclients", get(cron::odhcpdclients))
         // ---- ipfilter ----
-        .route("/ipfliter/list", get(modules::ipfilter_list).post(modules::ipfilter_save).put(modules::ipfilter_save).delete(modules::ipfilter_delete_body))
-        .route("/ipfliter/listlite", get(modules::ipfilter_list_lite))
-        .route("/ipfliter/porttrapconf", get(modules::ipfilter_porttrapconf).put(modules::ipfilter_porttrapconf))
-        .route("/ipfliter/autorecordipconf", get(modules::ipfilter_autorecord).put(modules::ipfilter_autorecord))
-        .route("/ipfliter/list/{key}", get(modules::ipfilter_get).put(modules::ipfilter_save).delete(modules::ipfilter_delete))
-        .route("/ipfliter/list/subrulelist/{key}", get(modules::ipfilter_sublist))
-        .route("/ipfliter/list/{key}/subrulelist", get(modules::ipfilter_sublist).post(modules::ipfilter_save).delete(modules::ipfilter_delete))
-        .route("/ipfliter/list/subrulelist/order", put(modules::generic_ok))
-        .route("/ipfliter/rules/{key}", get(modules::ipfilter_get).put(modules::ipfilter_save).delete(modules::ipfilter_delete))
-        .route("/ipfliter/rules", get(modules::ipfilter_list).post(modules::ipfilter_save).put(modules::ipfilter_save))
-        .route("/ipfliter/collections/{key}", get(modules::ipfilter_get).put(modules::ipfilter_save).delete(modules::ipfilter_delete))
-        .route("/ipfliter/collections", get(modules::ipfilter_list).post(modules::ipfilter_save))
-        .route("/ipfliter/member-records/{key}", get(modules::ipfilter_members).post(modules::ipfilter_save).put(modules::ipfilter_save))
-        .route("/ipfliter/member-records/{key}/summary", get(modules::ipfilter_member_summary))
-        .route("/ipfliter/members/remove-exact", post(modules::ipfilter_member_remove).delete(modules::ipfilter_member_remove))
-        .route("/ipfliter/bans", get(modules::ipfilter_bans).post(modules::ipfilter_ban).put(modules::ipfilter_ban).patch(modules::ipfilter_ban).delete(modules::ipfilter_ban_remove))
-        .route("/ipfliter/bans/{key}", get(modules::ipfilter_bans).delete(modules::ipfilter_ban_remove))
-        .route("/ipfliter/ban-history", get(modules::ipfilter_ban_history))
-        .route("/ipfliter/ban-history/export", get(modules::ipfilter_ban_history))
-        .route("/ipfliter/rule-log/{key}", get(modules::ipfilter_rule_log))
-        .route("/ipfliter/rule-log", get(modules::ipfilter_rule_log))
-        .route("/ipfliter/diagnose", get(modules::ipfilter_diagnose))
-        .route("/ipfliter/portal/target", get(modules::ipfilter_portal).put(modules::generic_ok))
-        .route("/ipfliter/porttrap/exact/{key}", get(modules::ipfilter_porttrap_items).delete(modules::ipfilter_porttrap_clear).patch(modules::ipfilter_porttrap_clear))
-        .route("/ipfliter/porttrap/blockedips", get(modules::ipfilter_porttrap_items).delete(modules::ipfilter_porttrap_clear).post(modules::generic_ok))
-        .route("/ipfliter/porttrap/blockedips/{key}", get(modules::ipfilter_porttrap_items).delete(modules::ipfilter_porttrap_clear))
-        .route("/ipfliter/porttrap/blockedips/search", get(modules::ipfilter_porttrap_items))
-        .route("/ipfliter/porttrap/blockedips/batch-delete", post(modules::ipfilter_porttrap_batch_delete))
-        .route("/ipfliter/porttrap/blockedips/clear", post(modules::ipfilter_porttrap_clear))
-        .route("/ipfliter/porttrap/blockedips/export", get(modules::ipfilter_porttrap_export).post(modules::ipfilter_porttrap_export))
-        .route("/ipfliter/porttrap/blockedips/refresh-ipinfo", get(modules::generic_ok).post(modules::generic_ok))
-        .route("/ipfliter/porttrap/logs", get(modules::module_logs))
-        .route("/ipfliter/porttrap/stats", get(modules::ipfilter_porttrap_stats).put(modules::generic_ok))
-        .route("/ipfliter/porttrap/stats/reset", get(modules::generic_ok).post(modules::generic_ok))
+        .route("/ipfliter", any(ipfilter::dispatch))
+        .route("/ipfliter/{*rest}", any(ipfilter::dispatch))
         // ---- portforward ----
         .route("/portforward", get(modules::portforward_list).post(modules::portforward_create).put(modules::portforward_update_body).delete(modules::portforward_delete_body))
         .route("/portforwards", get(modules::portforward_list))

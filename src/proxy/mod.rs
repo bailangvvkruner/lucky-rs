@@ -41,6 +41,7 @@ pub struct ProxyCtx {
     pub hyper_http: hyper_util::client::legacy::Client<hyper_util::client::legacy::connect::HttpConnector, axum::body::Body>,
     pub resolver: Arc<tls::DynamicCertResolver>,
     pub ssl: Arc<crate::ssl::SslManager>,
+    pub ipfilter: Arc<crate::ipfilter::IpFilterManager>,
     pub events: broadcast::Sender<Value>,
     pub webauth_sessions: Arc<DashMap<String, handler::WebAuthSession>>,
     pub rr: Arc<DashMap<String, u64>>,
@@ -1284,6 +1285,7 @@ impl ProxyManager {
         events: broadcast::Sender<Value>,
         certs_dir: std::path::PathBuf,
         ssl: Arc<crate::ssl::SslManager>,
+        ipfilter: Arc<crate::ipfilter::IpFilterManager>,
     ) -> Arc<Self> {
         let _ = &certs_dir;
         let store = tls::CertStore::from_ssl_manager(&ssl);
@@ -1333,6 +1335,7 @@ impl ProxyManager {
             hyper_http,
             resolver,
             ssl,
+            ipfilter,
             events,
             webauth_sessions: Arc::new(DashMap::new()),
             rr: Arc::new(DashMap::new()),
@@ -1388,6 +1391,9 @@ impl ProxyManager {
         for r in rules {
             let mut c = CompiledRule::from_value(&r);
             c.finalize(&cfg.value, &self.ctx.metrics);
+            // IPFilter rules live in the dedicated manager and can change
+            // without a proxy config reload; evaluate gating dynamically.
+            c.ip_filter_active = true;
             if c.listen_port == 0 {
                 continue;
             }

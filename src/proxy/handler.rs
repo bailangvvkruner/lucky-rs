@@ -1783,33 +1783,7 @@ fn ip_cmp(a: IpAddr, b: IpAddr) -> i8 {
 }
 
 pub(crate) fn check_ip_filter(ctx: &ProxyCtx, rule: &CompiledRule, ip_str: &str) -> Option<String> {
-    let Some(ip) = parse_ip(ip_str) else { return None };
-    let cfg = ctx.config.snapshot();
-    let list = cfg.value.pointer("/ipfilter/list").and_then(|v| v.as_array())?;
-    // global blacklist always enforced
-    if let Some(g) = list.iter().find(|x| x.get("Key").and_then(|v| v.as_str()) == Some("globalblacklist")) {
-        if ip_in_members(ip, &list_members(g)) {
-            return Some("globalblacklist".into());
-        }
-    }
-    if rule.ip_filter_rule.is_empty() || rule.ip_filter_rule == "disable" {
-        return None;
-    }
-    let entry = list.iter().find(|x| {
-        x.get("Key").and_then(|v| v.as_str()) == Some(rule.ip_filter_rule.as_str())
-            || x.get("Name").and_then(|v| v.as_str()) == Some(rule.ip_filter_rule.as_str())
-    });
-    let Some(entry) = entry else { return None };
-    let action = entry.get("Action").and_then(|v| v.as_u64()).unwrap_or(1);
-    let matched = ip_in_members(ip, &list_members(entry));
-    if action == 1 {
-        if matched {
-            return Some(format!("ip filter rule {}", rule.ip_filter_rule));
-        }
-    } else if action == 0 && !matched {
-        return Some(format!("not in whitelist {}", rule.ip_filter_rule));
-    }
-    None
+    ctx.ipfilter.check_request(&rule.ip_filter_rule, ip_str)
 }
 
 fn check_user_agent_filter(ctx: &ProxyCtx, sub: &SubRule, headers: &axum::http::HeaderMap) -> Option<String> {
