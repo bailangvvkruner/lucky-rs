@@ -1,0 +1,67 @@
+{
+  "module": "securitygroups",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/security-groups": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0,
+        "supportsBrowserPersistence": true,
+        "webAuthIPBypassScopes": [
+          "disabled",
+          "sameSubRule",
+          "securityGroup"
+        ]
+      }
+    },
+    "/api/security-groups/lite": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    },
+    "/api/security-groups/users": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    },
+    "/api/security-groups/grants": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    },
+    "/api/security-groups/identity-catalog": {
+      "status": 200,
+      "body": {
+        "limitsEnforced": false,
+        "ret": 0,
+        "sources": [
+          {
+            "Source": "thirdPartyAuthManager",
+            "State": "available",
+            "Users": []
+          },
+          {
+            "Source": "nativepasskey",
+            "State": "available",
+            "Users": []
+          }
+        ]
+      }
+    },
+    "/api/security-groups/oauth-users": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    }
+  }
+}

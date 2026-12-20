@@ -1,0 +1,194 @@
+{
+  "module": "ipfilter",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/ipfliter/list": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "Action": 1,
+            "Key": "globalblacklist",
+            "LogStream": "ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e",
+            "Name": "globalblacklist"
+          },
+          {
+            "Action": 1,
+            "Key": "blacklist",
+            "LogStream": "ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788",
+            "Name": "blacklist"
+          },
+          {
+            "Action": 0,
+            "Key": "whitelist",
+            "LogStream": "ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1",
+            "Name": "whitelist"
+          }
+        ],
+        "ret": 0
+      }
+    },
+    "/api/ipfliter/listlite": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "Key": "globalblacklist",
+            "Name": "globalblacklist",
+            "SubRuleList": null
+          },
+          {
+            "Key": "blacklist",
+            "Name": "blacklist",
+            "SubRuleList": null
+          },
+          {
+            "Key": "whitelist",
+            "Name": "whitelist",
+            "SubRuleList": null
+          }
+        ],
+        "ret": 0,
+        "unclaimedCollections": null
+      }
+    },
+    "/api/ipfliter/autorecordipconf": {
+      "status": 200,
+      "body": {
+        "configure": {
+          "BasicAccount": "nwVb3lRP",
+          "BasicPassword": "<redacted>",
+          "Enable": false,
+          "SafeURL": "ss4vt01g"
+        },
+        "ret": 0
+      }
+    },
+    "/api/ipfliter/porttrapconf": {
+      "status": 200,
+      "body": {
+        "configure": {
+          "AllowRuleKeys": [
+            "whitelist"
+          ],
+          "DefaultAllowIPs": [],
+          "Enable": false,
+          "IPv6PrefixLen": 64,
+          "Script": "",
+          "ScriptEnable": false,
+          "ScriptTriggerInterval": 1000,
+          "TCPPorts": [],
+          "TargetRuleKey": "globalblacklist",
+          "UDPPorts": [],
+          "WebhookBody": "",
+          "WebhookDisableCallbackSuccessContentCheck": false,
+          "WebhookEnable": false,
+          "WebhookHeaders": [],
+          "WebhookMethod": "POST",
+          "WebhookProxy": "",
+          "WebhookProxyAddr": "",
+          "WebhookProxyPassword": "<redacted>",
+          "WebhookProxyUser": "",
+          "WebhookRetryCount": 0,
+          "WebhookRetryInterval": 500,
+          "WebhookSuccessContent": [],
+          "WebhookTimeout": 30,
+          "WebhookTriggerInterval": 1000,
+          "WebhookURL": ""
+        },
+        "defaultAllowIPsValidation": {
+          "hasInvalidEntries": false,
+          "invalidEntries": [],
+          "invalidEntryCount": 0
+        },
+        "ret": 0
+      }
+    },
+    "/api/ipfliter/porttrap/stats": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "stats": {
+          "running": false,
+          "tcpListenerCount": 0,
+          "totalCaptureCount": 0,
+          "udpListenerCount": 0,
+          "uniqueIPCount": 0
+        }
+      }
+    },
+    "/api/ipfliter/porttrap/blockedips": {
+      "status": 200,
+      "body": {
+        "ips": null,
+        "page": 1,
+        "pageSize": 20,
+        "ret": 0,
+        "total": 0
+      }
+    },
+    "/api/ipfliter/porttrap/logs": {
+      "status": 200,
+      "body": {
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "[PortTrap] 2026/12/20 17:18:56.122318 [PortTrap] Not starting, disabled by configuration",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          },
+          {
+            "Level": "info",
+            "LogContent": "[PortTrap] 2026/12/20 17:18:55.820160 [PortTrap] Database opened at /tmp/lucky-parity-oracle-r8hhGR/porttrapdb",
+            "LogTime": "2026/12/20 17:18:55",
+            "ShowTime": false
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "ret": 0,
+        "total": 2
+      }
+    },
+    "/api/ipfliter/ban-history": {
+      "status": 200,
+      "body": {
+        "history": {
+          "items": []
+        },
+        "ret": 0
+      }
+    },
+    "/api/ipfliter/collections": {
+      "status": 200,
+      "body": {
+        "collections": [],
+        "ret": 0
+      }
+    },
+    "/api/ipfliter/diagnose": {
+      "status": 200,
+      "body": {
+        "msg": "invalid IP address",
+        "ret": 1
+      }
+    },
+    "/api/ipfliter/portal/target": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "target": {
+          "accept": false,
+          "add": true,
+          "available": false,
+          "name": "",
+          "remove": true,
+          "rule": "",
+          "type": "",
+          "view": true
+        }
+      }
+    }
+  }
+}

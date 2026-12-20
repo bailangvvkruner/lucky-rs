@@ -1,0 +1,95 @@
+{
+  "module": "webterminal",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/webterminal/config": {
+      "status": 200,
+      "body": {
+        "config": {
+          "bufferSize": 1024,
+          "heartbeatInterval": 30,
+          "idleTimeout": 30,
+          "maxSessions": 0,
+          "sessionKeepAlive": 0
+        },
+        "ret": 0
+      }
+    },
+    "/api/webterminal/connections": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/webterminal/sessions": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/webterminal/logs": {
+      "status": 200,
+      "body": {
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "WebTerminal module started, 0 connections loaded",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          }
+        ],
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 1
+      }
+    },
+    "/api/webterminal/shells": {
+      "status": 200,
+      "body": {
+        "platform": "linux",
+        "ret": 0,
+        "shells": [
+          {
+            "name": "Bash",
+            "path": "/bin/bash",
+            "platform": "unix"
+          },
+          {
+            "name": "Sh",
+            "path": "/bin/sh",
+            "platform": "unix"
+          },
+          {
+            "name": "Zsh",
+            "path": "/bin/zsh",
+            "platform": "unix"
+          },
+          {
+            "name": "Fish",
+            "path": "/usr/bin/fish",
+            "platform": "unix"
+          }
+        ]
+      }
+    },
+    "/api/webterminal/splitlayout": {
+      "status": 200,
+      "body": {
+        "exists": false,
+        "layout": null,
+        "ret": 0
+      }
+    },
+    "/api/webterminal/globalshortcuts": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "shortcuts": null
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "module": "nativepasskey",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/nativepasskey/config": {
+      "status": 200,
+      "body": {
+        "config": {
+          "allowExpiredBridgeCertificate": true,
+          "enrollmentTtlSeconds": 600,
+          "rpProfiles": [],
+          "version": 1
+        },
+        "configError": "",
+        "ret": 0,
+        "running": true
+      }
+    },
+    "/api/nativepasskey/state": {
+      "status": 200,
+      "body": {
+        "bridgeError": "NativePasskeyBridgeNotSelected",
+        "config": {
+          "allowExpiredBridgeCertificate": true,
+          "enrollmentTtlSeconds": 600,
+          "rpProfiles": [],
+          "version": 1
+        },
+        "configError": "",
+        "enrollmentLinks": [],
+        "entryAvailable": {},
+        "importedRPProfiles": [],
+        "limits": {
+          "avatarBytes": 262144,
+          "credentialNameCharacters": 128,
+          "credentialsPerUser": 64,
+          "displayNameCharacters": 256,
+          "emailBytes": 320,
+          "localUsers": 4096,
+          "originBytes": 2048,
+          "originsPerProfile": 64,
+          "profileNameCharacters": 253,
+          "remarkCharacters": 2048,
+          "rpIdBytes": 0,
+          "rpProfiles": 64,
+          "twoFAKeyBytes": 512,
+          "usernameCharacters": 128
+        },
+        "ret": 0,
+        "running": true,
+        "users": []
+      }
+    },
+    "/api/nativepasskey/entries": {
+      "status": 200,
+      "body": {
+        "available": true,
+        "entries": [],
+        "ret": 0,
+        "rules": []
+      }
+    },
+    "/api/nativepasskey/logs": {
+      "status": 200,
+      "body": {
+        "hasMore": false,
+        "loadedCount": 1,
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "Passkey 服务已启动",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          }
+        ],
+        "page": 1,
+        "pageSize": 50,
+        "ret": 0,
+        "total": 1,
+        "totalExact": true
+      }
+    }
+  }
+}

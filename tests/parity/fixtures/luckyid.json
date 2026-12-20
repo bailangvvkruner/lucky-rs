@@ -1,0 +1,123 @@
+{
+  "module": "luckyid",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/luckyid/state": {
+      "status": 200,
+      "body": {
+        "applications": [],
+        "config": {
+          "accessTokenMinutes": 0,
+          "issuer": "",
+          "loginProtection": {
+            "authorizeRequests": 128,
+            "banIPv6Prefix": 128,
+            "banMinutes": 15,
+            "enabled": false,
+            "maxPending": 32,
+            "rateIPv6Prefix": 64,
+            "threshold": 15,
+            "whitelist": "",
+            "windowMinutes": 10
+          },
+          "sessionMinutes": 0,
+          "webRuleKey": "",
+          "webSubRuleKey": ""
+        },
+        "entryError": "",
+        "policyChannels": [
+          {
+            "provider": "github",
+            "source": "thirdPartyAuthManager"
+          },
+          {
+            "provider": "google",
+            "source": "thirdPartyAuthManager"
+          },
+          {
+            "provider": "qq",
+            "source": "thirdPartyAuthManager"
+          },
+          {
+            "provider": "weibo",
+            "source": "thirdPartyAuthManager"
+          },
+          {
+            "provider": "oidc",
+            "source": "thirdPartyAuthManager"
+          },
+          {
+            "provider": "nativePasskeyBridge",
+            "source": "nativepasskey"
+          },
+          {
+            "provider": "local",
+            "source": "securitygroups"
+          }
+        ],
+        "ret": 0,
+        "running": true,
+        "sources": {
+          "nativepasskey": true,
+          "securitygroups": true,
+          "thirdPartyAuthManager": true
+        },
+        "users": []
+      }
+    },
+    "/api/luckyid/entries": {
+      "status": 200,
+      "body": {
+        "available": true,
+        "entries": [],
+        "ret": 0,
+        "rules": []
+      }
+    },
+    "/api/luckyid/sessions": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "sessions": []
+      }
+    },
+    "/api/luckyid/login-bans": {
+      "status": 200,
+      "body": {
+        "bans": [],
+        "protectionStatus": {
+          "bans": 0,
+          "capacity": 4096,
+          "degraded": false,
+          "tracked": 0,
+          "verificationCapacity": 8,
+          "verifying": 0
+        },
+        "ret": 0
+      }
+    },
+    "/api/luckyid/passkey-profiles": {
+      "status": 200,
+      "body": {
+        "available": true,
+        "profiles": [],
+        "ret": 0
+      }
+    },
+    "/api/luckyid/logs": {
+      "status": 200,
+      "body": {
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "LuckyID 已启动",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          }
+        ],
+        "ret": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "modules": {
+    "core": [
+      "/LoginPageConfig",
+      "/api/info",
+      "/api/baseconfigure",
+      "/api/status",
+      "/api/status/module-overview",
+      "/api/status/host-overview",
+      "/api/status/storage-capacity",
+      "/api/status/history/meta",
+      "/api/status/history",
+      "/api/modules/list",
+      "/api/logs",
+      "/api/netinterfaces",
+      "/api/twofapassword",
+      "/api/oauth/status",
+      "/api/backgrounds"
+    ],
+    "ddns": [
+      "/api/ddnstasklist",
+      "/api/ddns/configure",
+      "/api/ddns/credential-sources",
+      "/api/ddns/ip-source-defaults",
+      "/api/ddns/logs",
+      "/api/ddns/expanded",
+      "/api/ddns/router-providers",
+      "/api/ddns/odhcpdclients",
+      "/api/ddns/enable",
+      "/api/ddns/ipsectionexpanded",
+      "/api/ddns/lastlogs"
+    ],
+    "reverseproxy": [
+      "/api/webservice/rules",
+      "/api/webservice/rules_lite",
+      "/api/webservice/groups",
+      "/api/webservice/settings",
+      "/api/webservice/logs",
+      "/api/webservice/statistics/summary",
+      "/api/webservice/statistics/meta",
+      "/api/webservice/statistics/storage/usage",
+      "/api/webservice/auth-pages",
+      "/api/webservice/error-responses",
+      "/api/webservice/cgi/list",
+      "/api/webservice/discovery/platform-services",
+      "/api/webservice/discovery/active"
+    ],
+    "cron": [
+      "/api/cron/list",
+      "/api/cron/boot-status",
+      "/api/cron/groups",
+      "/api/cron/groups/collapsed/states",
+      "/api/cron/groups/taskcount",
+      "/api/cron/logs",
+      "/api/cron/odhcpdclients"
+    ],
+    "ssl": [
+      "/api/ssl",
+      "/api/ssl/setting",
+      "/api/ssl/logs",
+      "/api/ssl/credential-sources",
+      "/api/ssl/platform/capabilities",
+      "/api/ssl/ip-source/capabilities",
+      "/api/ssl/client-auth"
+    ],
+    "stun": [
+      "/api/stunrulelist",
+      "/api/stunrulelist_lite"
+    ],
+    "ftpserver": [
+      "/api/ftpserver/configure",
+      "/api/ftpserver/status",
+      "/api/ftpserver/logs"
+    ],
+    "webdav": [
+      "/api/webdav/status",
+      "/api/webdav/logs"
+    ],
+    "storage": [
+      "/api/storagemanagement/list",
+      "/api/storagemanagement/litelist",
+      "/api/storagemanagement/logs",
+      "/api/storagemanagement/enable",
+      "/api/local-path-browser/roots",
+      "/api/local-path-browser/list"
+    ],
+    "webterminal": [
+      "/api/webterminal/config",
+      "/api/webterminal/connections",
+      "/api/webterminal/sessions",
+      "/api/webterminal/logs",
+      "/api/webterminal/shells",
+      "/api/webterminal/splitlayout",
+      "/api/webterminal/globalshortcuts"
+    ],
+    "wol": [
+      "/api/wol/devices",
+      "/api/wol/devices_lite",
+      "/api/wol/logs",
+      "/api/wol/management"
+    ],
+    "iconlib": [
+      "/api/iconlib/sources",
+      "/api/iconlib/logs"
+    ],
+    "ipdb": [
+      "/api/ipdb/items",
+      "/api/ipdb/configure",
+      "/api/ipdb/logs",
+      "/api/ipdb/avalidDBFiles",
+      "/api/ipdb/update-runs"
+    ],
+    "portforward": [
+      "/api/portforwards",
+      "/api/portforwards_lite",
+      "/api/portforward/configure",
+      "/api/portforward/enable"
+    ],
+    "ipfilter": [
+      "/api/ipfliter/list",
+      "/api/ipfliter/listlite",
+      "/api/ipfliter/autorecordipconf",
+      "/api/ipfliter/porttrapconf",
+      "/api/ipfliter/porttrap/stats",
+      "/api/ipfliter/porttrap/blockedips",
+      "/api/ipfliter/porttrap/logs",
+      "/api/ipfliter/ban-history",
+      "/api/ipfliter/collections",
+      "/api/ipfliter/diagnose",
+      "/api/ipfliter/portal/target"
+    ],
+    "ingressprotection": [
+      "/api/ingress-protection/config",
+      "/api/ingress-protection/capabilities",
+      "/api/ingress-protection/runtime",
+      "/api/ingress-protection/connections",
+      "/api/ingress-protection/udp-sessions",
+      "/api/ingress-protection/history",
+      "/api/ingress-protection/manifests"
+    ],
+    "securitygroups": [
+      "/api/security-groups",
+      "/api/security-groups/lite",
+      "/api/security-groups/users",
+      "/api/security-groups/grants",
+      "/api/security-groups/identity-catalog",
+      "/api/security-groups/oauth-users"
+    ],
+    "luckyid": [
+      "/api/luckyid/state",
+      "/api/luckyid/entries",
+      "/api/luckyid/sessions",
+      "/api/luckyid/login-bans",
+      "/api/luckyid/passkey-profiles",
+      "/api/luckyid/logs"
+    ],
+    "messagechannels": [
+      "/api/message-channels/channels",
+      "/api/message-channels/types",
+      "/api/message-channels/network-defaults",
+      "/api/message-channels/queue-storage",
+      "/api/message-channels/queue/waiting",
+      "/api/message-channels/message-plans",
+      "/api/message-channels/native-templates/catalog",
+      "/api/message-channels/native-templates/command-reply"
+    ],
+    "eventcenter": [
+      "/api/eventcenter/config",
+      "/api/eventcenter/overview",
+      "/api/eventcenter/health",
+      "/api/eventcenter/events",
+      "/api/eventcenter/processors",
+      "/api/eventcenter/automation-rules",
+      "/api/eventcenter/automation-objects",
+      "/api/eventcenter/action-outbox",
+      "/api/eventcenter/storage/status",
+      "/api/eventcenter/detector-specs",
+      "/api/eventcenter/actions/definitions",
+      "/api/eventcenter/actions/types",
+      "/api/eventcenter/incidents",
+      "/api/eventcenter/onboarding",
+      "/api/eventcenter/audit"
+    ],
+    "logscenter": [
+      "/api/logscenter/config",
+      "/api/logscenter/stats",
+      "/api/logscenter/storage",
+      "/api/logscenter/locations",
+      "/api/logscenter/streams"
+    ],
+    "nativepasskey": [
+      "/api/nativepasskey/config",
+      "/api/nativepasskey/state",
+      "/api/nativepasskey/entries",
+      "/api/nativepasskey/logs"
+    ],
+    "thirdPartyAuthManager": [
+      "/api/thirdPartyAuthManager/list",
+      "/api/thirdPartyAuthManager/config",
+      "/api/thirdPartyAuthManager/logs"
+    ],
+    "luckypanel": [
+      "/api/lightpanel/v1/panels",
+      "/api/lightpanel/v1/settings"
+    ],
+    "firewall": [
+      "/api/firewall/status"
+    ]
+  }
+}

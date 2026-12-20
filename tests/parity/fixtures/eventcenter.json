@@ -1,0 +1,1689 @@
+{
+  "module": "eventcenter",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/eventcenter/config": {
+      "status": 200,
+      "body": {
+        "config": {
+          "includeDataInBackup": true,
+          "master": {
+            "enabled": false,
+            "intakeCapacity": 256,
+            "shutdownTimeout": 10000000000
+          },
+          "maxIntakeCapacity": 4096,
+          "maxMemoryBytes": 4194304,
+          "maxStorageBytes": 4194304,
+          "retention": {
+            "events": {
+              "maxAge": 2592000000000000,
+              "maxCount": 10000
+            },
+            "incidents": {
+              "maxAge": 7776000000000000,
+              "maxCount": 2000
+            },
+            "maxEventLogicalBytes": 67108864,
+            "maxIncidentLogicalBytes": 16777216
+          },
+          "revision": "event-settings-v1-4ffbd50305d319f2a24a728baa169df9794c45544367e7b246a8f454428f4696",
+          "storageMode": "memory"
+        },
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/overview": {
+      "status": 200,
+      "body": {
+        "actionOutbox": {
+          "abandoned": 0,
+          "blocked": 0,
+          "pending": 0,
+          "processing": 0,
+          "retryWait": 0
+        },
+        "capabilities": {
+          "automationActions": {
+            "reasonCode": "module_disabled",
+            "state": "disabled"
+          },
+          "notificationDelivery": {
+            "state": "ready"
+          }
+        },
+        "enabled": false,
+        "health": {
+          "accepted": "0",
+          "activeWorkers": "0",
+          "intakeFull": "0",
+          "processingErrors": "0",
+          "rejected": "0",
+          "storedEvents": "0"
+        },
+        "ret": 0,
+        "running": false,
+        "runtimeStorage": {
+          "canReset": false,
+          "encrypted": false,
+          "state": "ready"
+        },
+        "setup": {
+          "actionStepCount": 0,
+          "enabledAutomationRuleCount": 0,
+          "enabledProcessorCount": 1,
+          "notificationStepCount": 0
+        },
+        "storage": {
+          "capacity": {
+            "limitBytes": 4194304,
+            "state": "ready",
+            "usedBytes": 482
+          },
+          "eventCount": "0",
+          "eventLogicalBytes": "0",
+          "healthCount": "0",
+          "incidentCount": "0",
+          "incidentLogicalBytes": "0",
+          "logicalBytes": "482",
+          "mode": "memory",
+          "pendingEventCount": "0",
+          "physicalBytes": "0"
+        }
+      }
+    },
+    "/api/eventcenter/health": {
+      "status": 200,
+      "body": {
+        "actionOutbox": {
+          "abandoned": 0,
+          "blocked": 0,
+          "pending": 0,
+          "processing": 0,
+          "retryWait": 0
+        },
+        "capabilities": {
+          "automationActions": {
+            "reasonCode": "module_disabled",
+            "state": "disabled"
+          },
+          "notificationDelivery": {
+            "state": "ready"
+          }
+        },
+        "ingressObservationDrops": "0",
+        "intake": {
+          "accepted": "0",
+          "activeWorkers": "0",
+          "intakeFull": "0",
+          "processingErrors": "0",
+          "rejected": "0",
+          "storedEvents": "0"
+        },
+        "ret": 0,
+        "running": false,
+        "runtimeStorage": {
+          "canReset": false,
+          "encrypted": false,
+          "state": "ready"
+        },
+        "storage": {
+          "capacity": {
+            "limitBytes": 4194304,
+            "state": "ready",
+            "usedBytes": 482
+          },
+          "eventCount": "0",
+          "eventLogicalBytes": "0",
+          "healthCount": "0",
+          "incidentCount": "0",
+          "incidentLogicalBytes": "0",
+          "logicalBytes": "482",
+          "mode": "memory",
+          "pendingEventCount": "0",
+          "physicalBytes": "0"
+        }
+      }
+    },
+    "/api/eventcenter/events": {
+      "status": 200,
+      "body": {
+        "cursor": {
+          "generation": "NOK777FLZQIDDWHJJ7S2XVWSN3",
+          "watermark": "0"
+        },
+        "list": [],
+        "nextBeforeSeq": "",
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/processors": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "eventType": "auth.login_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "auth.login_succeeded",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ddns.address_changed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ddns.update_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ddns.update_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.connection_location_unknown",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.cpu_high",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.cpu_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.foreign_connection",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.memory_high",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.memory_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.ssh_login_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.ssh_login_failure_burst",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.ssh_login_succeeded",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.storage_low",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.storage_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.wan_high",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "host.wan_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ingress.connection_capacity_limited",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ingress.protocol_anomaly",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ingress.resource_emergency",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ingress.safe_entry_probe",
+            "mode": "record"
+          },
+          {
+            "eventType": "ingress.source_limit_reached",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ingress.work_capacity_limited",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ipfilter.port_trap_auto_block",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ipfilter.port_trap_first_capture",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ipfilter.port_trap_threshold",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ipfilter.subnet_threshold",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "luckypanel.monitor_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "luckypanel.monitor_unavailable",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ssl.acme_issue_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ssl.acme_issue_succeeded",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ssl.acme_renew_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ssl.acme_renew_succeeded",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "ssl.certificate_expiry_threshold",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "stun.mapping_changed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "stun.validity_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "stun.validity_failure_continued",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "stun.validity_recovered",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "web.auth_login_failed",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "web.auth_login_succeeded",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "wol.device_offline",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "wol.device_online",
+            "mode": "disabled"
+          },
+          {
+            "eventType": "wol.wake_result",
+            "mode": "disabled"
+          }
+        ],
+        "ret": 0,
+        "revision": "processors-v2-ce5b4bcff894757acf7ed00797c7f335d67c10927621ec87e556f509af1e605b"
+      }
+    },
+    "/api/eventcenter/automation-rules": {
+      "status": 200,
+      "body": {
+        "capabilities": {
+          "automationActions": {
+            "reasonCode": "module_disabled",
+            "state": "disabled"
+          },
+          "notificationDelivery": {
+            "state": "ready"
+          }
+        },
+        "list": [],
+        "ret": 0,
+        "timeZone": "Asia/Shanghai"
+      }
+    },
+    "/api/eventcenter/automation-objects": {
+      "status": 200,
+      "body": {
+        "args": {},
+        "code": "invalid_request",
+        "messageKey": "eventcenter.errors.invalid_request",
+        "msg": "部分输入或选择无效，请检查后重试。",
+        "ret": 1,
+        "traceId": "4af81bd01fdf8042b322d44fddd28dfb"
+      }
+    },
+    "/api/eventcenter/action-outbox": {
+      "status": 200,
+      "body": {
+        "globalStats": {
+          "abandoned": 0,
+          "blocked": 0,
+          "pending": 0,
+          "processing": 0,
+          "retryWait": 0
+        },
+        "intent": null,
+        "list": [],
+        "nextBefore": "",
+        "ret": 0,
+        "ruleIssues": null,
+        "stats": {
+          "abandoned": 0,
+          "blocked": 0,
+          "pending": 0,
+          "processing": 0,
+          "retryWait": 0
+        }
+      }
+    },
+    "/api/eventcenter/storage/status": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "running": false,
+        "runtimeStorage": {
+          "canReset": false,
+          "encrypted": false,
+          "state": "ready"
+        },
+        "storage": {
+          "capacity": {
+            "limitBytes": 4194304,
+            "state": "ready",
+            "usedBytes": 482
+          },
+          "eventCount": "0",
+          "eventLogicalBytes": "0",
+          "healthCount": "0",
+          "incidentCount": "0",
+          "incidentLogicalBytes": "0",
+          "logicalBytes": "482",
+          "mode": "memory",
+          "pendingEventCount": "0",
+          "physicalBytes": "0"
+        }
+      }
+    },
+    "/api/eventcenter/detector-specs": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "descriptionKey": "localesv2.eventcenter.ddnsDetector.description",
+            "eventTypes": [
+              "ddns.update_failed"
+            ],
+            "id": "ddns.batch",
+            "nameKey": "localesv2.eventcenter.ddnsDetector.name",
+            "optionsSchema": {
+              "properties": {
+                "repeatMinutes": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.ddnsDetector.repeatHint",
+                  "maximum": 10080,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.ddnsDetector.repeatMinutes",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "ddns"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.connection.description",
+            "eventTypes": [
+              "host.foreign_connection",
+              "host.connection_location_unknown"
+            ],
+            "id": "host.connection",
+            "nameKey": "localesv2.eventcenter.hostDetectors.connection.name",
+            "optionsSchema": {
+              "properties": {
+                "allowedProcesses": {
+                  "description": "localesv2.eventcenter.hostDetectors.fields.allowedProcesses.hint",
+                  "items": {
+                    "properties": {
+                      "localPort": {
+                        "default": 0,
+                        "description": "localesv2.eventcenter.hostDetectors.fields.localPort.hint",
+                        "maximum": 65535,
+                        "minimum": 0,
+                        "title": "localesv2.eventcenter.hostDetectors.fields.localPort.label",
+                        "type": "integer"
+                      },
+                      "name": {
+                        "default": "",
+                        "description": "localesv2.eventcenter.hostDetectors.fields.processName.hint",
+                        "title": "localesv2.eventcenter.hostDetectors.fields.processName.label",
+                        "type": "string"
+                      },
+                      "path": {
+                        "default": "",
+                        "description": "localesv2.eventcenter.hostDetectors.fields.executable.hint",
+                        "title": "localesv2.eventcenter.hostDetectors.fields.executable.label",
+                        "type": "string"
+                      },
+                      "remoteCIDR": {
+                        "default": "",
+                        "description": "localesv2.eventcenter.hostDetectors.fields.remoteCIDR.hint",
+                        "title": "localesv2.eventcenter.hostDetectors.fields.remoteCIDR.label",
+                        "type": "string"
+                      },
+                      "remotePort": {
+                        "default": 0,
+                        "description": "localesv2.eventcenter.hostDetectors.fields.remotePort.hint",
+                        "maximum": 65535,
+                        "minimum": 0,
+                        "title": "localesv2.eventcenter.hostDetectors.fields.remotePort.label",
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.allowedProcesses.label",
+                  "type": "array"
+                },
+                "intervalSeconds": {
+                  "default": 30,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.intervalSeconds.hint",
+                  "maximum": 300,
+                  "minimum": 10,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.intervalSeconds.label",
+                  "type": "integer"
+                },
+                "localPorts": {
+                  "default": [
+                    "22",
+                    "3389"
+                  ],
+                  "description": "localesv2.eventcenter.hostDetectors.fields.localPorts.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.localPorts.label",
+                  "type": "array"
+                },
+                "processNames": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.processNames.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.processNames.label",
+                  "type": "array"
+                },
+                "processPaths": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.processPaths.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.processPaths.label",
+                  "type": "array"
+                },
+                "trustedCIDRs": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.label",
+                  "type": "array"
+                },
+                "trustedCountries": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedCountries.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedCountries.label",
+                  "type": "array"
+                },
+                "trustedLocationKeywords": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedLocationKeywords.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedLocationKeywords.label",
+                  "type": "array"
+                },
+                "trustedRegions": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedRegions.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedRegions.label",
+                  "type": "array"
+                },
+                "windowSeconds": {
+                  "default": 300,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.windowSeconds.hint",
+                  "maximum": 86400,
+                  "minimum": 10,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.windowSeconds.label",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.cpu.description",
+            "eventTypes": [
+              "host.cpu_high",
+              "host.cpu_recovered"
+            ],
+            "id": "host.cpu",
+            "nameKey": "localesv2.eventcenter.hostDetectors.cpu.name",
+            "optionsSchema": {
+              "properties": {
+                "limit": {
+                  "default": 85,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.limit.hint",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.limit.label",
+                  "type": "number"
+                },
+                "minutes": {
+                  "default": 5,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.minutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.minutes.label",
+                  "type": "integer"
+                },
+                "recovery": {
+                  "default": 75,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recovery.hint",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recovery.label",
+                  "type": "number"
+                },
+                "recoveryMinutes": {
+                  "default": 2,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.label",
+                  "type": "integer"
+                },
+                "repeatMinutes": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.hint",
+                  "maximum": 10080,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.label",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.memory.description",
+            "eventTypes": [
+              "host.memory_high",
+              "host.memory_recovered"
+            ],
+            "id": "host.memory",
+            "nameKey": "localesv2.eventcenter.hostDetectors.memory.name",
+            "optionsSchema": {
+              "properties": {
+                "limit": {
+                  "default": 90,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.limit.hint",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.limit.label",
+                  "type": "number"
+                },
+                "minutes": {
+                  "default": 5,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.minutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.minutes.label",
+                  "type": "integer"
+                },
+                "recovery": {
+                  "default": 82,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recovery.hint",
+                  "maximum": 100,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recovery.label",
+                  "type": "number"
+                },
+                "recoveryMinutes": {
+                  "default": 2,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.label",
+                  "type": "integer"
+                },
+                "repeatMinutes": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.hint",
+                  "maximum": 10080,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.label",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.sshBurst.description",
+            "eventTypes": [
+              "host.ssh_login_failure_burst"
+            ],
+            "id": "host.sshburst",
+            "nameKey": "localesv2.eventcenter.hostDetectors.sshBurst.name",
+            "optionsSchema": {
+              "properties": {
+                "accounts": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.accounts.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.accounts.label",
+                  "type": "array"
+                },
+                "count": {
+                  "default": 5,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.count.hint",
+                  "maximum": 1000,
+                  "minimum": 2,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.count.label",
+                  "type": "integer"
+                },
+                "groupBy": {
+                  "default": "ip",
+                  "description": "localesv2.eventcenter.hostDetectors.fields.groupBy.hint",
+                  "enum": [
+                    "ip",
+                    "account"
+                  ],
+                  "enumLabelPrefix": "localesv2.eventcenter.hostDetectors.values.",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.groupBy.label",
+                  "type": "string"
+                },
+                "outsideOnly": {
+                  "default": false,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.hint",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.label",
+                  "type": "boolean"
+                },
+                "trustedCIDRs": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.label",
+                  "type": "array"
+                },
+                "windowSeconds": {
+                  "default": 300,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.windowSeconds.hint",
+                  "maximum": 3600,
+                  "minimum": 10,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.windowSeconds.label",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.sshFailure.description",
+            "eventTypes": [
+              "host.ssh_login_failed"
+            ],
+            "id": "host.sshfailure",
+            "nameKey": "localesv2.eventcenter.hostDetectors.sshFailure.name",
+            "optionsSchema": {
+              "properties": {
+                "accounts": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.accounts.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.accounts.label",
+                  "type": "array"
+                },
+                "authMethods": {
+                  "description": "localesv2.eventcenter.hostDetectors.fields.authMethods.hint",
+                  "items": {
+                    "enum": [
+                      "password",
+                      "publickey",
+                      "keyboard-interactive",
+                      "hostbased",
+                      "gssapi-with-mic",
+                      "none",
+                      "unknown"
+                    ],
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.authMethods.label",
+                  "type": "array"
+                },
+                "outsideOnly": {
+                  "default": false,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.hint",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.label",
+                  "type": "boolean"
+                },
+                "trustedCIDRs": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.label",
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.sshSuccess.description",
+            "eventTypes": [
+              "host.ssh_login_succeeded"
+            ],
+            "id": "host.sshsuccess",
+            "nameKey": "localesv2.eventcenter.hostDetectors.sshSuccess.name",
+            "optionsSchema": {
+              "properties": {
+                "accounts": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.accounts.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.accounts.label",
+                  "type": "array"
+                },
+                "authMethods": {
+                  "description": "localesv2.eventcenter.hostDetectors.fields.authMethods.hint",
+                  "items": {
+                    "enum": [
+                      "password",
+                      "publickey",
+                      "keyboard-interactive",
+                      "hostbased",
+                      "gssapi-with-mic",
+                      "none",
+                      "unknown"
+                    ],
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.authMethods.label",
+                  "type": "array"
+                },
+                "outsideOnly": {
+                  "default": false,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.hint",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.outsideOnly.label",
+                  "type": "boolean"
+                },
+                "trustedCIDRs": {
+                  "default": null,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.hint",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.trustedCIDRs.label",
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.storage.description",
+            "eventTypes": [
+              "host.storage_low",
+              "host.storage_recovered"
+            ],
+            "id": "host.storage",
+            "nameKey": "localesv2.eventcenter.hostDetectors.storage.name",
+            "optionsSchema": {
+              "properties": {
+                "limit": {
+                  "default": 10,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.limit.hint",
+                  "maximum": 100000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.limit.label",
+                  "type": "number"
+                },
+                "minutes": {
+                  "default": 2,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.minutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.minutes.label",
+                  "type": "integer"
+                },
+                "recovery": {
+                  "default": 15,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recovery.hint",
+                  "maximum": 100000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recovery.label",
+                  "type": "number"
+                },
+                "recoveryMinutes": {
+                  "default": 2,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.label",
+                  "type": "integer"
+                },
+                "repeatMinutes": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.hint",
+                  "maximum": 10080,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.label",
+                  "type": "integer"
+                },
+                "unit": {
+                  "default": "percent",
+                  "description": "localesv2.eventcenter.hostDetectors.fields.unit.hint",
+                  "enum": [
+                    "percent",
+                    "gib"
+                  ],
+                  "enumLabelPrefix": "localesv2.eventcenter.hostDetectors.values.",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.unit.label",
+                  "type": "string"
+                },
+                "volumeLimits": {
+                  "description": "localesv2.eventcenter.hostDetectors.fields.volumeLimits.hint",
+                  "items": {
+                    "properties": {
+                      "limit": {
+                        "description": "localesv2.eventcenter.hostDetectors.fields.limit.hint",
+                        "maximum": 100000000,
+                        "minimum": 0,
+                        "title": "localesv2.eventcenter.hostDetectors.fields.limit.label",
+                        "type": "number"
+                      },
+                      "recovery": {
+                        "description": "localesv2.eventcenter.hostDetectors.fields.recovery.hint",
+                        "maximum": 100000000,
+                        "minimum": 0,
+                        "title": "localesv2.eventcenter.hostDetectors.fields.recovery.label",
+                        "type": "number"
+                      },
+                      "unit": {
+                        "default": "",
+                        "description": "localesv2.eventcenter.hostDetectors.fields.unit.hint",
+                        "enum": [
+                          "",
+                          "percent",
+                          "gib"
+                        ],
+                        "enumLabelPrefix": "localesv2.eventcenter.hostDetectors.values.",
+                        "title": "localesv2.eventcenter.hostDetectors.fields.unit.label",
+                        "type": "string"
+                      },
+                      "volumeID": {
+                        "default": "",
+                        "description": "localesv2.eventcenter.hostDetectors.fields.volumeID.hint",
+                        "format": "overview-volume",
+                        "title": "localesv2.eventcenter.hostDetectors.fields.volumeID.label",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.volumeLimits.label",
+                  "type": "array"
+                },
+                "volumes": {
+                  "description": "localesv2.eventcenter.hostDetectors.fields.volumes.hint",
+                  "items": {
+                    "format": "overview-volume",
+                    "type": "string"
+                  },
+                  "title": "localesv2.eventcenter.hostDetectors.fields.volumes.label",
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.hostDetectors.wan.description",
+            "eventTypes": [
+              "host.wan_high",
+              "host.wan_recovered"
+            ],
+            "id": "host.wan",
+            "nameKey": "localesv2.eventcenter.hostDetectors.wan.name",
+            "optionsSchema": {
+              "properties": {
+                "download": {
+                  "default": true,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.download.hint",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.download.label",
+                  "type": "boolean"
+                },
+                "downloadCapacity": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.downloadCapacity.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.downloadCapacity.label",
+                  "type": "number"
+                },
+                "limit": {
+                  "default": 80,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.downloadLimit.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.downloadLimit.label",
+                  "type": "number"
+                },
+                "minutes": {
+                  "default": 5,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.minutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.minutes.label",
+                  "type": "integer"
+                },
+                "recovery": {
+                  "default": 70,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.downloadRecovery.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.downloadRecovery.label",
+                  "type": "number"
+                },
+                "recoveryMinutes": {
+                  "default": 2,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.hint",
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.recoveryMinutes.label",
+                  "type": "integer"
+                },
+                "repeatMinutes": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.hint",
+                  "maximum": 10080,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.repeatMinutes.label",
+                  "type": "integer"
+                },
+                "unit": {
+                  "default": "mbps",
+                  "description": "localesv2.eventcenter.hostDetectors.fields.unit.hint",
+                  "enum": [
+                    "mbps",
+                    "percent"
+                  ],
+                  "enumLabelPrefix": "localesv2.eventcenter.hostDetectors.values.",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.unit.label",
+                  "type": "string"
+                },
+                "upload": {
+                  "default": true,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.upload.hint",
+                  "title": "localesv2.eventcenter.hostDetectors.fields.upload.label",
+                  "type": "boolean"
+                },
+                "uploadCapacity": {
+                  "default": 0,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.uploadCapacity.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.uploadCapacity.label",
+                  "type": "number"
+                },
+                "uploadLimit": {
+                  "default": 20,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.uploadLimit.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.uploadLimit.label",
+                  "type": "number"
+                },
+                "uploadRecovery": {
+                  "default": 15,
+                  "description": "localesv2.eventcenter.hostDetectors.fields.uploadRecovery.hint",
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "title": "localesv2.eventcenter.hostDetectors.fields.uploadRecovery.label",
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "host"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.detectors.safeEntryProbe.description",
+            "eventTypes": [
+              "ingress.safe_entry_probe"
+            ],
+            "id": "ingress.safe-entry-probe",
+            "nameKey": "localesv2.eventcenter.detectors.safeEntryProbe.name",
+            "optionsSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "pathCount": {
+                  "default": 6,
+                  "description": "localesv2.eventcenter.detectors.safeEntryProbe.pathHint",
+                  "maximum": 128,
+                  "minimum": 1,
+                  "title": "localesv2.eventcenter.detectors.safeEntryProbe.pathCount",
+                  "type": "integer"
+                },
+                "requestCount": {
+                  "default": 12,
+                  "maximum": 10000,
+                  "minimum": 1,
+                  "title": "localesv2.eventcenter.detectors.safeEntryProbe.requestCount",
+                  "type": "integer"
+                },
+                "windowSeconds": {
+                  "default": 30,
+                  "description": "localesv2.eventcenter.detectors.safeEntryProbe.windowHint",
+                  "maximum": 3600,
+                  "minimum": 1,
+                  "title": "localesv2.eventcenter.detectors.safeEntryProbe.windowSeconds",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "ingress"
+          },
+          {
+            "descriptionKey": "localesv2.eventcenter.panelDetector.description",
+            "eventTypes": [
+              "luckypanel.monitor_unavailable",
+              "luckypanel.monitor_recovered"
+            ],
+            "id": "luckypanel.availability",
+            "nameKey": "localesv2.eventcenter.panelDetector.name",
+            "optionsSchema": {
+              "properties": {
+                "consecutiveSamples": {
+                  "maximum": 30,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "failureSamples": {
+                  "default": 3,
+                  "maximum": 30,
+                  "minimum": 1,
+                  "title": "localesv2.eventcenter.panelDetector.failureSamples",
+                  "type": "integer"
+                },
+                "recoverySamples": {
+                  "default": 2,
+                  "maximum": 30,
+                  "minimum": 1,
+                  "title": "localesv2.eventcenter.panelDetector.recoverySamples",
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "schemaVersion": 1,
+            "source": "luckypanel"
+          }
+        ],
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/actions/definitions": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/actions/types": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "capabilities": [
+              "network",
+              "secrets",
+              "structured_output",
+              "templating"
+            ],
+            "configSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "apiKeyHeader": {
+                  "maxLength": 256,
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.apiKeyHeader",
+                  "x-visibleWhen": {
+                    "field": "authentication",
+                    "values": [
+                      "api_key"
+                    ]
+                  }
+                },
+                "authentication": {
+                  "default": "none",
+                  "enum": [
+                    "none",
+                    "bearer",
+                    "basic",
+                    "api_key"
+                  ],
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.authMode",
+                  "x-optionNameKeys": {
+                    "api_key": "messagecenter.automation.editor.auth.apiKey",
+                    "basic": "messagecenter.automation.editor.auth.basic",
+                    "bearer": "messagecenter.automation.editor.auth.bearer",
+                    "none": "messagecenter.automation.editor.auth.none"
+                  }
+                },
+                "body": {
+                  "default": "",
+                  "maxLength": 262144,
+                  "type": "string",
+                  "x-control": "textarea",
+                  "x-descriptionKey": "messagecenter.automation.editor.bodyDescription",
+                  "x-nameKey": "messagecenter.automation.editor.body",
+                  "x-rows": 5,
+                  "x-variablePicker": true,
+                  "x-visibleWhen": {
+                    "field": "method",
+                    "values": [
+                      "POST",
+                      "PUT",
+                      "PATCH"
+                    ]
+                  }
+                },
+                "contentType": {
+                  "maxLength": 256,
+                  "type": "string",
+                  "x-descriptionKey": "messagecenter.automation.editor.contentTypeDescription",
+                  "x-nameKey": "messagecenter.automation.editor.contentType",
+                  "x-visibleWhen": {
+                    "field": "method",
+                    "values": [
+                      "POST",
+                      "PUT",
+                      "PATCH"
+                    ]
+                  }
+                },
+                "disableContentCheck": {
+                  "default": true,
+                  "type": "boolean",
+                  "x-descriptionKey": "messagecenter.automation.editor.disableContentCheckDescription",
+                  "x-nameKey": "messagecenter.automation.editor.disableContentCheck"
+                },
+                "headers": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string",
+                        "x-variablePicker": true
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": "array",
+                  "x-nameKey": "messagecenter.automation.editor.headers"
+                },
+                "insecureTls": {
+                  "default": false,
+                  "type": "boolean",
+                  "x-nameKey": "messagecenter.automation.editor.insecureTls"
+                },
+                "method": {
+                  "default": "POST",
+                  "enum": [
+                    "GET",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE"
+                  ],
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.method"
+                },
+                "network": {
+                  "default": "tcp",
+                  "enum": [
+                    "tcp",
+                    "tcp4",
+                    "tcp6"
+                  ],
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.network",
+                  "x-optionNameKeys": {
+                    "tcp": "messagecenter.automation.editor.networkOptions.tcp",
+                    "tcp4": "messagecenter.automation.editor.networkOptions.tcp4",
+                    "tcp6": "messagecenter.automation.editor.networkOptions.tcp6"
+                  }
+                },
+                "proxyAddress": {
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.proxyAddress",
+                  "x-visibleWhen": {
+                    "field": "proxyType",
+                    "values": [
+                      "http",
+                      "https",
+                      "socks5"
+                    ]
+                  }
+                },
+                "proxyType": {
+                  "default": "",
+                  "enum": [
+                    "",
+                    "http",
+                    "https",
+                    "socks5"
+                  ],
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.proxyType",
+                  "x-optionNameKeys": {
+                    "": "messagecenter.automation.editor.proxyTypes.none",
+                    "http": "messagecenter.automation.editor.proxyTypes.http",
+                    "https": "messagecenter.automation.editor.proxyTypes.https",
+                    "socks5": "messagecenter.automation.editor.proxyTypes.socks5"
+                  }
+                },
+                "retryCount": {
+                  "default": 0,
+                  "maximum": 20,
+                  "minimum": 0,
+                  "type": "integer",
+                  "x-nameKey": "messagecenter.automation.editor.retryCount"
+                },
+                "retryIntervalMs": {
+                  "default": 500,
+                  "maximum": 300000,
+                  "minimum": 500,
+                  "type": "integer",
+                  "x-nameKey": "messagecenter.automation.editor.retryIntervalMs",
+                  "x-visibleWhen": {
+                    "field": "retryCount",
+                    "values": [
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      8,
+                      9,
+                      10,
+                      11,
+                      12,
+                      13,
+                      14,
+                      15,
+                      16,
+                      17,
+                      18,
+                      19,
+                      20
+                    ]
+                  }
+                },
+                "successContents": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string",
+                    "x-variablePicker": true
+                  },
+                  "maxItems": 32,
+                  "minItems": 1,
+                  "type": "array",
+                  "x-descriptionKey": "messagecenter.automation.editor.successContainsDescription",
+                  "x-nameKey": "messagecenter.automation.editor.successContains",
+                  "x-visibleWhen": {
+                    "field": "disableContentCheck",
+                    "values": [
+                      false
+                    ]
+                  }
+                },
+                "timeoutSeconds": {
+                  "default": 15,
+                  "maximum": 600,
+                  "minimum": 1,
+                  "type": "integer",
+                  "x-nameKey": "messagecenter.automation.editor.timeoutSeconds"
+                },
+                "url": {
+                  "maxLength": 8192,
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.url",
+                  "x-variablePicker": true
+                }
+              },
+              "required": [
+                "url",
+                "method",
+                "disableContentCheck"
+              ],
+              "type": "object"
+            },
+            "confirmation": {
+              "mode": "risky",
+              "promptKey": "eventcenter.actions.confirm.http",
+              "ttl": 300000000000
+            },
+            "descriptionKey": "eventcenter.actions.types.http.description",
+            "id": "http",
+            "idempotency": "optional",
+            "inputSchema": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "nameKey": "eventcenter.actions.types.http.name",
+            "outputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "response": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "permissions": [
+              "eventcenter.actions.http.execute"
+            ],
+            "risk": "high",
+            "secretSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.apiKey",
+                  "x-visibleWhen": {
+                    "field": "config.authentication",
+                    "values": [
+                      "api_key"
+                    ]
+                  }
+                },
+                "basicPassword": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.authPassword",
+                  "x-visibleWhen": {
+                    "field": "config.authentication",
+                    "values": [
+                      "basic"
+                    ]
+                  }
+                },
+                "basicUsername": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.authUsername",
+                  "x-visibleWhen": {
+                    "field": "config.authentication",
+                    "values": [
+                      "basic"
+                    ]
+                  }
+                },
+                "bearerToken": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.authToken",
+                  "x-visibleWhen": {
+                    "field": "config.authentication",
+                    "values": [
+                      "bearer"
+                    ]
+                  }
+                },
+                "proxyPassword": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.proxyPassword",
+                  "x-visibleWhen": {
+                    "field": "config.proxyType",
+                    "values": [
+                      "http",
+                      "https",
+                      "socks5"
+                    ]
+                  }
+                },
+                "proxyUsername": {
+                  "type": "string",
+                  "writeOnly": true,
+                  "x-nameKey": "messagecenter.automation.editor.proxyUsername",
+                  "x-visibleWhen": {
+                    "field": "config.proxyType",
+                    "values": [
+                      "http",
+                      "https",
+                      "socks5"
+                    ]
+                  }
+                }
+              },
+              "type": "object"
+            },
+            "timeout": 600000000000,
+            "useContexts": [
+              "event_automation"
+            ]
+          },
+          {
+            "capabilities": [
+              "local_execution",
+              "structured_output",
+              "templating"
+            ],
+            "configSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "arguments": {
+                  "items": {
+                    "maxLength": 8192,
+                    "type": "string"
+                  },
+                  "maxItems": 64,
+                  "type": "array",
+                  "x-nameKey": "messagecenter.automation.editor.arguments"
+                },
+                "environment": {
+                  "additionalProperties": {
+                    "type": "string",
+                    "x-variablePicker": true
+                  },
+                  "maxProperties": 128,
+                  "type": "object",
+                  "x-nameKey": "messagecenter.automation.editor.environment"
+                },
+                "fileEnvironment": {
+                  "additionalProperties": {
+                    "type": "string",
+                    "x-variablePicker": true
+                  },
+                  "maxProperties": 128,
+                  "type": "object",
+                  "x-nameKey": "messagecenter.automation.editor.fileEnvironment"
+                },
+                "inheritEnvironment": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 128,
+                  "type": "array",
+                  "x-nameKey": "messagecenter.automation.editor.inheritEnvironment"
+                },
+                "maxOutputBytes": {
+                  "default": 65536,
+                  "maximum": 4194304,
+                  "minimum": 1,
+                  "type": "integer",
+                  "x-nameKey": "messagecenter.automation.editor.maxOutputBytes"
+                },
+                "script": {
+                  "default": "",
+                  "maxLength": 65536,
+                  "minLength": 1,
+                  "type": "string",
+                  "x-control": "textarea",
+                  "x-maxLines": 256,
+                  "x-maxRows": 24,
+                  "x-nameKey": "messagecenter.automation.editor.script",
+                  "x-rows": 10
+                },
+                "timeoutSeconds": {
+                  "default": 600,
+                  "maximum": 600,
+                  "minimum": 1,
+                  "type": "integer",
+                  "x-nameKey": "messagecenter.automation.editor.timeoutSeconds"
+                },
+                "workingDirectory": {
+                  "type": "string",
+                  "x-nameKey": "messagecenter.automation.editor.workingDirectory"
+                }
+              },
+              "required": [
+                "script"
+              ],
+              "type": "object"
+            },
+            "confirmation": {
+              "mode": "always",
+              "promptKey": "eventcenter.actions.confirm.script",
+              "ttl": 300000000000
+            },
+            "descriptionKey": "eventcenter.actions.types.script.description",
+            "id": "script",
+            "idempotency": "optional",
+            "inputSchema": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "nameKey": "eventcenter.actions.types.script.name",
+            "outputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "output": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "permissions": [
+              "eventcenter.actions.script.execute"
+            ],
+            "risk": "critical",
+            "timeout": 600000000000,
+            "useContexts": [
+              "event_automation"
+            ]
+          }
+        ],
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/incidents": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "nextBeforeSeq": "",
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/onboarding": {
+      "status": 200,
+      "body": {
+        "onboarding": {
+          "quickStartAcknowledgedVersion": 0,
+          "quickStartVersion": 1
+        },
+        "ret": 0
+      }
+    },
+    "/api/eventcenter/audit": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "nextBeforeSeq": "",
+        "ret": 0
+      }
+    }
+  }
+}

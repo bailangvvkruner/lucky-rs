@@ -1,0 +1,2268 @@
+{
+  "module": "core",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/LoginPageConfig": {
+      "status": 200,
+      "body": {
+        "accountRecovery": {
+          "available": false
+        },
+        "nativePasskey": {
+          "available": false,
+          "modulePresent": true
+        },
+        "oauthcfg": {
+          "NativePasskeyBridgeAvailable": false,
+          "ThirdAuthLoginEnable": false,
+          "ThirdAuthLoginSkipTwoFA": false,
+          "oauthOIDC": false
+        },
+        "ret": 0
+      }
+    },
+    "/api/info": {
+      "status": 200,
+      "body": {
+        "info": {
+          "ARCH": "x86_64",
+          "AppName": "Lucky",
+          "Date": "<time>",
+          "GoVersion": "go1.27.4",
+          "MD5": "",
+          "OS": "linux",
+          "ReleaseProduct": "lucky",
+          "RunMode": "prod",
+          "Version": "3.10.0",
+          "VersionName": "lucky"
+        },
+        "ret": 0
+      }
+    },
+    "/api/baseconfigure": {
+      "status": 200,
+      "body": {
+        "TwoFAKeySet": true,
+        "adminLoginMode": "manual",
+        "baseconfigure": {
+          "AdminAccount": "666",
+          "AdminPassword": "<redacted>",
+          "AdminProxyIPHeaders": [],
+          "AdminWebListenHttpsPort": 0,
+          "AdminWebListenIP": "",
+          "AdminWebListenPort": 0,
+          "AdminWebListenTLS": true,
+          "AllowAllThirdAuthUsers": false,
+          "AllowInternetaccess": false,
+          "AutoOptionsFirewall": false,
+          "BackendServerListBackup": "",
+          "BackgroundBlur": 0,
+          "BackgroundColor": "",
+          "BackgroundImage": "",
+          "CatchPanic": false,
+          "ClientIdentity": {
+            "defaultRule": {
+              "action": "allow",
+              "authHeader": "",
+              "clientIPHeaders": [
+                "X-Forwarded-For"
+              ],
+              "ipMode": "proxy",
+              "trustedProxyCIDRs": []
+            },
+            "rules": null,
+            "version": 1
+          },
+          "ConfVer": 6,
+          "CustomDNSA": "",
+          "CustomDNSB": "",
+          "CustomDNSC": "",
+          "CustomDNSD": "",
+          "CustomDNSList": "114.114.114.114\ndefault\ndoh3@223.5.5.5",
+          "DeviceID": "",
+          "DisableAllowAllOrigins": true,
+          "DisableDeviceTelemetry": false,
+          "DisableModules": null,
+          "DisableNTPSync": false,
+          "DisableNTPSyncLog": false,
+          "EnableCustomBackgroundColor": false,
+          "EnableCustomBackgroundImage": false,
+          "EnableOpenToken": "<redacted>",
+          "EnableStatusHistory": false,
+          "EnableStatusProcessHistory": false,
+          "EnableThirdAuthLogin": false,
+          "EntryErrorResponse": null,
+          "FirewallAuditIntervalSeconds": 66,
+          "FirewallInitDelay": 5,
+          "ForceHTTPS": false,
+          "FrontendAccent": "",
+          "FrontendAccentPalette": null,
+          "FrontendDisableAutoExpandLeftMenu": false,
+          "FrontendLanguage": "",
+          "FrontendTheme": "",
+          "GCPercent": 10,
+          "GOMAXPROCS": 0,
+          "GlobalDisableFirewallOpt": false,
+          "GlobalNoLimitCIDRs": "127.0.0.1/32\n::1/128",
+          "HttpClientTimeout": 15,
+          "IgnoreAuthInfoCheck": false,
+          "IgnoreSafeURLCheck": false,
+          "IngressProtection": {
+            "classes": {
+              "adminClassify": {
+                "burst": 80,
+                "maxActive": 256,
+                "ratePerSecond": 120
+              },
+              "adminSession": {
+                "burst": 80,
+                "maxActive": 256,
+                "ratePerSecond": 120
+              },
+              "core": {
+                "burst": 40,
+                "maxActive": 128,
+                "ratePerSecond": 60
+              },
+              "public": {
+                "burst": 900,
+                "maxActive": 3072,
+                "ratePerSecond": 1800
+              },
+              "tunnelControl": {
+                "burst": 80,
+                "maxActive": 256,
+                "ratePerSecond": 120
+              }
+            },
+            "client": {
+              "probe": {
+                "autoBlockSeconds": 600,
+                "maxUniquePaths": 12,
+                "rate": {
+                  "burst": 12,
+                  "ratePerSecond": 4
+                },
+                "windowSeconds": 60
+              },
+              "protocolAbuse": {
+                "autoBlockSeconds": 600,
+                "maxEvents": 24,
+                "windowSeconds": 60
+              },
+              "transport": {
+                "burst": 80,
+                "maxActive": 64,
+                "ratePerSecond": 120
+              },
+              "udpEgress": {
+                "bytes": {
+                  "burst": 8388608,
+                  "ratePerSecond": 16777216
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 1000,
+                  "ratePerSecond": 2000
+                }
+              },
+              "udpPacket": {
+                "bytes": {
+                  "burst": 8388608,
+                  "ratePerSecond": 16777216
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 1000,
+                  "ratePerSecond": 2000
+                }
+              },
+              "udpSession": {
+                "burst": 120,
+                "maxActive": 128,
+                "ratePerSecond": 240
+              },
+              "work": {
+                "burst": 160,
+                "maxActive": 96,
+                "ratePerSecond": 160
+              }
+            },
+            "history": {
+              "enabled": false,
+              "maxDiskMiB": 128,
+              "maxGroups": 4096,
+              "maxTimestamps": 0,
+              "retentionDays": 7
+            },
+            "ipv4Prefixes": [
+              {
+                "bits": 24,
+                "probe": {
+                  "autoBlockSeconds": 0,
+                  "maxUniquePaths": 160,
+                  "rate": {
+                    "burst": 160,
+                    "ratePerSecond": 80
+                  },
+                  "windowSeconds": 60
+                },
+                "protocolAbuse": {
+                  "autoBlockSeconds": 0,
+                  "maxEvents": 192,
+                  "windowSeconds": 60
+                },
+                "transport": {
+                  "burst": 400,
+                  "maxActive": 512,
+                  "ratePerSecond": 800
+                },
+                "udpEgress": {
+                  "bytes": {
+                    "burst": 50331648,
+                    "ratePerSecond": 100663296
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 6000,
+                    "ratePerSecond": 12000
+                  }
+                },
+                "udpPacket": {
+                  "bytes": {
+                    "burst": 50331648,
+                    "ratePerSecond": 100663296
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 6000,
+                    "ratePerSecond": 12000
+                  }
+                },
+                "udpSession": {
+                  "burst": 800,
+                  "maxActive": 1024,
+                  "ratePerSecond": 1600
+                },
+                "work": {
+                  "burst": 600,
+                  "maxActive": 256,
+                  "ratePerSecond": 1200
+                }
+              }
+            ],
+            "ipv6Prefixes": [
+              {
+                "bits": 64,
+                "probe": {
+                  "autoBlockSeconds": 600,
+                  "maxUniquePaths": 48,
+                  "rate": {
+                    "burst": 40,
+                    "ratePerSecond": 16
+                  },
+                  "windowSeconds": 60
+                },
+                "protocolAbuse": {
+                  "autoBlockSeconds": 600,
+                  "maxEvents": 96,
+                  "windowSeconds": 60
+                },
+                "transport": {
+                  "burst": 160,
+                  "maxActive": 128,
+                  "ratePerSecond": 240
+                },
+                "udpEgress": {
+                  "bytes": {
+                    "burst": 16777216,
+                    "ratePerSecond": 33554432
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 2000,
+                    "ratePerSecond": 4000
+                  }
+                },
+                "udpPacket": {
+                  "bytes": {
+                    "burst": 16777216,
+                    "ratePerSecond": 33554432
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 2000,
+                    "ratePerSecond": 4000
+                  }
+                },
+                "udpSession": {
+                  "burst": 240,
+                  "maxActive": 256,
+                  "ratePerSecond": 480
+                },
+                "work": {
+                  "burst": 200,
+                  "maxActive": 128,
+                  "ratePerSecond": 320
+                }
+              },
+              {
+                "bits": 60,
+                "probe": {
+                  "autoBlockSeconds": 0,
+                  "maxUniquePaths": 128,
+                  "rate": {
+                    "burst": 128,
+                    "ratePerSecond": 64
+                  },
+                  "windowSeconds": 60
+                },
+                "protocolAbuse": {
+                  "autoBlockSeconds": 600,
+                  "maxEvents": 384,
+                  "windowSeconds": 60
+                },
+                "transport": {
+                  "burst": 400,
+                  "maxActive": 512,
+                  "ratePerSecond": 800
+                },
+                "udpEgress": {
+                  "bytes": {
+                    "burst": 50331648,
+                    "ratePerSecond": 100663296
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 6000,
+                    "ratePerSecond": 12000
+                  }
+                },
+                "udpPacket": {
+                  "bytes": {
+                    "burst": 50331648,
+                    "ratePerSecond": 100663296
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 6000,
+                    "ratePerSecond": 12000
+                  }
+                },
+                "udpSession": {
+                  "burst": 800,
+                  "maxActive": 1024,
+                  "ratePerSecond": 1600
+                },
+                "work": {
+                  "burst": 600,
+                  "maxActive": 256,
+                  "ratePerSecond": 1200
+                }
+              },
+              {
+                "bits": 56,
+                "probe": {
+                  "autoBlockSeconds": 0,
+                  "maxUniquePaths": 192,
+                  "rate": {
+                    "burst": 320,
+                    "ratePerSecond": 160
+                  },
+                  "windowSeconds": 60
+                },
+                "protocolAbuse": {
+                  "autoBlockSeconds": 0,
+                  "maxEvents": 768,
+                  "windowSeconds": 60
+                },
+                "transport": {
+                  "burst": 800,
+                  "maxActive": 1024,
+                  "ratePerSecond": 1600
+                },
+                "udpEgress": {
+                  "bytes": {
+                    "burst": 100663296,
+                    "ratePerSecond": 201326592
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 12000,
+                    "ratePerSecond": 24000
+                  }
+                },
+                "udpPacket": {
+                  "bytes": {
+                    "burst": 100663296,
+                    "ratePerSecond": 201326592
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 12000,
+                    "ratePerSecond": 24000
+                  }
+                },
+                "udpSession": {
+                  "burst": 1600,
+                  "maxActive": 2048,
+                  "ratePerSecond": 3200
+                },
+                "work": {
+                  "burst": 1200,
+                  "maxActive": 512,
+                  "ratePerSecond": 2400
+                }
+              },
+              {
+                "bits": 48,
+                "probe": {
+                  "autoBlockSeconds": 0,
+                  "maxUniquePaths": 224,
+                  "rate": {
+                    "burst": 640,
+                    "ratePerSecond": 320
+                  },
+                  "windowSeconds": 60
+                },
+                "protocolAbuse": {
+                  "autoBlockSeconds": 0,
+                  "maxEvents": 768,
+                  "windowSeconds": 60
+                },
+                "transport": {
+                  "burst": 2400,
+                  "maxActive": 3072,
+                  "ratePerSecond": 4800
+                },
+                "udpEgress": {
+                  "bytes": {
+                    "burst": 201326592,
+                    "ratePerSecond": 402653184
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 30000,
+                    "ratePerSecond": 60000
+                  }
+                },
+                "udpPacket": {
+                  "bytes": {
+                    "burst": 201326592,
+                    "ratePerSecond": 402653184
+                  },
+                  "maxPacketBytes": 65535,
+                  "packets": {
+                    "burst": 30000,
+                    "ratePerSecond": 60000
+                  }
+                },
+                "udpSession": {
+                  "burst": 3200,
+                  "maxActive": 4096,
+                  "ratePerSecond": 6400
+                },
+                "work": {
+                  "burst": 3600,
+                  "maxActive": 1536,
+                  "ratePerSecond": 7200
+                }
+              }
+            ],
+            "mode": "observe",
+            "preset": "balanced",
+            "pressure": {
+              "lifelineCPUPercent": 95,
+              "lifelineGoroutines": 0,
+              "publicCPUPercent": 75,
+              "publicGoroutines": 0
+            },
+            "reserved": {
+              "adminClassify": 32,
+              "adminSession": 0,
+              "core": 64,
+              "public": 0,
+              "tunnelControl": 32
+            },
+            "safeEntryProbe": {
+              "autoBlockSeconds": 0,
+              "maxUniquePaths": 192,
+              "rate": {
+                "burst": 200,
+                "ratePerSecond": 400
+              },
+              "windowSeconds": 60
+            },
+            "sourceExemptCIDRs": [
+              "127.0.0.1/32",
+              "::1/128"
+            ],
+            "sourceExemptIPInfo": {
+              "enabled": false,
+              "rules": null
+            },
+            "state": {
+              "identityIdleSeconds": 900,
+              "maxBlockedPrefixes": 4096,
+              "maxChallengesPerIP": 0,
+              "maxIdentityEntries": 65536,
+              "maxLoginChallenges": 0,
+              "maxRecentDecisionTimestamps": 0,
+              "maxRecentDecisions": 1024,
+              "maxUDPSessions": 0,
+              "udpSessionIdleSeconds": 0
+            },
+            "totalTCP": {
+              "burst": 1200,
+              "maxActive": 4096,
+              "ratePerSecond": 2400
+            },
+            "totalUDP": {
+              "burst": 1380,
+              "maxActive": 4096,
+              "ratePerSecond": 2760
+            },
+            "trustedProxyCIDRs": [],
+            "udpClasses": {
+              "adminClassify": {
+                "burst": 30,
+                "maxActive": 64,
+                "ratePerSecond": 60
+              },
+              "adminSession": {
+                "burst": 30,
+                "maxActive": 64,
+                "ratePerSecond": 60
+              },
+              "core": {
+                "burst": 120,
+                "maxActive": 256,
+                "ratePerSecond": 240
+              },
+              "public": {
+                "burst": 800,
+                "maxActive": 3072,
+                "ratePerSecond": 1600
+              },
+              "tunnelControl": {
+                "burst": 400,
+                "maxActive": 1024,
+                "ratePerSecond": 800
+              }
+            },
+            "udpEgressClasses": {
+              "adminClassify": {
+                "bytes": {
+                  "burst": 8388608,
+                  "ratePerSecond": 16777216
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 1000,
+                  "ratePerSecond": 2000
+                }
+              },
+              "adminSession": {
+                "bytes": {
+                  "burst": 16777216,
+                  "ratePerSecond": 33554432
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 2000,
+                  "ratePerSecond": 4000
+                }
+              },
+              "core": {
+                "bytes": {
+                  "burst": 33554432,
+                  "ratePerSecond": 67108864
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 4000,
+                  "ratePerSecond": 8000
+                }
+              },
+              "public": {
+                "bytes": {
+                  "burst": 201326592,
+                  "ratePerSecond": 402653184
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 35000,
+                  "ratePerSecond": 70000
+                }
+              },
+              "tunnelControl": {
+                "bytes": {
+                  "burst": 100663296,
+                  "ratePerSecond": 201326592
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 15000,
+                  "ratePerSecond": 30000
+                }
+              }
+            },
+            "udpEgressPackets": {
+              "bytes": {
+                "burst": 360710144,
+                "ratePerSecond": 721420288
+              },
+              "maxPacketBytes": 65535,
+              "packets": {
+                "burst": 57000,
+                "ratePerSecond": 114000
+              }
+            },
+            "udpPacketClasses": {
+              "adminClassify": {
+                "bytes": {
+                  "burst": 8388608,
+                  "ratePerSecond": 16777216
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 1000,
+                  "ratePerSecond": 2000
+                }
+              },
+              "adminSession": {
+                "bytes": {
+                  "burst": 16777216,
+                  "ratePerSecond": 33554432
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 2000,
+                  "ratePerSecond": 4000
+                }
+              },
+              "core": {
+                "bytes": {
+                  "burst": 33554432,
+                  "ratePerSecond": 67108864
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 4000,
+                  "ratePerSecond": 8000
+                }
+              },
+              "public": {
+                "bytes": {
+                  "burst": 201326592,
+                  "ratePerSecond": 402653184
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 35000,
+                  "ratePerSecond": 70000
+                }
+              },
+              "tunnelControl": {
+                "bytes": {
+                  "burst": 100663296,
+                  "ratePerSecond": 201326592
+                },
+                "maxPacketBytes": 65535,
+                "packets": {
+                  "burst": 15000,
+                  "ratePerSecond": 30000
+                }
+              }
+            },
+            "udpPackets": {
+              "bytes": {
+                "burst": 360710144,
+                "ratePerSecond": 721420288
+              },
+              "maxPacketBytes": 65535,
+              "packets": {
+                "burst": 57000,
+                "ratePerSecond": 114000
+              }
+            },
+            "udpReserved": {
+              "adminClassify": 0,
+              "adminSession": 0,
+              "core": 64,
+              "public": 0,
+              "tunnelControl": 256
+            },
+            "udpResponse": {
+              "initialAllowanceBytes": 8192,
+              "initialAllowancePackets": 16,
+              "maxAmplification": 16
+            },
+            "version": 5,
+            "work": {
+              "authentication": {
+                "burst": 128,
+                "maxActive": 64,
+                "ratePerSecond": 256
+              },
+              "decompression": {
+                "burst": 120,
+                "maxActive": 64,
+                "ratePerSecond": 240
+              },
+              "file": {
+                "burst": 400,
+                "maxActive": 256,
+                "ratePerSecond": 800
+              },
+              "httpRequest": {
+                "burst": 2000,
+                "maxActive": 1024,
+                "ratePerSecond": 4000
+              },
+              "outboundTCP": {
+                "burst": 600,
+                "maxActive": 1024,
+                "ratePerSecond": 1200
+              },
+              "parser": {
+                "burst": 800,
+                "maxActive": 256,
+                "ratePerSecond": 1600
+              },
+              "process": {
+                "burst": 32,
+                "maxActive": 32,
+                "ratePerSecond": 64
+              },
+              "storage": {
+                "burst": 120,
+                "maxActive": 96,
+                "ratePerSecond": 240
+              },
+              "task": {
+                "burst": 512,
+                "maxActive": 64,
+                "ratePerSecond": 1024
+              },
+              "tlsHandshake": {
+                "burst": 120,
+                "maxActive": 64,
+                "ratePerSecond": 240
+              },
+              "transfer": {
+                "burst": 6000,
+                "maxActive": 256,
+                "ratePerSecond": 12000
+              },
+              "waf": {
+                "burst": 404,
+                "maxActive": 129,
+                "ratePerSecond": 807
+              }
+            },
+            "workReserved": {
+              "authentication": {
+                "adminClassify": 16,
+                "adminSession": 0,
+                "core": 8,
+                "public": 0,
+                "tunnelControl": 0
+              },
+              "decompression": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 8,
+                "public": 0,
+                "tunnelControl": 0
+              },
+              "file": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 16,
+                "public": 0,
+                "tunnelControl": 0
+              },
+              "httpRequest": {
+                "adminClassify": 32,
+                "adminSession": 0,
+                "core": 64,
+                "public": 0,
+                "tunnelControl": 32
+              },
+              "outboundTCP": {
+                "adminClassify": 16,
+                "adminSession": 0,
+                "core": 64,
+                "public": 0,
+                "tunnelControl": 64
+              },
+              "parser": {
+                "adminClassify": 16,
+                "adminSession": 0,
+                "core": 16,
+                "public": 0,
+                "tunnelControl": 8
+              },
+              "process": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 8,
+                "public": 0,
+                "tunnelControl": 4
+              },
+              "storage": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 16,
+                "public": 0,
+                "tunnelControl": 0
+              },
+              "task": {
+                "adminClassify": 4,
+                "adminSession": 0,
+                "core": 16,
+                "public": 0,
+                "tunnelControl": 4
+              },
+              "tlsHandshake": {
+                "adminClassify": 8,
+                "adminSession": 0,
+                "core": 4,
+                "public": 0,
+                "tunnelControl": 4
+              },
+              "transfer": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 16,
+                "public": 0,
+                "tunnelControl": 16
+              },
+              "waf": {
+                "adminClassify": 0,
+                "adminSession": 0,
+                "core": 1,
+                "public": 0,
+                "tunnelControl": 0
+              }
+            }
+          },
+          "InsecureSkipVerify": false,
+          "Keys": null,
+          "LocalAuthLoginUserList": null,
+          "LogMaxSize": 1024,
+          "LoginAppearance": {
+            "Background": {
+              "Background": {
+                "Color": "",
+                "Fit": "cover",
+                "ImageIDs": [],
+                "IntervalSeconds": 300,
+                "MobilePosition": "",
+                "Mode": "fixed",
+                "Position": "center",
+                "Shuffle": false,
+                "Source": "theme"
+              },
+              "BackgroundBlur": 0,
+              "BackgroundColor": "",
+              "BackgroundImage": "",
+              "Independent": false,
+              "Mask": 0
+            },
+            "Card": {
+              "Blur": 16,
+              "Opacity": 82,
+              "Padding": 40,
+              "Radius": 20,
+              "Shadow": "theme",
+              "Style": "theme"
+            },
+            "CustomCSS": {
+              "Enabled": false,
+              "Source": ""
+            },
+            "Layout": {
+              "Horizontal": "center",
+              "MarginX": 40,
+              "MarginY": 40,
+              "OffsetX": 0,
+              "OffsetXPx": 0,
+              "OffsetY": 0,
+              "OffsetYPx": 0,
+              "Vertical": "center",
+              "Width": 420
+            },
+            "Version": 1
+          },
+          "MaxConsecutiveLoginFailures": 10,
+          "NTPServerList": [
+            "ntp.tuna.tsinghua.edu.cn",
+            "time1.cloud.tencent.com",
+            "time.cloudflare.com",
+            "ntp.aliyun.com",
+            "ntp.se",
+            "pool.ntp.org",
+            "2606:4700:f1::1",
+            "162.159.200.1"
+          ],
+          "OpenToken": "<redacted>",
+          "OpenTokenConfirmed": "<redacted>",
+          "OriginsList": "",
+          "PageTitlePrefix": "",
+          "ProgramLogLevel": "info",
+          "ProxyProtocolTrustedCIDRs": "",
+          "RestartAfterPanic": true,
+          "SafeURL": "",
+          "ServerProtocol": {
+            "firstByteTimeoutSeconds": 5,
+            "http2MaxConcurrentStreams": 128,
+            "http3AddressValidation": "always",
+            "http3MaxConcurrentStreams": 128,
+            "idleTimeoutSeconds": 60,
+            "maxHeaderBytes": 131072,
+            "muxClassificationTimeoutSeconds": 3,
+            "readHeaderTimeoutSeconds": 10,
+            "readTimeoutSeconds": 60,
+            "responseWriteIdleSeconds": 30,
+            "tlsHandshakeTimeoutSeconds": 10,
+            "uploadReadIdleSeconds": 60,
+            "writeTimeoutSeconds": 30
+          },
+          "SetGCPercent": false,
+          "StatNetInterfaceList": null,
+          "StatusHistoryRetentionDays": 30,
+          "StatusHistorySampleIntervalSeconds": 60,
+          "StatusProcessCPUHistoryRetentionDays": 7,
+          "StatusProcessHistorySampleIntervalSeconds": 30,
+          "StatusProcessHistoryTopN": 5,
+          "StatusProcessMemoryHistoryRetentionDays": 7,
+          "ThirdAuthLoginSkipTwoFA": false,
+          "ThirdAuthLoginUserList": null,
+          "TimeZone": "Asia/Shanghai",
+          "TokenExpirationHour": 0,
+          "TwoFADigits": 6,
+          "TwoFAEnable": false,
+          "TwoFAKey": "",
+          "hiddenModules": null,
+          "hideMoreFeatures": false
+        },
+        "deviceTelemetryPasswordChanged": "<redacted>",
+        "localAuthUserList": [],
+        "netinterfaces": [
+          {
+            "addrs": [
+              {
+                "addr": "127.0.0.1/8"
+              },
+              {
+                "addr": "::1/128"
+              }
+            ],
+            "flags": [
+              "up",
+              "loopback"
+            ],
+            "hardwareAddr": "",
+            "index": 1,
+            "mtu": 65536,
+            "name": "lo"
+          },
+          {
+            "addrs": [],
+            "flags": [
+              "up",
+              "broadcast",
+              "multicast"
+            ],
+            "hardwareAddr": "7c:2b:e1:11:9d:b5",
+            "index": 2,
+            "mtu": 1500,
+            "name": "eth0"
+          },
+          {
+            "addrs": [
+              {
+                "addr": "192.168.10.157/24"
+              },
+              {
+                "addr": "2409:8a55:50f9:2930:7e2b:e1ff:fe11:9db5/64"
+              },
+              {
+                "addr": "2409:8a55:50f9:2930::352/128"
+              },
+              {
+                "addr": "fe80::7e2b:e1ff:fe11:9db5/64"
+              }
+            ],
+            "flags": [
+              "up",
+              "broadcast",
+              "multicast"
+            ],
+            "hardwareAddr": "7c:2b:e1:11:9d:b5",
+            "index": 3,
+            "mtu": 1500,
+            "name": "br-lan"
+          },
+          {
+            "addrs": [
+              {
+                "addr": "172.17.0.1/16"
+              },
+              {
+                "addr": "fe80::bc30:1dff:fe6e:ea9b/64"
+              }
+            ],
+            "flags": [
+              "up",
+              "broadcast",
+              "multicast"
+            ],
+            "hardwareAddr": "be:30:1d:6e:ea:9b",
+            "index": 4,
+            "mtu": 1500,
+            "name": "docker0"
+          },
+          {
+            "addrs": [
+              {
+                "addr": "fe80::a8a6:1bff:fe14:f744/64"
+              }
+            ],
+            "flags": [
+              "up",
+              "broadcast",
+              "multicast"
+            ],
+            "hardwareAddr": "aa:a6:1b:14:f7:44",
+            "index": 67,
+            "mtu": 1500,
+            "name": "vethe1fa234"
+          }
+        ],
+        "resourceCapacity": {
+          "limits": {
+            "maxChallengesPerIP": 0,
+            "maxLoginChallenges": 0,
+            "work": {
+              "authentication": {
+                "maxActive": 64,
+                "reserved": {
+                  "adminClassify": 16,
+                  "adminSession": 0,
+                  "core": 8,
+                  "public": 0,
+                  "tunnelControl": 0
+                }
+              },
+              "decompression": {
+                "maxActive": 64,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 8,
+                  "public": 0,
+                  "tunnelControl": 0
+                }
+              },
+              "file": {
+                "maxActive": 256,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 16,
+                  "public": 0,
+                  "tunnelControl": 0
+                }
+              },
+              "http_request": {
+                "maxActive": 1024,
+                "reserved": {
+                  "adminClassify": 32,
+                  "adminSession": 0,
+                  "core": 64,
+                  "public": 0,
+                  "tunnelControl": 32
+                }
+              },
+              "outbound_tcp": {
+                "maxActive": 1024,
+                "reserved": {
+                  "adminClassify": 16,
+                  "adminSession": 0,
+                  "core": 64,
+                  "public": 0,
+                  "tunnelControl": 64
+                }
+              },
+              "parser": {
+                "maxActive": 256,
+                "reserved": {
+                  "adminClassify": 16,
+                  "adminSession": 0,
+                  "core": 16,
+                  "public": 0,
+                  "tunnelControl": 8
+                }
+              },
+              "process": {
+                "maxActive": 32,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 8,
+                  "public": 0,
+                  "tunnelControl": 4
+                }
+              },
+              "storage": {
+                "maxActive": 96,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 16,
+                  "public": 0,
+                  "tunnelControl": 0
+                }
+              },
+              "task": {
+                "maxActive": 64,
+                "reserved": {
+                  "adminClassify": 4,
+                  "adminSession": 0,
+                  "core": 16,
+                  "public": 0,
+                  "tunnelControl": 4
+                }
+              },
+              "tls_handshake": {
+                "maxActive": 64,
+                "reserved": {
+                  "adminClassify": 8,
+                  "adminSession": 0,
+                  "core": 4,
+                  "public": 0,
+                  "tunnelControl": 4
+                }
+              },
+              "transfer": {
+                "maxActive": 256,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 16,
+                  "public": 0,
+                  "tunnelControl": 16
+                }
+              },
+              "waf": {
+                "maxActive": 129,
+                "reserved": {
+                  "adminClassify": 0,
+                  "adminSession": 0,
+                  "core": 1,
+                  "public": 0,
+                  "tunnelControl": 0
+                }
+              }
+            }
+          },
+          "owner": "core",
+          "presets": {
+            "balanced": {
+              "maxChallengesPerIP": 0,
+              "maxLoginChallenges": 0,
+              "work": {
+                "authentication": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "decompression": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "file": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "http_request": {
+                  "maxActive": 1024,
+                  "reserved": {
+                    "adminClassify": 32,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 32
+                  }
+                },
+                "outbound_tcp": {
+                  "maxActive": 1024,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 64
+                  }
+                },
+                "parser": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 8
+                  }
+                },
+                "process": {
+                  "maxActive": 32,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "storage": {
+                  "maxActive": 96,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "task": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 4,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "tls_handshake": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 8,
+                    "adminSession": 0,
+                    "core": 4,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "transfer": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 16
+                  }
+                },
+                "waf": {
+                  "maxActive": 129,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 1,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                }
+              }
+            },
+            "high_throughput": {
+              "maxChallengesPerIP": 0,
+              "maxLoginChallenges": 0,
+              "work": {
+                "authentication": {
+                  "maxActive": 128,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "decompression": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "file": {
+                  "maxActive": 2048,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "http_request": {
+                  "maxActive": 4096,
+                  "reserved": {
+                    "adminClassify": 32,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 32
+                  }
+                },
+                "outbound_tcp": {
+                  "maxActive": 4096,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 64
+                  }
+                },
+                "parser": {
+                  "maxActive": 2048,
+                  "reserved": {
+                    "adminClassify": 64,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 64
+                  }
+                },
+                "process": {
+                  "maxActive": 32,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "storage": {
+                  "maxActive": 512,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "task": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 4,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "tls_handshake": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 8,
+                    "adminSession": 0,
+                    "core": 4,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "transfer": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 16
+                  }
+                },
+                "waf": {
+                  "maxActive": 129,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 1,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                }
+              }
+            },
+            "strict": {
+              "maxChallengesPerIP": 0,
+              "maxLoginChallenges": 0,
+              "work": {
+                "authentication": {
+                  "maxActive": 44,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "decompression": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "file": {
+                  "maxActive": 128,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "http_request": {
+                  "maxActive": 512,
+                  "reserved": {
+                    "adminClassify": 32,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 32
+                  }
+                },
+                "outbound_tcp": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 64,
+                    "public": 0,
+                    "tunnelControl": 64
+                  }
+                },
+                "parser": {
+                  "maxActive": 128,
+                  "reserved": {
+                    "adminClassify": 16,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 8
+                  }
+                },
+                "process": {
+                  "maxActive": 32,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 8,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "storage": {
+                  "maxActive": 48,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                },
+                "task": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 4,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "tls_handshake": {
+                  "maxActive": 64,
+                  "reserved": {
+                    "adminClassify": 8,
+                    "adminSession": 0,
+                    "core": 4,
+                    "public": 0,
+                    "tunnelControl": 4
+                  }
+                },
+                "transfer": {
+                  "maxActive": 256,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 16,
+                    "public": 0,
+                    "tunnelControl": 16
+                  }
+                },
+                "waf": {
+                  "maxActive": 129,
+                  "reserved": {
+                    "adminClassify": 0,
+                    "adminSession": 0,
+                    "core": 1,
+                    "public": 0,
+                    "tunnelControl": 0
+                  }
+                }
+              }
+            }
+          },
+          "usageAvailable": true
+        },
+        "ret": 0,
+        "serverProtocolRestartRequired": false,
+        "serviceStatus": -1,
+        "snapshotRevision": 1,
+        "supportsExplicitPasswordChange": "<redacted>",
+        "thirdAuthUserList": null
+      }
+    },
+    "/api/status": {
+      "status": 200,
+      "body": {
+        "data": {
+          "HeapInuse": "<redacted>",
+          "NumForcedGC": 0,
+          "NumGC": 0,
+          "currentProcessUsedCPU": "<redacted>",
+          "currentTCPConnections": "0",
+          "currentUDPConnections": "0",
+          "goroutine": "<redacted>",
+          "handleCount": 0,
+          "lastNetInSpeed": 0,
+          "lastNetOutSpeed": 0,
+          "maxTCPConnections": "1024",
+          "netin": 0,
+          "netout": 0,
+          "processUsedMem": "<redacted>",
+          "queryTime": "<redacted>",
+          "runTime": "<redacted>",
+          "systemBootTime": "<redacted>",
+          "totleMem": 8272044032,
+          "unusedMem": 863952896,
+          "usedCPU": "0.00%",
+          "usedMem": 5631135744
+        },
+        "ret": 0
+      }
+    },
+    "/api/status/module-overview": {
+      "status": 200,
+      "body": {
+        "modules": [],
+        "ret": 0
+      }
+    },
+    "/api/status/host-overview": {
+      "status": 200,
+      "body": {
+        "overview": {
+          "establishedCount": 13,
+          "externalConnections": 25,
+          "listeningConnections": 268,
+          "listeningProcesses": 26,
+          "runningProcesses": 27,
+          "totalConnections": 336,
+          "totalProcesses": 27
+        },
+        "ret": 0
+      }
+    },
+    "/api/status/storage-capacity": {
+      "status": 200,
+      "body": {
+        "capacity": {
+          "choices": [],
+          "mode": "auto",
+          "state": "waiting",
+          "volumes": []
+        },
+        "ret": 0
+      }
+    },
+    "/api/status/history/meta": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "dbSizeBytes": 0,
+          "earliestRecordAt": 0,
+          "enabled": false,
+          "lastSampleAt": 0,
+          "lastSampleError": "",
+          "latestRecordAt": 0,
+          "processCPUEarliestRecordAt": 0,
+          "processCPUHistoryRetentionDays": 7,
+          "processCPULatestRecordAt": 0,
+          "processHistoryEnabled": false,
+          "processHistorySupported": true,
+          "processMemoryEarliestRecordAt": 0,
+          "processMemoryHistoryRetentionDays": 7,
+          "processMemoryLatestRecordAt": 0,
+          "processRankLimit": 5,
+          "processSampleIntervalSeconds": 30,
+          "recordingStartedAt": 0,
+          "retentionDays": 30,
+          "sampleIntervalSeconds": 60
+        },
+        "ret": 0
+      }
+    },
+    "/api/status/history": {
+      "status": 200,
+      "body": {
+        "msg": "invalid time range",
+        "ret": 1
+      }
+    },
+    "/api/modules/list": {
+      "status": 200,
+      "body": {
+        "Modules": [
+          "ingressprotection",
+          "logscenter",
+          "thirdPartyAuthManager",
+          "messagechannels",
+          "ssl",
+          "acme",
+          "eventcenter",
+          "ipfilter",
+          "securitygroups",
+          "nativepasskey",
+          "cron",
+          "storagemanagement",
+          "webterminal",
+          "ddns",
+          "wol",
+          "ftpserver",
+          "webdav",
+          "portforward",
+          "iconlib",
+          "luckyid",
+          "reverseproxy",
+          "stun",
+          "luckypanel",
+          "ipdb"
+        ],
+        "baseURL": "",
+        "detailedModules": [
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ingressprotection",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "Ingress Protection",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": false
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "logscenter",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "日志中心",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "thirdPartyAuthManager",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "thirdPartyAuthManager",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "messagechannels",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "消息渠道",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ssl",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "SSL",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "acme",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "ACME",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": false
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "eventcenter",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "事件中心",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ipfilter",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "IP过滤器",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "securitygroups",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "安全组",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "nativepasskey",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "Native Passkey",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "cron",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "计划任务",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "storagemanagement",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "存储管理",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "webterminal",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "Web终端",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ddns",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "动态域名",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "wol",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "网络唤醒",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ftpserver",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "FTP服务",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "webdav",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "WebDAV",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "portforward",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "端口转发",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "iconlib",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "IconLib",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "luckyid",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "LuckyID",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "reverseproxy",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "Web服务",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "stun",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "STUN内网穿透",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "luckypanel",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "LuckyPanel",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": false
+          },
+          {
+            "available": true,
+            "hasKey": false,
+            "key": "ipdb",
+            "lifecycleReason": "",
+            "lifecycleState": "running",
+            "name": "IP地址库",
+            "statusError": "",
+            "verificationReason": "",
+            "verified": true,
+            "verifyEnabled": false,
+            "verifySupported": true
+          }
+        ],
+        "extraModules": [
+          "web_ech",
+          "web_snirouting"
+        ],
+        "hiddenModules": null,
+        "hideMoreFeatures": false,
+        "isDefaultAuthInfo": true,
+        "modulesVerifyStatus": {
+          "acme": false,
+          "cron": false,
+          "ddns": false,
+          "eventcenter": false,
+          "ftpserver": false,
+          "iconlib": false,
+          "ingressprotection": false,
+          "ipdb": false,
+          "ipfilter": false,
+          "logscenter": false,
+          "luckyid": false,
+          "luckypanel": false,
+          "messagechannels": false,
+          "nativepasskey": false,
+          "portforward": false,
+          "reverseproxy": false,
+          "securitygroups": false,
+          "ssl": false,
+          "storagemanagement": false,
+          "stun": false,
+          "thirdPartyAuthManager": false,
+          "webdav": false,
+          "webterminal": false,
+          "wol": false
+        },
+        "noSetSafeURL": true,
+        "ret": 0,
+        "u": 0
+      }
+    },
+    "/api/logs": {
+      "status": 200,
+      "body": {
+        "logs": [
+          {
+            "log": "配置目录：/tmp/lucky-parity-oracle-r8hhGR",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "可以将下面指令加入cron计划任务，每分钟定时检测lucky进程意外退出影响使用。",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "*/1 * * * * test -z \"$(pidof lucky)\" && /workspace/lucky-official/lucky -port 34941 -cd /tmp/lucky-parity-oracle-r8hhGR  >/dev/null 2>&1",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "启动信息 | 运行模式 | prod",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "启动信息 | 版本 | 3.10.0 commit 915b2dbc5ee1d2604ae81ca4083fa93f6f751df1，构建时间 2026-12-07T14:34:11Z",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "启动信息 | HTTP 监听 | http://:34941",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "管理后台 · 密码 · 登录成功 · 账号 666 · [客户端 IP：127.0.0.1]",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "启动信息 | HTTPS 监听 | https://:16602",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "LuckyWeb 启动成功",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | ingressprotection | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | logscenter | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | messagechannels | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | ssl | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | thirdPartyAuthManager | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | acme | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | securitygroups | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | eventcenter | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | nativepasskey | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | cron | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | storagemanagement | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | webterminal | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | ddns | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | wol | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | ftpserver | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | webdav | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | portforward | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | iconlib | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | luckyid | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | reverseproxy | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | stun | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | ipdb | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          },
+          {
+            "log": "模块启动 | luckypanel | 已启动",
+            "time": "<time>",
+            "timestamp": "<redacted>"
+          }
+        ],
+        "logsCount": 32,
+        "ret": 0
+      }
+    },
+    "/api/netinterfaces": {
+      "status": 200,
+      "body": {
+        "data": {
+          "IPv4NewInterfaces": [
+            {
+              "AddressList": [
+                "192.168.10.157"
+              ],
+              "HardwareAddr": "7c:2b:e1:11:9d:b5",
+              "NetInterfaceName": "<redacted>"
+            },
+            {
+              "AddressList": [
+                "172.17.0.1"
+              ],
+              "HardwareAddr": "be:30:1d:6e:ea:9b",
+              "NetInterfaceName": "<redacted>"
+            }
+          ],
+          "IPv6NewInterfaces": [
+            {
+              "AddressList": [
+                "2409:8a55:50f9:2930::352",
+                "2409:8a55:50f9:2930:7e2b:e1ff:fe11:9db5"
+              ],
+              "HardwareAddr": "",
+              "NetInterfaceName": "<redacted>"
+            }
+          ]
+        },
+        "ret": 0
+      }
+    },
+    "/api/twofapassword": {
+      "status": 200,
+      "body": {
+        "msg": "两步验证未启用",
+        "ret": 1
+      }
+    },
+    "/api/oauth/status": {
+      "status": 200,
+      "body": {
+        "auth": false,
+        "ret": 0
+      }
+    },
+    "/api/backgrounds": {
+      "status": 200,
+      "body": {
+        "assets": [],
+        "ret": 0
+      }
+    }
+  }
+}

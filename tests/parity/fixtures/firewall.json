@@ -1,0 +1,19 @@
+{
+  "module": "firewall",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/firewall/status": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "status": {
+          "backend": "",
+          "detectedAt": "2026-12-20T17:18:56.726495919+08:00",
+          "lastChecked": "2026-12-20T17:18:56.726537652+08:00",
+          "state": "unavailable"
+        }
+      }
+    }
+  }
+}

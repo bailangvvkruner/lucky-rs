@@ -1,0 +1,72 @@
+{
+  "module": "luckypanel",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/lightpanel/v1/panels": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "requestId": "lp_1b75a6a2fb97ae6fb525d657a93cdb32"
+      }
+    },
+    "/api/lightpanel/v1/settings": {
+      "status": 200,
+      "body": {
+        "data": {
+          "capabilities": {
+            "cloudflared": false,
+            "cron": true,
+            "docker": false,
+            "eventcenter": true,
+            "frp": false,
+            "history": true,
+            "iconlib": true,
+            "logscenter": true,
+            "portforward": true,
+            "rclone": false,
+            "storagemanagement": true,
+            "stun": true,
+            "web": true,
+            "wol": true
+          },
+          "historyStatus": {
+            "cleaning": false,
+            "releasedBytes": 0
+          },
+          "listener": {
+            "address": "",
+            "tls": false
+          },
+          "listening": {
+            "address": "",
+            "tls": false
+          },
+          "network": {
+            "prefixes": [
+              "127.0.0.0/8",
+              "::1/128",
+              "10.0.0.0/8",
+              "172.16.0.0/12",
+              "192.168.0.0/16",
+              "fc00::/7"
+            ],
+            "trustedProxies": []
+          },
+          "referenceStatus": [],
+          "references": [],
+          "retention": {
+            "dailyDays": 365,
+            "hourlyDays": 90,
+            "maxBytes": 268435456,
+            "processDays": 5,
+            "rawDays": 7
+          },
+          "revision": "lp_8ca5cdd5d9b0fd1e295bf72bb7f29ff1",
+          "usedBytes": 1917
+        },
+        "requestId": "lp_4ced710f2dd64c0580974d222359f20f"
+      }
+    }
+  }
+}

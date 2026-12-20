@@ -1,0 +1,25 @@
+{
+  "module": "webdav",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/webdav/status": {
+      "status": 200,
+      "body": {
+        "errMsg": "",
+        "ret": 0,
+        "status": false
+      }
+    },
+    "/api/webdav/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    }
+  }
+}

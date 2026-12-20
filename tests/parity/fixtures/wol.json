@@ -1,0 +1,65 @@
+{
+  "module": "wol",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/wol/devices": {
+      "status": 200,
+      "body": {
+        "groupRevision": 5,
+        "groups": [
+          {
+            "Collapsed": false,
+            "Key": "default",
+            "Name": ""
+          }
+        ],
+        "lastLogs": null,
+        "list": null,
+        "logsError": "",
+        "logsPartial": false,
+        "ret": 0
+      }
+    },
+    "/api/wol/devices_lite": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/wol/logs": {
+      "status": 200,
+      "body": {
+        "hasMore": false,
+        "loadedCount": 0,
+        "logs": null,
+        "msg": "",
+        "page": 1,
+        "pageSize": 10,
+        "partial": false,
+        "ret": 0,
+        "total": 0,
+        "totalExact": true
+      }
+    },
+    "/api/wol/management": {
+      "status": 200,
+      "body": {
+        "connections": null,
+        "groupRevision": 5,
+        "groups": [
+          {
+            "Collapsed": false,
+            "Key": "default",
+            "Name": ""
+          }
+        ],
+        "references": {},
+        "ret": 0,
+        "webTerminalAvailable": true,
+        "webTerminalConnections": []
+      }
+    }
+  }
+}

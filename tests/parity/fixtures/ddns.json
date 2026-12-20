@@ -1,0 +1,254 @@
+{
+  "module": "ddns",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/ddnstasklist": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "ret": 0
+      }
+    },
+    "/api/ddns/configure": {
+      "status": 200,
+      "body": {
+        "ddnsconfigure": {
+          "CustomDomainSuffix": "com.cn\nnet.cn\norg.cn\ngov.cn\nedu.cn\neu.org\nac.cn\nbj.cn\nsh.cn\ntj.cn\ncq.cn\nhe.cn\nsx.cn\nnm.cn\nln.cn\njl.cn\nhl.cn\njs.cn\nzj.cn\nah.cn\nfj.cn\njx.cn\nsd.cn\nha.cn\nhb.cn\nhn.cn\ngd.cn\ngx.cn\nhi.cn\nsc.cn\ngz.cn\nyn.cn\nxz.cn\nsn.cn\ngs.cn\nqh.cn\nnx.cn\nxj.cn\ntw.cn\nhk.cn\nmo.cn\nus.org\nuk.net\nuk.com\nde.com\ncn.com\nbr.com\nar.com\nhu.com\nno.com\nqc.com\nru.com\nsa.com\nse.com\nza.com\ncom.de\ncom.se\ncom.au\ncom.br\ncom.mx\nco.jp\nco.uk\nco.za\nco.nz\nco.th\nco.kr\nco.id\nco.il\ndns.army\ndns.navy\ndynv6.net\nv6.army\nv6.navy\nv6.rocks\ncamdvr.org\ncasacam.net\nddnsfree.com\nddnsfree.com\nddnsgeek.com\nfreeddns.org\ngiize.com\ngleeze.com\nkozow.com\nloseyourip.com\nmywire.org\nooguy.com\ntheworkpc.com\nwebredirect.org\n1cooldns.com\n4cloud.click\nbumbleshrimp.com\ndynuddns.com\ndynuddns.net\nddnsguru.com\nmysynology.net\ncloudns.org\nus.ci\ncc.cd\ncn.mt\nccwu.cc\nbbroot.com\ncloudns.biz\nfree.hr\nfreemyip.com\nduckdns.org\n",
+          "CustomFullDomain": "",
+          "Enable": true,
+          "FirstCheckDelay": 16,
+          "Intervals": 36,
+          "LogLevel": "info",
+          "RetryCount": 0,
+          "RetryInterval": 0,
+          "WebHookTimeout": 0,
+          "WebhookDisableCallbackSuccessContentCheck": false,
+          "WebhookEnable": false,
+          "WebhookHeaders": null,
+          "WebhookInsecureSkipVerify": false,
+          "WebhookLocalAddr": "",
+          "WebhookMethod": "",
+          "WebhookNetworkType": "",
+          "WebhookProxy": "",
+          "WebhookProxyAddr": "",
+          "WebhookProxyPassword": "<redacted>",
+          "WebhookProxyUser": "",
+          "WebhookRequestBody": "",
+          "WebhookSuccessContent": null,
+          "WebhookURL": ""
+        },
+        "ret": 0
+      }
+    },
+    "/api/ddns/credential-sources": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "ret": 0
+      }
+    },
+    "/api/ddns/ip-source-defaults": {
+      "status": 200,
+      "body": {
+        "data": {
+          "ipv6Interface": "br-lan"
+        },
+        "ret": 0
+      }
+    },
+    "/api/ddns/logs": {
+      "status": 200,
+      "body": {
+        "hasMore": false,
+        "loadedCount": 0,
+        "logs": null,
+        "msg": "",
+        "page": 0,
+        "pageSize": 10,
+        "partial": false,
+        "ret": 0,
+        "total": 0,
+        "totalExact": true
+      }
+    },
+    "/api/ddns/expanded": {
+      "status": 200,
+      "body": {
+        "msg": "DDNSTaskKeyCannotBeEmpty",
+        "ret": 1
+      }
+    },
+    "/api/ddns/router-providers": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "id": "ikuai",
+            "protocols": [
+              {
+                "addressMode": "primary",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "web",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              },
+              {
+                "addressMode": "primary",
+                "authentication": "token",
+                "families": [
+                  4
+                ],
+                "id": "api"
+              }
+            ]
+          },
+          {
+            "id": "openwrt",
+            "protocols": [
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "ubus",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              },
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "ssh",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              }
+            ]
+          },
+          {
+            "id": "routeros",
+            "protocols": [
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "api",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              },
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "api-ssl",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              },
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "rest",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              },
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "ssh",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              }
+            ]
+          },
+          {
+            "id": "xiaomi",
+            "protocols": [
+              {
+                "addressMode": "primary",
+                "authentication": "password-only",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "web"
+              },
+              {
+                "addressMode": "all",
+                "authentication": "password",
+                "families": [
+                  4,
+                  6
+                ],
+                "id": "ssh",
+                "ipv6LANPrefixes": true,
+                "ipv6Neighbors": true
+              }
+            ]
+          }
+        ],
+        "ret": 0
+      }
+    },
+    "/api/ddns/odhcpdclients": {
+      "status": 200,
+      "body": {
+        "msg": "DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)",
+        "path": "",
+        "ret": 1
+      }
+    },
+    "/api/ddns/enable": {
+      "status": 200,
+      "body": {
+        "msg": "开关DDNS任务出错:ItemNotFoundForKey ",
+        "ret": 1
+      }
+    },
+    "/api/ddns/ipsectionexpanded": {
+      "status": 200,
+      "body": {
+        "msg": "DDNSTaskKeyCannotBeEmpty",
+        "ret": 1
+      }
+    },
+    "/api/ddns/lastlogs": {
+      "status": 200,
+      "body": {
+        "lastLogs": [
+          {
+            "Level": "warn",
+            "LogContent": "获取 ODHCPD 设备信息失败：DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)",
+            "LogTime": "2026/12/20 17:18:57",
+            "ShowTime": false
+          }
+        ],
+        "msg": "",
+        "partial": false,
+        "ret": 0
+      }
+    }
+  }
+}

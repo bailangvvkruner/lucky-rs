@@ -1,0 +1,895 @@
+{
+  "module": "logscenter",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/logscenter/config": {
+      "status": 200,
+      "body": {
+        "config": {
+          "Archive": {
+            "CompressAfterDays": 7,
+            "DefaultRetentionDays": 90,
+            "DeleteLocalAfterUpload": false,
+            "Enabled": false,
+            "ExternalBackend": "webdav",
+            "ExternalEnabled": false,
+            "ExternalEndpoint": "",
+            "KeepLocalAfterUploadDays": 7,
+            "UploadRetryMax": 3
+          },
+          "ConfigVersion": 1,
+          "Export": {
+            "ExportTimeoutSeconds": 300,
+            "MaxConcurrentExports": 2,
+            "MaxExportRangeDays": 31,
+            "MaxExportRecords": 200000,
+            "MaxExportSizeMB": 256
+          },
+          "Local": {
+            "CleanupMaxDurationSeconds": 0,
+            "CleanupMaxFilesPerRun": 200,
+            "DefaultLocation": "default",
+            "Enabled": true,
+            "Locations": [
+              {
+                "CleanupTargetSizeMB": 450,
+                "DefaultRetentionDays": 30,
+                "DropPolicy": "drop_oldest",
+                "Enabled": false,
+                "ExactTotalEnabled": true,
+                "ExactTotalMaxFiles": 200,
+                "FlushBytesKB": 64,
+                "FlushIntervalSeconds": 1,
+                "IdleCloseAfterSeconds": 60,
+                "Key": "default",
+                "MaxFileSizeMB": 10,
+                "MaxOpenWriters": 64,
+                "MaxQueueBytesMB": 32,
+                "MaxQueueBytesPerStreamMB": 8,
+                "MaxQueueRecords": 1000,
+                "MaxQueueRecordsPerStream": 1000,
+                "MaxRecordsPerFile": 100000,
+                "MaxTotalSizeMB": 512,
+                "MinFreeSpaceMB": 256,
+                "Name": "Default",
+                "QueryEnabled": true,
+                "Root": "logs",
+                "WriterBufferSizeKB": 16
+              }
+            ],
+            "RetentionCheckIntervalHours": 6,
+            "RetentionCheckJitterMinutes": 30,
+            "ShutdownDrainTimeoutSeconds": 10,
+            "ShutdownFinalSync": true
+          },
+          "Memory": {
+            "DefaultMaxEntries": 256,
+            "Enabled": true,
+            "MaxFieldsBytes": 16384,
+            "MaxLineBytes": 32768,
+            "MaxMessageBytes": 8192
+          },
+          "Query": {
+            "DefaultRecentLimit": 100,
+            "IncludeArchiveInQuery": true,
+            "KeywordMaxLength": 128,
+            "MaxQueryLimit": 1000,
+            "MaxScanFiles": 200
+          },
+          "Remote": {
+            "Enabled": false,
+            "Endpoint": "",
+            "QueryEnabled": false,
+            "Type": "loki"
+          },
+          "TimeZone": "local"
+        },
+        "locationQuerySupported": true,
+        "ret": 0
+      }
+    },
+    "/api/logscenter/stats": {
+      "status": 200,
+      "body": {
+        "associations": {},
+        "ret": 0,
+        "stats": {
+          "localFileCount": 0,
+          "localUsedBytes": 0,
+          "locations": [
+            {
+              "cleanup": {
+                "deletedBytes": 0,
+                "deletedFiles": 0,
+                "state": "",
+                "targetReached": false
+              },
+              "cleanupTargetBytes": 471859200,
+              "cleanupTriggerBytes": 504365056,
+              "droppedBytes": 0,
+              "droppedRecords": 0,
+              "enabled": false,
+              "error": "日志保存位置 default 已禁用",
+              "estimatedRetentionSeconds": 0,
+              "fileCount": 0,
+              "health": "paused",
+              "key": "default",
+              "maxTotalBytes": 536870912,
+              "minFreeBytes": 268435456,
+              "name": "Default",
+              "otherBytes": 0,
+              "pathExists": false,
+              "queryEnabled": true,
+              "queueDepth": 0,
+              "root": "<path>",
+              "streamCount": 0,
+              "usageKnown": true,
+              "usedBytes": 0,
+              "writeBytesPerSecond": 0,
+              "writePaused": true
+            }
+          ],
+          "memoryRecords": 41,
+          "streamsDisabled": 0,
+          "streamsLocalEnabled": 0,
+          "streamsOrphan": 0,
+          "streamsTotal": 20
+        }
+      }
+    },
+    "/api/logscenter/storage": {
+      "status": 200,
+      "body": {
+        "associations": {},
+        "items": [
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "计划任务",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "cron",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "cron",
+              "name": "计划任务",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "cron_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "动态域名",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ddns",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "ddns",
+              "name": "动态域名",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "ddns_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "FTP服务",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ftpserver",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "ftpserver",
+              "name": "FTP服务",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "ftpserver_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "IconLib",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "iconlib",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "iconlib",
+              "name": "IconLib",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "iconlib_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "IP地址库",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ipdb",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "ipdb",
+              "name": "IP地址库",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "ipdb_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "IP过滤器 / 端口诱捕",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "owner": {
+              "canNavigate": false,
+              "key": "porttrap",
+              "module": "ipfilter",
+              "name": "IP过滤器 / 端口诱捕",
+              "state": "unconfirmed"
+            },
+            "ownerKey": "porttrap",
+            "startMs": 0,
+            "status": "active",
+            "stream": "ipfilter_porttrap",
+            "type": "service",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "globalblacklist",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e",
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "owner": {
+              "canNavigate": false,
+              "key": "globalblacklist",
+              "module": "ipfilter",
+              "name": "globalblacklist",
+              "state": "unconfirmed"
+            },
+            "ownerKey": "globalblacklist",
+            "startMs": 0,
+            "status": "active",
+            "stream": "ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e",
+            "type": "rule",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "blacklist",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788",
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "owner": {
+              "canNavigate": false,
+              "key": "blacklist",
+              "module": "ipfilter",
+              "name": "blacklist",
+              "state": "unconfirmed"
+            },
+            "ownerKey": "blacklist",
+            "startMs": 0,
+            "status": "active",
+            "stream": "ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788",
+            "type": "rule",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "whitelist",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1",
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "owner": {
+              "canNavigate": false,
+              "key": "whitelist",
+              "module": "ipfilter",
+              "name": "whitelist",
+              "state": "unconfirmed"
+            },
+            "ownerKey": "whitelist",
+            "startMs": 0,
+            "status": "active",
+            "stream": "ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1",
+            "type": "rule",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "lucky",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 1024,
+            "module": "luckyweb",
+            "owner": {
+              "canNavigate": false,
+              "key": "lucky",
+              "module": "luckyweb",
+              "name": "lucky",
+              "state": "module_missing"
+            },
+            "ownerKey": "lucky",
+            "startMs": 0,
+            "status": "active",
+            "stream": "lucky",
+            "type": "service",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "LuckyID",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 512,
+            "module": "luckyid",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "luckyid",
+              "name": "LuckyID",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "luckyid_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "Native Passkey",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 512,
+            "module": "nativepasskey",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "nativepasskey",
+              "name": "Native Passkey",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "nativepasskey_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "操作审计",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "system",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "system",
+              "name": "操作审计",
+              "state": "module_missing"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "operation.audit",
+            "tags": {
+              "displayNameKey": "logscenter.streams.operationAudit",
+              "domain": "operations",
+              "structured": "true"
+            },
+            "type": "audit",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "SSL",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "ssl",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "ssl",
+              "name": "SSL",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "ssl_basemodule",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "存储管理",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "storagemanagement",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "storagemanagement",
+              "name": "存储管理",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "storagemanagement_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "thirdPartyAuthManager",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 512,
+            "module": "thirdPartyAuthManager",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "thirdPartyAuthManager",
+              "name": "thirdPartyAuthManager",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "thirdPartyAuthManager_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "WebDAV",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "webdav",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "webdav",
+              "name": "WebDAV",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "webdav_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "Web服务",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 64,
+            "module": "webservice",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "webservice",
+              "name": "Web服务",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "webservice_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "Web终端",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "webterminal",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "webterminal",
+              "name": "Web终端",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "webterminal_module",
+            "type": "module",
+            "writeState": "off"
+          },
+          {
+            "canViewLogs": true,
+            "dataBytes": 0,
+            "displayName": "网络唤醒",
+            "endMs": 0,
+            "fileCount": 0,
+            "known": true,
+            "localEnabled": false,
+            "locations": null,
+            "memoryMaxEntries": 256,
+            "module": "wol",
+            "owner": {
+              "canNavigate": false,
+              "key": "",
+              "module": "wol",
+              "name": "网络唤醒",
+              "state": "active"
+            },
+            "startMs": 0,
+            "status": "active",
+            "stream": "wol_module",
+            "type": "module",
+            "writeState": "off"
+          }
+        ],
+        "locationQuerySupported": true,
+        "page": 1,
+        "pageSize": 25,
+        "ret": 0,
+        "total": 20,
+        "updatedAt": 0
+      }
+    },
+    "/api/logscenter/locations": {
+      "status": 200,
+      "body": {
+        "defaultLocation": "default",
+        "list": [
+          {
+            "CleanupTargetSizeMB": 450,
+            "DefaultRetentionDays": 30,
+            "DropPolicy": "drop_oldest",
+            "Enabled": false,
+            "ExactTotalEnabled": true,
+            "ExactTotalMaxFiles": 200,
+            "FlushBytesKB": 64,
+            "FlushIntervalSeconds": 1,
+            "IdleCloseAfterSeconds": 60,
+            "Key": "default",
+            "MaxFileSizeMB": 10,
+            "MaxOpenWriters": 64,
+            "MaxQueueBytesMB": 32,
+            "MaxQueueBytesPerStreamMB": 8,
+            "MaxQueueRecords": 1000,
+            "MaxQueueRecordsPerStream": 1000,
+            "MaxRecordsPerFile": 100000,
+            "MaxTotalSizeMB": 512,
+            "MinFreeSpaceMB": 256,
+            "Name": "Default",
+            "QueryEnabled": true,
+            "Root": "logs",
+            "WriterBufferSizeKB": 16
+          }
+        ],
+        "pathContext": {
+          "basePath": "<path>",
+          "browsePath": "<path>",
+          "isRelative": true,
+          "resolvedPath": "<path>"
+        },
+        "ret": 0,
+        "sealedCompressionSupported": true
+      }
+    },
+    "/api/logscenter/streams": {
+      "status": 200,
+      "body": {
+        "hasMore": false,
+        "items": [
+          {
+            "displayName": "计划任务",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "cron",
+            "status": "active",
+            "stream": "cron_module",
+            "type": "module"
+          },
+          {
+            "displayName": "动态域名",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "ddns",
+            "status": "active",
+            "stream": "ddns_module",
+            "type": "module"
+          },
+          {
+            "displayName": "FTP服务",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "ftpserver",
+            "status": "active",
+            "stream": "ftpserver_module",
+            "type": "module"
+          },
+          {
+            "displayName": "IconLib",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "iconlib",
+            "status": "active",
+            "stream": "iconlib_module",
+            "type": "module"
+          },
+          {
+            "displayName": "IP地址库",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "ipdb",
+            "status": "active",
+            "stream": "ipdb_module",
+            "type": "module"
+          },
+          {
+            "displayName": "IP过滤器 / 端口诱捕",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "ownerKey": "porttrap",
+            "status": "active",
+            "stream": "ipfilter_porttrap",
+            "type": "service"
+          },
+          {
+            "displayName": "globalblacklist",
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e",
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "ownerKey": "globalblacklist",
+            "status": "active",
+            "stream": "ipfilter_rule_40af499bb84ee47991f777a6df69c70479590f0ddd9c63f2f0e1350021fdab0e",
+            "type": "rule"
+          },
+          {
+            "displayName": "blacklist",
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788",
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "ownerKey": "blacklist",
+            "status": "active",
+            "stream": "ipfilter_rule_d9e9a7da1936e01c92e4f567d3f6f718932217f022353bdce4dda0e206e67788",
+            "type": "rule"
+          },
+          {
+            "displayName": "whitelist",
+            "localEnabled": false,
+            "localPathName": "ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1",
+            "memoryMaxEntries": 256,
+            "module": "ipfilter",
+            "ownerKey": "whitelist",
+            "status": "active",
+            "stream": "ipfilter_rule_edbbba5edfc477e59bbde868b28ad698fa7065378a037737108453dd501a87b1",
+            "type": "rule"
+          },
+          {
+            "displayName": "lucky",
+            "localEnabled": false,
+            "memoryMaxEntries": 1024,
+            "module": "luckyweb",
+            "ownerKey": "lucky",
+            "status": "active",
+            "stream": "lucky",
+            "type": "service"
+          },
+          {
+            "displayName": "LuckyID",
+            "localEnabled": false,
+            "memoryMaxEntries": 512,
+            "module": "luckyid",
+            "status": "active",
+            "stream": "luckyid_module",
+            "type": "module"
+          },
+          {
+            "displayName": "Native Passkey",
+            "localEnabled": false,
+            "memoryMaxEntries": 512,
+            "module": "nativepasskey",
+            "status": "active",
+            "stream": "nativepasskey_module",
+            "type": "module"
+          },
+          {
+            "displayName": "操作审计",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "system",
+            "status": "active",
+            "stream": "operation.audit",
+            "tags": {
+              "displayNameKey": "logscenter.streams.operationAudit",
+              "domain": "operations",
+              "structured": "true"
+            },
+            "type": "audit"
+          },
+          {
+            "displayName": "SSL",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "ssl",
+            "status": "active",
+            "stream": "ssl_basemodule",
+            "type": "module"
+          },
+          {
+            "displayName": "存储管理",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "storagemanagement",
+            "status": "active",
+            "stream": "storagemanagement_module",
+            "type": "module"
+          },
+          {
+            "displayName": "thirdPartyAuthManager",
+            "localEnabled": false,
+            "memoryMaxEntries": 512,
+            "module": "thirdPartyAuthManager",
+            "status": "active",
+            "stream": "thirdPartyAuthManager_module",
+            "type": "module"
+          },
+          {
+            "displayName": "WebDAV",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "webdav",
+            "status": "active",
+            "stream": "webdav_module",
+            "type": "module"
+          },
+          {
+            "displayName": "Web服务",
+            "localEnabled": false,
+            "memoryMaxEntries": 64,
+            "module": "webservice",
+            "status": "active",
+            "stream": "webservice_module",
+            "type": "module"
+          },
+          {
+            "displayName": "Web终端",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "webterminal",
+            "status": "active",
+            "stream": "webterminal_module",
+            "type": "module"
+          },
+          {
+            "displayName": "网络唤醒",
+            "localEnabled": false,
+            "memoryMaxEntries": 256,
+            "module": "wol",
+            "status": "active",
+            "stream": "wol_module",
+            "type": "module"
+          }
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "ret": 0,
+        "total": 20
+      }
+    }
+  }
+}

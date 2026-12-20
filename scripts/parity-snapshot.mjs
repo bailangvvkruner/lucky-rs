@@ -1,0 +1,364 @@
+// T0.3 parity snapshot runner.
+// Captures authenticated official module GET snapshots, normalizes volatile
+// values, saves fixtures under tests/parity/fixtures/<module>.json, runs the
+// same requests against lucky-rs and writes tests/parity/PARITY_REPORT.md +
+// tests/parity/parity_report.json.
+//
+// Usage:
+//   node scripts/parity-snapshot.mjs                 # spawn dedicated oracle + Rust, capture & compare
+//   node scripts/parity-snapshot.mjs --use-fixtures  # compare Rust against committed official fixtures
+//   OFFICIAL_ORIGIN=http://127.0.0.1:16651 RUST_ORIGIN=http://127.0.0.1:16602 \
+//     node scripts/parity-snapshot.mjs --external   # use already-running servers (never mutates oracle config)
+//   node scripts/parity-snapshot.mjs --only ddns,cron
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import crypto from 'node:crypto';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const argv = process.argv.slice(2);
+const hasFlag = (f) => argv.includes(f);
+const argVal = (f, def) => { const i = argv.indexOf(f); return i >= 0 && argv[i + 1] ? argv[i + 1] : def; };
+const only = new Set((argVal('--only', '') || '').split(',').map(s => s.trim()).filter(Boolean));
+const useFixtures = hasFlag('--use-fixtures');
+const external = hasFlag('--external');
+const catalogPath = path.resolve(argVal('--catalog', path.join(REPO, 'tests/parity/endpoints.json')));
+const fixturesDir = path.resolve(argVal('--fixtures', path.join(REPO, 'tests/parity/fixtures')));
+const reportMdPath = path.resolve(argVal('--report-md', path.join(REPO, 'tests/parity/PARITY_REPORT.md')));
+const reportJsonPath = path.resolve(argVal('--report-json', path.join(REPO, 'tests/parity/parity_report.json')));
+const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+const RUST_PASSWORD = process.env.LUCKY_ADMIN_PASSWORD || 'parity-pass-123';
+const OFFICIAL_ACCOUNT = process.env.OFFICIAL_ACCOUNT || '666';
+const OFFICIAL_PASSWORD = process.env.OFFICIAL_PASSWORD || '666';
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.unref();
+    s.on('error', reject);
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+async function waitUrl(url, timeoutMs = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const r = await fetch(url);
+      if (r.status < 500) return true;
+    } catch {}
+    await sleep(150);
+  }
+  return false;
+}
+async function stopProc(proc) {
+  if (!proc || proc.exitCode !== null) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch {} }, 2500);
+    proc.once('exit', () => { clearTimeout(timer); resolve(); });
+    try { proc.kill('SIGTERM'); } catch { clearTimeout(timer); resolve(); }
+  });
+}
+
+const cleanups = [];
+async function spawnOracle() {
+  const httpPort = await freePort();
+  const httpsPort = await freePort();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lucky-parity-oracle-'));
+  const srcData = process.env.OFFICIAL_DATA_DIR || '/workspace/lucky-official/data';
+  fs.cpSync(srcData, dataDir, { recursive: true });
+  const restoredBin = process.env.RESTORED_GO_BIN || path.join(REPO, 'restored-go/bin/lucky-restored');
+  if (fs.existsSync(restoredBin)) {
+    try {
+      execFileSync(restoredBin, ['-cd', dataDir, '-setconf', '-key', 'AdminWebListenHttpsPort', '-value', String(httpsPort)], { stdio: 'ignore' });
+      execFileSync(restoredBin, ['-cd', dataDir, '-setconf', '-key', 'AdminWebListenPort', '-value', String(httpPort)], { stdio: 'ignore' });
+    } catch (e) { console.error('warn: setconf failed:', e.message); }
+  }
+  const bin = process.env.OFFICIAL_BIN || '/workspace/lucky-official/lucky';
+  if (!fs.existsSync(bin)) throw new Error(`official oracle binary not found: ${bin}`);
+  let log = '';
+  const proc = spawn(bin, ['-port', String(httpPort), '-cd', dataDir], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', d => { log += d.toString(); });
+  proc.stderr.on('data', d => { log += d.toString(); });
+  cleanups.push(async () => { await stopProc(proc); try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch {} });
+  const origin = `http://127.0.0.1:${httpPort}`;
+  if (!(await waitUrl(origin + '/LoginPageConfig', 15000))) throw new Error(`oracle did not start on ${origin}: ${log.slice(0, 500)}`);
+  return { origin, mode: 'spawned-dedicated-oracle', account: '666', password: '666' };
+}
+async function spawnRust() {
+  const port = await freePort();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lucky-parity-rust-'));
+  const dataDir = path.join(root, 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const candidates = [
+    process.env.LUCKY_BIN,
+    path.join(REPO, 'dist/lucky-rs-linux-x86_64-musl.raw'),
+    path.join(REPO, 'target/release/lucky-rs'),
+  ].filter(Boolean);
+  const bin = candidates.find(p => fs.existsSync(p));
+  if (!bin) throw new Error('no lucky-rs binary found (set LUCKY_BIN)');
+  let log = '';
+  const proc = spawn(bin, [], {
+    cwd: REPO,
+    env: {
+      ...process.env,
+      LUCKY_LISTEN: `127.0.0.1:${port}`,
+      LUCKY_TLS: '0',
+      LUCKY_DATA_DIR: dataDir,
+      LUCKY_WEB_DIR: path.join(REPO, 'web'),
+      LUCKY_ADMIN_PASSWORD: RUST_PASSWORD,
+      RUST_LOG: 'error',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  proc.stdout.on('data', d => { log += d.toString(); });
+  proc.stderr.on('data', d => { log += d.toString(); });
+  cleanups.push(async () => { await stopProc(proc); try { fs.rmSync(root, { recursive: true, force: true }); } catch {} });
+  const origin = `http://127.0.0.1:${port}`;
+  if (!(await waitUrl(origin + '/LoginPageConfig', 20000))) throw new Error(`lucky-rs did not start on ${origin}: ${log.slice(0, 500)}`);
+  return { origin, mode: 'spawned-lucky-rs', account: 'lucky', password: RUST_PASSWORD };
+}
+
+function encryptLogin(account, password, ch) {
+  const payload = JSON.stringify({ account, password, challengeId: ch.challengeId, nonce: ch.nonce, twoFA: '' });
+  return crypto.publicEncrypt({ key: ch.publicKey, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(payload)).toString('base64');
+}
+async function login(origin, account, password) {
+  let lastErr = '';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const session = crypto.randomBytes(32).toString('hex');
+    try {
+      const cr = await fetch(origin + '/api/login/challenge', { headers: { 'Lucky-Login-Session': session } });
+      const ct = await cr.text();
+      let ch = null;
+      try { ch = JSON.parse(ct); } catch {}
+      if (!ch || !ch.publicKey) { lastErr = `challenge ${cr.status}: ${ct.slice(0, 160)}`; await sleep(500); continue; }
+      const lr = await fetch(origin + '/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Lucky-Login-Session': session },
+        body: JSON.stringify({ challengeId: ch.challengeId, cipherText: encryptLogin(account, password, ch) }),
+      });
+      const lt = await lr.text();
+      let lj = null;
+      try { lj = JSON.parse(lt); } catch {}
+      if (lj && lj.token) return lj.token;
+      lastErr = `login ${lr.status}: ${lt.slice(0, 160)}`;
+    } catch (e) { lastErr = e.message; }
+    await sleep(500);
+  }
+  throw new Error(`login failed for ${origin}: ${lastErr}`);
+}
+async function getJson(origin, token, p) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const r = await fetch(origin + p, {
+      headers: { 'Lucky-Admin-Token': token, 'Content-Type': 'application/json' },
+      signal: controller.signal,
+    });
+    const text = await r.text();
+    let body = null;
+    try { body = JSON.parse(text); } catch {}
+    return { status: r.status, contentType: r.headers.get('content-type') || '', body, text: body === null ? text.slice(0, 400) : undefined };
+  } catch (e) {
+    return { status: 0, error: e.name === 'AbortError' ? 'timeout' : e.message };
+  } finally { clearTimeout(timer); }
+}
+
+const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport)/i;
+const VOLATILE_TIME = /(^|_)(time|date|now|localtime|lasttime|lastrun)(_|$)/i;
+const REDACT = '<redacted>';
+const TIME = '<time>';
+function normalize(value, key = '') {
+  if (value === null || value === undefined) return value;
+  if (Array.isArray(value)) return value.map((v) => normalize(v, key));
+  if (typeof value === 'object') {
+    const out = {};
+    for (const k of Object.keys(value).sort()) out[k] = normalize(value[k], k);
+    return out;
+  }
+  if (typeof key === 'string' && (VOLATILE_KEY.test(key) || VOLATILE_TIME.test(key))) {
+    return typeof value === 'number' ? (VOLATILE_TIME.test(key) ? TIME : 0) : (VOLATILE_TIME.test(key) ? TIME : REDACT);
+  }
+  if (typeof value === 'string') {
+    // Normalize host-specific absolute data directories out of fixture values.
+    if (/^\/(?:tmp|workspace)\//.test(value)) return '<path>';
+  }
+  return value;
+}
+function typeOf(v) {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return 'array';
+  return typeof v;
+}
+function diffValues(a, b, p, out, stats) {
+  const ta = typeOf(a), tb = typeOf(b);
+  if (ta !== tb) { out.push({ path: p, kind: 'type', official: ta, rust: tb }); return; }
+  if (ta === 'object') {
+    const ka = Object.keys(a), kb = Object.keys(b);
+    const keys = new Set([...ka, ...kb]);
+    for (const k of [...keys].sort()) {
+      const np = p ? `${p}.${k}` : k;
+      if (!(k in a)) { out.push({ path: np, kind: 'missing-in-official', rust: b[k] }); stats.extraKeys++; }
+      else if (!(k in b)) { out.push({ path: np, kind: 'missing-in-rust', official: a[k] }); stats.missingKeys++; }
+      else diffValues(a[k], b[k], np, out, stats);
+    }
+    return;
+  }
+  if (ta === 'array') {
+    if (a.length !== b.length) { out.push({ path: p, kind: 'array-length', official: a.length, rust: b.length }); stats.arrayLengthDiffs++; }
+    const n = Math.min(a.length, b.length, 20);
+    for (let i = 0; i < n; i++) diffValues(a[i], b[i], `${p}[${i}]`, out, stats);
+    return;
+  }
+  if (a !== b) { out.push({ path: p, kind: 'value', official: a, rust: b }); stats.valueDiffs++; }
+}
+
+const summary = [];
+let totalEndpoints = 0, totalMatched = 0, totalDiff = 0, totalOfficialErrors = 0, totalRustErrors = 0;
+const allResults = [];
+let oracle = null, rust = null;
+
+try {
+  if (!useFixtures) {
+    if (external) {
+      const origin = process.env.OFFICIAL_ORIGIN;
+      if (!origin) throw new Error('--external requires OFFICIAL_ORIGIN');
+      oracle = { origin, mode: 'external-oracle', account: OFFICIAL_ACCOUNT, password: OFFICIAL_PASSWORD };
+      const oToken = await login(oracle.origin, oracle.account, oracle.password);
+      oracle.token = oToken;
+    } else {
+      oracle = await spawnOracle();
+      oracle.token = await login(oracle.origin, oracle.account, oracle.password);
+    }
+  } else {
+    console.error('using committed official fixtures:', fixturesDir);
+  }
+  if (external) {
+    const origin = process.env.RUST_ORIGIN;
+    if (!origin) throw new Error('--external requires RUST_ORIGIN');
+    rust = { origin, mode: 'external-rust', account: 'lucky', password: process.env.RUST_PASSWORD || 'lucky' };
+  } else {
+    rust = await spawnRust();
+  }
+  rust.token = await login(rust.origin, rust.account, rust.password);
+
+  fs.mkdirSync(fixturesDir, { recursive: true });
+  for (const [module, paths] of Object.entries(catalog.modules)) {
+    if (only.size && !only.has(module)) continue;
+    const fixtureFile = path.join(fixturesDir, `${module}.json`);
+    let fixture = null;
+    if (useFixtures) {
+      if (!fs.existsSync(fixtureFile)) { console.error(`missing fixture for ${module}: ${fixtureFile}`); continue; }
+      fixture = JSON.parse(fs.readFileSync(fixtureFile, 'utf8'));
+    } else {
+      fixture = { module, source: 'official Lucky 3.10.0 oracle', generatedBy: 'scripts/parity-snapshot.mjs', endpoints: {} };
+    }
+    const moduleResults = [];
+    let moduleMatched = 0, moduleDiff = 0, moduleOfficialErr = 0, moduleRustErr = 0;
+    for (const p of paths) {
+      totalEndpoints++;
+      let official;
+      if (useFixtures) {
+        const fe = fixture.endpoints[p];
+        if (!fe) { moduleOfficialErr++; totalOfficialErrors++; moduleResults.push({ path: p, error: 'missing fixture entry' }); continue; }
+        official = fe;
+      } else {
+        official = await getJson(oracle.origin, oracle.token, p);
+        const officialNorm = official.body !== null && official.body !== undefined ? normalize(official.body) : official.text;
+        fixture.endpoints[p] = { status: official.status, body: officialNorm };
+        if (official.status === 0 || official.status >= 400 || official.body === null) {
+          moduleOfficialErr++; totalOfficialErrors++;
+        }
+      }
+      const rustRes = await getJson(rust.origin, rust.token, p);
+      if (rustRes.status === 0 || rustRes.status >= 400 || rustRes.body === null) {
+        moduleRustErr++; totalRustErrors++;
+      }
+      const officialBody = official.body !== undefined ? official.body : null;
+      const normOfficial = officialBody !== null && officialBody !== undefined ? normalize(officialBody) : official.body;
+      const normRust = rustRes.body !== null && rustRes.body !== undefined ? normalize(rustRes.body) : rustRes.text;
+      const diffs = [];
+      const stats = { missingKeys: 0, extraKeys: 0, valueDiffs: 0, arrayLengthDiffs: 0 };
+      if (official.status !== rustRes.status) {
+        diffs.push({ path: '$status', kind: 'status', official: official.status, rust: rustRes.status });
+      }
+      if (official.status < 400 && rustRes.status < 400 && normOfficial !== null && normRust !== null) {
+        diffValues(normOfficial, normRust, '', diffs, stats);
+      } else if (official.status !== rustRes.status && official.status < 400 && rustRes.status >= 400) {
+        // status diff already recorded
+      }
+      const matched = diffs.length === 0;
+      if (matched) { moduleMatched++; totalMatched++; }
+      else { moduleDiff++; totalDiff++; }
+      const result = {
+        module, path: p, matched,
+        officialStatus: official.status, rustStatus: rustRes.status,
+        stats, diffs: diffs.slice(0, 60),
+        diffCount: diffs.length,
+      };
+      moduleResults.push(result);
+      allResults.push(result);
+    }
+    summary.push({ module, endpoints: paths.length, matched: moduleMatched, diff: moduleDiff, officialErrors: moduleOfficialErr, rustErrors: moduleRustErr, results: moduleResults });
+    if (!useFixtures) {
+      fs.writeFileSync(fixtureFile, JSON.stringify(fixture, null, 2) + '\n');
+    }
+    console.log(`${module}: ${moduleMatched}/${paths.length} matched, ${moduleDiff} diff${moduleOfficialErr ? `, ${moduleOfficialErr} official-error` : ''}${moduleRustErr ? `, ${moduleRustErr} rust-error` : ''}`);
+  }
+} catch (e) {
+  console.error('parity runner error:', e.stack || e.message);
+  for (const c of cleanups) { try { await c(); } catch {} }
+  process.exit(1);
+}
+for (const c of cleanups) { try { await c(); } catch {} }
+
+const report = {
+  generatedBy: 'scripts/parity-snapshot.mjs',
+  officialSource: oracle ? oracle.mode : 'committed fixtures (' + path.relative(REPO, fixturesDir) + ')',
+  rustSource: rust.mode,
+  counts: { endpoints: totalEndpoints, matched: totalMatched, diff: totalDiff, officialErrors: totalOfficialErrors, rustErrors: totalRustErrors },
+  modules: summary.map(({ results, ...rest }) => rest),
+  results: allResults,
+};
+fs.writeFileSync(reportJsonPath, JSON.stringify(report, null, 2) + '\n');
+
+let md = '';
+md += '# Official vs Rust parity snapshot report (T0.3)\n\n';
+md += `Generated by \`node scripts/parity-snapshot.mjs\`. Official source: ${report.officialSource}; Rust source: ${report.rustSource}.\n\n`;
+md += 'Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized before comparison; all JSON keys/types and stable values are diffed recursively.\n\n';
+md += '## Summary\n\n';
+md += `- Endpoints compared: **${totalEndpoints}**\n`;
+md += `- Exact structural/value matches: **${totalMatched}**\n`;
+md += `- Endpoints with differences: **${totalDiff}**\n`;
+md += `- Official fetch/non-JSON errors: **${totalOfficialErrors}**\n`;
+md += `- Rust fetch/non-JSON errors: **${totalRustErrors}**\n\n`;
+md += '## Per-module results\n\n';
+md += '| Module | Endpoints | Matched | Diff | Official errors | Rust errors |\n|---|---:|---:|---:|---:|---:|\n';
+for (const m of summary) md += `| ${m.module} | ${m.endpoints} | ${m.matched} | ${m.diff} | ${m.officialErrors} | ${m.rustErrors} |\n`;
+md += '\n## Differences\n\n';
+md += 'Detailed diffs are capped at 12 entries per endpoint here; full details are in `tests/parity/parity_report.json`.\n\n';
+for (const m of summary) {
+  const diffs = m.results.filter(r => !r.matched);
+  if (!diffs.length && !m.officialErrors && !m.rustErrors) continue;
+  md += `### ${m.module}\n\n`;
+  for (const r of diffs) {
+    md += `- \`${r.path}\` official=${r.officialStatus} rust=${r.rustStatus}, ${r.diffCount} diff(s)`;
+    if (r.error) md += ` (${r.error})`;
+    md += '\n';
+    const items = (r.diffs || []).slice(0, 12);
+    for (const d of items) {
+      const os = d.official === undefined ? '' : ` official=${JSON.stringify(d.official).slice(0, 100)}`;
+      const rs = d.rust === undefined ? '' : ` rust=${JSON.stringify(d.rust).slice(0, 100)}`;
+      md += `  - \`${d.path}\` ${d.kind}${os}${rs}\n`;
+    }
+    if (r.diffCount > 12) md += `  - ... ${r.diffCount - 12} more\n`;
+  }
+  md += '\n';
+}
+fs.writeFileSync(reportMdPath, md);
+console.log(`PARITY SNAPSHOT: ${totalMatched}/${totalEndpoints} matched, ${totalDiff} diffs, ${totalOfficialErrors} official errors, ${totalRustErrors} rust errors`);
+process.exit(0);

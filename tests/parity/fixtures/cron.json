@@ -1,0 +1,135 @@
+{
+  "module": "cron",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/cron/list": {
+      "status": 200,
+      "body": {
+        "list": [
+          {
+            "BootDelaySeconds": 1,
+            "BootRevision": "d574d386-dbef-4548-b0c7-f24f6492ee29",
+            "Enable": true,
+            "ExecHour": 0,
+            "ExecMinute": 0,
+            "ExecSecond": 0,
+            "GroupKey": "",
+            "IOTBemfaClientMsg": "",
+            "IOTBemfaOnline": false,
+            "IOTDianDengClientMsg": "",
+            "IOTDianDengOnline": false,
+            "IOT_BemfaVoiceAssistantTriggerCondition": "",
+            "IOT_Bemfa_Enable": false,
+            "IOT_Bemfa_InsecureSkipVerify": false,
+            "IOT_Bemfa_SecretKey": "<redacted>",
+            "IOT_Bemfa_Topic": "",
+            "IOT_DianDengBindComponent": "",
+            "IOT_DianDengBindComponentEnable": false,
+            "IOT_DianDengBindComponentState": "",
+            "IOT_DianDengBindComponentTriggerCondition": "",
+            "IOT_DianDengBindComponentType": "",
+            "IOT_DianDengVoiceAssistantTriggerCondition": "",
+            "IOT_DianDeng_AUTHKEY": "",
+            "IOT_DianDeng_Enable": false,
+            "IOT_DianDeng_InsecureSkipVerify": false,
+            "Jobs": [
+              {
+                "Key": "09bf0430-7fc6-4e6d-b94b-4028bcadb061",
+                "Options": {
+                  "shell_content": "echo hello",
+                  "shell_timeout_seconds": 5
+                },
+                "Remark": "sh",
+                "Type": "shell_option"
+              }
+            ],
+            "Key": "h0z87dplw4FfHXvk",
+            "Name": "Booty",
+            "NextRunAt": 0,
+            "OtherKey": "",
+            "Parallel": true,
+            "RunState": {
+              "ExecutionProgress": {
+                "stage": ""
+              },
+              "LastDurationMs": 0,
+              "LastError": "",
+              "LastFinishedAt": 0,
+              "LastResult": "",
+              "LastRunAt": 0,
+              "LastTrigger": "",
+              "Running": false,
+              "RunningDurationMs": 0
+            },
+            "Type": 9,
+            "TypeParams": ""
+          }
+        ],
+        "ret": 0,
+        "supportsLuckyStart": true
+      }
+    },
+    "/api/cron/boot-status": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "status": {
+          "available": true,
+          "reason": "ready"
+        }
+      }
+    },
+    "/api/cron/groups": {
+      "status": 200,
+      "body": {
+        "list": [],
+        "ret": 0
+      }
+    },
+    "/api/cron/groups/collapsed/states": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "states": {}
+      }
+    },
+    "/api/cron/groups/taskcount": {
+      "status": 200,
+      "body": {
+        "count": 1,
+        "ret": 0
+      }
+    },
+    "/api/cron/logs": {
+      "status": 200,
+      "body": {
+        "hasMore": false,
+        "loadedCount": 1,
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "ServiceStarted [cronTimeCheck]",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          }
+        ],
+        "msg": "",
+        "page": 1,
+        "pageSize": 10,
+        "partial": false,
+        "ret": 0,
+        "total": 1,
+        "totalExact": true
+      }
+    },
+    "/api/cron/odhcpdclients": {
+      "status": 200,
+      "body": {
+        "msg": "DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)",
+        "path": "",
+        "ret": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "module": "portforward",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/portforwards": {
+      "status": 200,
+      "body": {
+        "Moduledisable": false,
+        "groupError": "",
+        "groupRevision": "3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976",
+        "groups": [
+          {
+            "Collapsed": false,
+            "Key": "default",
+            "Name": ""
+          }
+        ],
+        "list": null,
+        "ret": 0,
+        "statistics": {}
+      }
+    },
+    "/api/portforwards_lite": {
+      "status": 200,
+      "body": {
+        "Moduledisable": false,
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/portforward/configure": {
+      "status": 200,
+      "body": {
+        "configure": {
+          "ConfVer": 3,
+          "ConnectionDownloadRateLimit": 0,
+          "ConnectionDownloadRateLimitEnabled": false,
+          "ConnectionUploadRateLimit": 0,
+          "ConnectionUploadRateLimitEnabled": false,
+          "Enable": true,
+          "IPConnectionsLimit": false,
+          "IPDownloadRateLimit": 0,
+          "IPDownloadRateLimitEnabled": false,
+          "IPMaxConnections": 0,
+          "IPUploadRateLimit": 0,
+          "IPUploadRateLimitEnabled": false,
+          "Nolimit": false,
+          "PortForwardsLimit": 128,
+          "TCPPortforwardMaxConnections": 1024,
+          "UDPReadTargetDataMaxgoroutineCount": 0
+        },
+        "ret": 0
+      }
+    },
+    "/api/portforward/enable": {
+      "status": 200,
+      "body": {
+        "msg": "option rule error:ItemNotFoundForKey ",
+        "ret": 1
+      }
+    }
+  }
+}

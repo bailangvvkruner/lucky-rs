@@ -1,0 +1,33 @@
+{
+  "module": "stun",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/stunrulelist": {
+      "status": 200,
+      "body": {
+        "ModuleEnable": true,
+        "groupError": "",
+        "groupRevision": "3a906cc8eb5921f510b9cbb60d848ab046274beac45e04457aa6bcc96742e976",
+        "groups": [
+          {
+            "Collapsed": false,
+            "Key": "default",
+            "Name": ""
+          }
+        ],
+        "list": null,
+        "ret": 0,
+        "statistics": {}
+      }
+    },
+    "/api/stunrulelist_lite": {
+      "status": 200,
+      "body": {
+        "ModuleEnable": true,
+        "list": null,
+        "ret": 0
+      }
+    }
+  }
+}

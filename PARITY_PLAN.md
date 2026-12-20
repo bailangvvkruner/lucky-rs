@@ -72,9 +72,17 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       routes, 461 matched, 35 wildcard fallback covered, **158 missing backend
       routes** grouped by module (reverseproxy 38, messagechannels 35,
       webterminal 20, ipfilter 11, luckyid 10, ...).
-- [ ] **T0.3 Parity snapshot runner** — capture official module GET snapshots
-      (with auth), run the same requests against Rust, diff JSON keys/values,
-      save per-module fixtures under `tests/parity/`.
+- [x] **T0.3 Parity snapshot runner** — `scripts/parity-snapshot.mjs` +
+      `tests/parity/endpoints.json`: spawns a dedicated official oracle copy
+      (unique ports/config, never mutating the shared 16651 oracle) and a
+      fresh lucky-rs, logs in with RSA challenge auth, captures GET snapshots
+      for 156 endpoints across 25 modules, normalizes volatile fields
+      (tokens/timestamps/runtime gauges/ports/paths), saves per-module
+      fixtures under `tests/parity/fixtures/`, and writes
+      `tests/parity/PARITY_REPORT.md` + `tests/parity/parity_report.json`.
+      Baseline: **17/156 exact matches, 139 diffs, 0 official errors,
+      8 rust errors** (details per module in the report). `--use-fixtures`
+      re-runs Rust-only diff against committed official fixtures.
 - [ ] **T0.4 Oracle frontend smoke harness** — CDP script that logs into
       `/lucky/official/` and visits every module page, asserting no JS errors
       and no API 4xx/5xx.
@@ -269,6 +277,9 @@ hot reload; official UI SSL page smoke.
 - Route inventory (T0.2): official backend **619**, frontend refs **531**,
   Rust **517**, matched **461**, wildcard fallback **35**, missing **158**
   (see `tests/parity/ROUTE_INVENTORY.md`), frontend-only refs **174**.
+- Parity snapshots (T0.3): **156** GET endpoints across 25 modules;
+  **17 matched**, **139 diff**, **0 official errors**, **8 rust errors**
+  (see `tests/parity/PARITY_REPORT.md`).
 - Official oracle: **verified** (15/15 checks), 25 modules, frontend 372 assets.
 - Rust core E2E: **315 passed / 0 failed**.
 - Rust HTTP/3 E2E: **30 passed / 0 failed**.

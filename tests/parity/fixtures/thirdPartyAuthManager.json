@@ -1,0 +1,44 @@
+{
+  "module": "thirdPartyAuthManager",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/thirdPartyAuthManager/list": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/thirdPartyAuthManager/config": {
+      "status": 200,
+      "body": {
+        "config": {
+          "GithubClientID": "Ov23livMHwaT6DaCbku8",
+          "GithubRedirectURI": "https://oauth2.lucky666.cn/github",
+          "GoogleClientID": "877736815023-6r0h1hgmaagg5sladdsbrarqecs8ba4a.apps.googleusercontent.com",
+          "GoogleRedirectURI": "https://oauth2.lucky666.cn/google",
+          "NativePasskeyBridgeURI": "",
+          "OIDCAuthorizationEndpoint": "",
+          "OIDCClientID": "",
+          "OIDCRedirectURI": "",
+          "QQClientID": "102812345",
+          "QQRedirectURI": "https://oauth.lucky666.cn/qq",
+          "WeiboClientKey": "2042513299",
+          "WeiboRedirectURI": "https://oauth.lucky666.cn/weibo"
+        },
+        "ret": 0
+      }
+    },
+    "/api/thirdPartyAuthManager/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    }
+  }
+}

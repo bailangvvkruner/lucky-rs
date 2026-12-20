@@ -1,0 +1,43 @@
+{
+  "module": "iconlib",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/iconlib/sources": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "sources": [
+          {
+            "Alias": "default_http",
+            "Description": "Default HTTP Icon Source",
+            "Enable": true,
+            "Path": "https://icons.666666.host/",
+            "RcloneKey": "",
+            "RcloneRoot": "",
+            "StoreKey": "",
+            "StoreRoot": "",
+            "Type": "http"
+          }
+        ]
+      }
+    },
+    "/api/iconlib/logs": {
+      "status": 200,
+      "body": {
+        "logs": [
+          {
+            "Level": "info",
+            "LogContent": "IconLibModuleStarted",
+            "LogTime": "2026/12/20 17:18:56",
+            "ShowTime": false
+          }
+        ],
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 1
+      }
+    }
+  }
+}

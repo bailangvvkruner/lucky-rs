@@ -1,0 +1,284 @@
+{
+  "module": "storage",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/storagemanagement/list": {
+      "status": 200,
+      "body": {
+        "aliyunpanAuthorizationList": null,
+        "list": null,
+        "os": "linux",
+        "ret": 0
+      }
+    },
+    "/api/storagemanagement/litelist": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/storagemanagement/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    },
+    "/api/storagemanagement/enable": {
+      "status": 200,
+      "body": {
+        "msg": "OperationFailed :option storage item failed,not found key:",
+        "ret": 1
+      }
+    },
+    "/api/local-path-browser/roots": {
+      "status": 200,
+      "body": {
+        "configPath": "<path>",
+        "defaultPath": "<path>",
+        "ret": 0,
+        "rootPath": "",
+        "roots": [
+          {
+            "name": "/",
+            "path": "/"
+          }
+        ]
+      }
+    },
+    "/api/local-path-browser/list": {
+      "status": 200,
+      "body": {
+        "data": {
+          "entries": [
+            {
+              "isDir": true,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "ipdb",
+              "path": "<path>",
+              "readable": true,
+              "size": 4096
+            },
+            {
+              "isDir": true,
+              "modTime": "2026-12-20T17:18:55+08:00",
+              "name": "ipfilterdb",
+              "path": "<path>",
+              "readable": true,
+              "size": 4096
+            },
+            {
+              "isDir": true,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lightpaneldb",
+              "path": "<path>",
+              "readable": true,
+              "size": 4096
+            },
+            {
+              "isDir": true,
+              "modTime": "2026-12-20T17:18:55+08:00",
+              "name": "porttrapdb",
+              "path": "<path>",
+              "readable": true,
+              "size": 4096
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "ip-allowlist.txt",
+              "path": "<path>",
+              "readable": true,
+              "size": 0
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:53+08:00",
+              "name": "lucky_base.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 5170
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_cron.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1385
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_ddns.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1951
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_eventcenter.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 958
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_ftpserver.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 985
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_iconlib.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 633
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_ipdb.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 465
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_logscenter.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1962
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_luckyid.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 2400
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_messagechannels.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1046
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_nativepasskey.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 547
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_portforward.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 935
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:53+08:00",
+              "name": "lucky_restored_state.json",
+              "path": "<path>",
+              "readable": true,
+              "size": 111
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_reverseproxy.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1740
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_securitygroups.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 495
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_ssl.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1018
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_storagemanagement.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 494
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_stun.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 3152
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_thirdPartyAuthManager.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 469
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_webdav.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 671
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_webterminal.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 600
+            },
+            {
+              "isDir": false,
+              "modTime": "2026-12-20T17:18:52+08:00",
+              "name": "lucky_wol.lkcf",
+              "path": "<path>",
+              "readable": true,
+              "size": 1404
+            }
+          ],
+          "parent": "/tmp",
+          "path": "<path>",
+          "rootPath": ""
+        },
+        "ret": 0
+      }
+    }
+  }
+}

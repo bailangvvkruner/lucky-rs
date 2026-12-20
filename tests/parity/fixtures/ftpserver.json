@@ -1,0 +1,59 @@
+{
+  "module": "ftpserver",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/ftpserver/configure": {
+      "status": 200,
+      "body": {
+        "configure": {
+          "ActiveConnectionsCheck": 0,
+          "ActiveTransferPortNon20": false,
+          "AdvancedParametersShow": "<redacted>",
+          "AutoFireWall": true,
+          "ConfVersion": 2,
+          "ConnectionTimeout": 15,
+          "DefaultTransferType": 1,
+          "DisableActiveMode": false,
+          "DisableLISTArgs ": false,
+          "DisableMFMT": false,
+          "DisableMLSD": true,
+          "DisableMLST": true,
+          "DisableSTAT": false,
+          "DisableSYST": false,
+          "DisableSite": false,
+          "Enable": false,
+          "EnableCOMB": false,
+          "EnableHASH": false,
+          "IdleTimeout": 1800,
+          "Network": "tcp",
+          "PassivePortEnd": 12132,
+          "PassivePortStart": 12122,
+          "PasvConnectionsCheck": 0,
+          "Port": 12121,
+          "TLSRequired": 0,
+          "Users": null
+        },
+        "ret": 0
+      }
+    },
+    "/api/ftpserver/status": {
+      "status": 200,
+      "body": {
+        "errMsg": "",
+        "ret": 0,
+        "status": false
+      }
+    },
+    "/api/ftpserver/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    }
+  }
+}

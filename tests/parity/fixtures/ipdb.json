@@ -1,0 +1,48 @@
+{
+  "module": "ipdb",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/ipdb/items": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/ipdb/configure": {
+      "status": 200,
+      "body": {
+        "customIPDBPath": "",
+        "ret": 0
+      }
+    },
+    "/api/ipdb/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    },
+    "/api/ipdb/avalidDBFiles": {
+      "status": 200,
+      "body": {
+        "list": [
+          "@IPDB/db (1).bin",
+          "@IPDB/db.bin"
+        ],
+        "ret": 0
+      }
+    },
+    "/api/ipdb/update-runs": {
+      "status": 200,
+      "body": {
+        "ret": 0,
+        "tasks": []
+      }
+    }
+  }
+}

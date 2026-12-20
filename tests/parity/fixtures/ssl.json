@@ -1,0 +1,88 @@
+{
+  "module": "ssl",
+  "source": "official Lucky 3.10.0 oracle",
+  "generatedBy": "scripts/parity-snapshot.mjs",
+  "endpoints": {
+    "/api/ssl": {
+      "status": 200,
+      "body": {
+        "list": null,
+        "ret": 0
+      }
+    },
+    "/api/ssl/setting": {
+      "status": 200,
+      "body": {
+        "acmeRecursiveNameservers": "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1",
+        "autoSelectIPCertificate": true,
+        "certificateCheckTime": {
+          "Hour": 5,
+          "Minute": 6,
+          "Second": 6
+        },
+        "certificateOptions": [],
+        "defaultACMEEMail": "nyrwqcbo@acme.lucky666.cn",
+        "defaultACMERecursiveNameservers": "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1",
+        "defaultCertificateKey": "",
+        "globalPrivateKey": "<redacted>",
+        "renewalThresholdDays": 30,
+        "ret": 0,
+        "shortlivedCheckTimesPerDay": 4,
+        "shortlivedRenewalThresholdHours": 24,
+        "syncClientEnableSupported": true,
+        "syncClientList": null,
+        "syncClientRevision": "663ce1fbc6267db7f06759d17b35a8b61f3fac7caa9e588d6486cb0b0a541ab8"
+      }
+    },
+    "/api/ssl/logs": {
+      "status": 200,
+      "body": {
+        "logs": null,
+        "page": 1,
+        "pageSize": 10,
+        "ret": 0,
+        "total": 0
+      }
+    },
+    "/api/ssl/credential-sources": {
+      "status": 200,
+      "body": {
+        "data": [],
+        "ret": 0
+      }
+    },
+    "/api/ssl/platform/capabilities": {
+      "status": 200,
+      "body": {
+        "capabilities": {
+          "canList": false,
+          "canRead": false,
+          "canReloadServices": false,
+          "canUpdateDatabase": "<redacted>",
+          "canWatch": false,
+          "canWrite": false,
+          "supported": false
+        },
+        "ret": 0,
+        "supported": false
+      }
+    },
+    "/api/ssl/ip-source/capabilities": {
+      "status": 200,
+      "body": {
+        "data": {
+          "maxAddresses": 1,
+          "supported": true
+        },
+        "ret": 0
+      }
+    },
+    "/api/ssl/client-auth": {
+      "status": 200,
+      "body": {
+        "msg": "ItemNotFoundForKey client-auth",
+        "ret": 2
+      }
+    }
+  }
+}
