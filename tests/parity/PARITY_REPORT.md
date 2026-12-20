@@ -7,17 +7,17 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **86**
-- Endpoints with differences: **76**
+- Exact structural/value matches: **102**
+- Endpoints with differences: **60**
 - Official fetch/non-JSON errors: **0**
-- Rust fetch/non-JSON errors: **8**
+- Rust fetch/non-JSON errors: **6**
 
 ## Per-module results
 
 | Module | Endpoints | Matched | Diff | Official errors | Rust errors |
 |---|---:|---:|---:|---:|---:|
 | core | 21 | 19 | 2 | 0 | 0 |
-| ddns | 11 | 0 | 11 | 0 | 2 |
+| ddns | 11 | 11 | 0 | 0 | 0 |
 | reverseproxy | 13 | 13 | 0 | 0 | 0 |
 | cron | 7 | 7 | 0 | 0 | 0 |
 | ssl | 7 | 7 | 0 | 0 | 0 |
@@ -54,66 +54,6 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
   - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
 - `/api/netinterfaces` official=200 rust=200, 1 diff(s)
   - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
-
-### ddns
-
-- `/api/ddnstasklist` official=200 rust=200, 4 diff(s)
-  - `data` missing-in-rust official=null
-  - `ddnslist` missing-in-official rust=[]
-  - `list` missing-in-official rust=[]
-  - `tasks` missing-in-official rust=[]
-- `/api/ddns/configure` official=200 rust=200, 13 diff(s)
-  - `ddnsconfigure.CustomDomainSuffix` value official="com.cn\nnet.cn\norg.cn\ngov.cn\nedu.cn\neu.org\nac.cn\nbj.cn\nsh.cn\ntj.cn\ncq.cn\nhe.cn\nsx.cn\nnm rust=""
-  - `ddnsconfigure.RetryInterval` value official=0 rust=5
-  - `ddnsconfigure.WebHookTimeout` missing-in-rust official=0
-  - `ddnsconfigure.WebhookDisableCallbackSuccessContentCheck` missing-in-rust official=false
-  - `ddnsconfigure.WebhookInsecureSkipVerify` missing-in-rust official=false
-  - `ddnsconfigure.WebhookLocalAddr` missing-in-rust official=""
-  - `ddnsconfigure.WebhookMethod` value official="" rust="POST"
-  - `ddnsconfigure.WebhookNetworkType` missing-in-rust official=""
-  - `ddnsconfigure.WebhookProxy` missing-in-rust official=""
-  - `ddnsconfigure.WebhookProxyAddr` missing-in-rust official=""
-  - `ddnsconfigure.WebhookProxyPassword` missing-in-rust official="<redacted>"
-  - `ddnsconfigure.WebhookProxyUser` missing-in-rust official=""
-  - ... 1 more
-- `/api/ddns/credential-sources` official=200 rust=200, 4 diff(s)
-  - `credentialSources` missing-in-official rust=[]
-  - `data` missing-in-rust official=[]
-  - `list` missing-in-official rust=[]
-  - `providers` missing-in-official rust=[]
-- `/api/ddns/ip-source-defaults` official=200 rust=200, 4 diff(s)
-  - `data` missing-in-rust official={"ipv6Interface":"br-lan"}
-  - `ipv4` missing-in-official rust=["url","netInterface","script"]
-  - `ipv6` missing-in-official rust=["netInterface","url","script"]
-  - `urls` missing-in-official rust=[]
-- `/api/ddns/logs` official=200 rust=200, 7 diff(s)
-  - `logs` type official="null" rust="array"
-  - `msg` missing-in-rust official=""
-  - `page` missing-in-rust official=0
-  - `pageSize` missing-in-rust official=10
-  - `partial` missing-in-rust official=false
-  - `total` missing-in-rust official=0
-  - `totalExact` missing-in-rust official=true
-- `/api/ddns/expanded` official=200 rust=200, 3 diff(s)
-  - `expanded` missing-in-official rust=[]
-  - `msg` missing-in-rust official="DDNSTaskKeyCannotBeEmpty"
-  - `ret` value official=1 rust=0
-- `/api/ddns/router-providers` official=200 rust=200, 2 diff(s)
-  - `data` missing-in-rust official=[{"id":"ikuai","protocols":[{"addressMode":"primary","authentication":"password","families":[4,6],"i
-  - `providers` missing-in-official rust=[]
-- `/api/ddns/odhcpdclients` official=200 rust=200, 4 diff(s)
-  - `clients` missing-in-official rust=[]
-  - `msg` missing-in-rust official="DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)"
-  - `path` missing-in-rust official=""
-  - `ret` value official=1 rust=0
-- `/api/ddns/enable` official=200 rust=200, 3 diff(s)
-  - `enable` missing-in-official rust=true
-  - `msg` missing-in-rust official="开关DDNS任务出错:ItemNotFoundForKey "
-  - `ret` value official=1 rust=0
-- `/api/ddns/ipsectionexpanded` official=200 rust=404, 1 diff(s)
-  - `$status` status official=200 rust=404
-- `/api/ddns/lastlogs` official=200 rust=404, 1 diff(s)
-  - `$status` status official=200 rust=404
 
 ### ipdb
 

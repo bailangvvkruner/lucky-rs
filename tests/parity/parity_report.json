@@ -4,10 +4,10 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 86,
-    "diff": 76,
+    "matched": 102,
+    "diff": 60,
     "officialErrors": 0,
-    "rustErrors": 8
+    "rustErrors": 6
   },
   "modules": [
     {
@@ -21,10 +21,10 @@
     {
       "module": "ddns",
       "endpoints": 11,
-      "matched": 0,
-      "diff": 11,
+      "matched": 11,
+      "diff": 0,
       "officialErrors": 0,
-      "rustErrors": 2
+      "rustErrors": 0
     },
     {
       "module": "reverseproxy",
@@ -556,553 +556,167 @@
     {
       "module": "ddns",
       "path": "/api/ddnstasklist",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 3,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": null
-        },
-        {
-          "path": "ddnslist",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "tasks",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/configure",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 10,
+        "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 3,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "ddnsconfigure.CustomDomainSuffix",
-          "kind": "value",
-          "official": "com.cn\nnet.cn\norg.cn\ngov.cn\nedu.cn\neu.org\nac.cn\nbj.cn\nsh.cn\ntj.cn\ncq.cn\nhe.cn\nsx.cn\nnm.cn\nln.cn\njl.cn\nhl.cn\njs.cn\nzj.cn\nah.cn\nfj.cn\njx.cn\nsd.cn\nha.cn\nhb.cn\nhn.cn\ngd.cn\ngx.cn\nhi.cn\nsc.cn\ngz.cn\nyn.cn\nxz.cn\nsn.cn\ngs.cn\nqh.cn\nnx.cn\nxj.cn\ntw.cn\nhk.cn\nmo.cn\nus.org\nuk.net\nuk.com\nde.com\ncn.com\nbr.com\nar.com\nhu.com\nno.com\nqc.com\nru.com\nsa.com\nse.com\nza.com\ncom.de\ncom.se\ncom.au\ncom.br\ncom.mx\nco.jp\nco.uk\nco.za\nco.nz\nco.th\nco.kr\nco.id\nco.il\ndns.army\ndns.navy\ndynv6.net\nv6.army\nv6.navy\nv6.rocks\ncamdvr.org\ncasacam.net\nddnsfree.com\nddnsfree.com\nddnsgeek.com\nfreeddns.org\ngiize.com\ngleeze.com\nkozow.com\nloseyourip.com\nmywire.org\nooguy.com\ntheworkpc.com\nwebredirect.org\n1cooldns.com\n4cloud.click\nbumbleshrimp.com\ndynuddns.com\ndynuddns.net\nddnsguru.com\nmysynology.net\ncloudns.org\nus.ci\ncc.cd\ncn.mt\nccwu.cc\nbbroot.com\ncloudns.biz\nfree.hr\nfreemyip.com\nduckdns.org\n",
-          "rust": ""
-        },
-        {
-          "path": "ddnsconfigure.RetryInterval",
-          "kind": "value",
-          "official": 0,
-          "rust": 5
-        },
-        {
-          "path": "ddnsconfigure.WebHookTimeout",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "ddnsconfigure.WebhookDisableCallbackSuccessContentCheck",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "ddnsconfigure.WebhookInsecureSkipVerify",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "ddnsconfigure.WebhookLocalAddr",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ddnsconfigure.WebhookMethod",
-          "kind": "value",
-          "official": "",
-          "rust": "POST"
-        },
-        {
-          "path": "ddnsconfigure.WebhookNetworkType",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ddnsconfigure.WebhookProxy",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ddnsconfigure.WebhookProxyAddr",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ddnsconfigure.WebhookProxyPassword",
-          "kind": "missing-in-rust",
-          "official": "<redacted>"
-        },
-        {
-          "path": "ddnsconfigure.WebhookProxyUser",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ddnsconfigure.WebhookSuccessContent",
-          "kind": "missing-in-rust",
-          "official": null
-        }
-      ],
-      "diffCount": 13
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/credential-sources",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 3,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "credentialSources",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": []
-        },
-        {
-          "path": "list",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "providers",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/ip-source-defaults",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 3,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": {
-            "ipv6Interface": "br-lan"
-          }
-        },
-        {
-          "path": "ipv4",
-          "kind": "missing-in-official",
-          "rust": [
-            "url",
-            "netInterface",
-            "script"
-          ]
-        },
-        {
-          "path": "ipv6",
-          "kind": "missing-in-official",
-          "rust": [
-            "netInterface",
-            "url",
-            "script"
-          ]
-        },
-        {
-          "path": "urls",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/logs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 6,
+        "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "logs",
-          "kind": "type",
-          "official": "null",
-          "rust": "array"
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "page",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "pageSize",
-          "kind": "missing-in-rust",
-          "official": 10
-        },
-        {
-          "path": "partial",
-          "kind": "missing-in-rust",
-          "official": false
-        },
-        {
-          "path": "total",
-          "kind": "missing-in-rust",
-          "official": 0
-        },
-        {
-          "path": "totalExact",
-          "kind": "missing-in-rust",
-          "official": true
-        }
-      ],
-      "diffCount": 7
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/expanded",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "expanded",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "DDNSTaskKeyCannotBeEmpty"
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/router-providers",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "data",
-          "kind": "missing-in-rust",
-          "official": [
-            {
-              "id": "ikuai",
-              "protocols": [
-                {
-                  "addressMode": "primary",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "web",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                },
-                {
-                  "addressMode": "primary",
-                  "authentication": "token",
-                  "families": [
-                    4
-                  ],
-                  "id": "api"
-                }
-              ]
-            },
-            {
-              "id": "openwrt",
-              "protocols": [
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "ubus",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                },
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "ssh",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                }
-              ]
-            },
-            {
-              "id": "routeros",
-              "protocols": [
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "api",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                },
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "api-ssl",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                },
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "rest",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                },
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "ssh",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                }
-              ]
-            },
-            {
-              "id": "xiaomi",
-              "protocols": [
-                {
-                  "addressMode": "primary",
-                  "authentication": "password-only",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "web"
-                },
-                {
-                  "addressMode": "all",
-                  "authentication": "password",
-                  "families": [
-                    4,
-                    6
-                  ],
-                  "id": "ssh",
-                  "ipv6LANPrefixes": true,
-                  "ipv6Neighbors": true
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "path": "providers",
-          "kind": "missing-in-official",
-          "rust": []
-        }
-      ],
-      "diffCount": 2
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/odhcpdclients",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 2,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "clients",
-          "kind": "missing-in-official",
-          "rust": []
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "DHCPv6 lease file not found (checked /tmp/odhcpd.leases, /tmp/hosts/odhcpd)"
-        },
-        {
-          "path": "path",
-          "kind": "missing-in-rust",
-          "official": ""
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 4
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/enable",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
-        "missingKeys": 1,
-        "extraKeys": 1,
-        "valueDiffs": 1,
+        "missingKeys": 0,
+        "extraKeys": 0,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "enable",
-          "kind": "missing-in-official",
-          "rust": true
-        },
-        {
-          "path": "msg",
-          "kind": "missing-in-rust",
-          "official": "开关DDNS任务出错:ItemNotFoundForKey "
-        },
-        {
-          "path": "ret",
-          "kind": "value",
-          "official": 1,
-          "rust": 0
-        }
-      ],
-      "diffCount": 3
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/ipsectionexpanded",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
-      "rustStatus": 404,
+      "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "$status",
-          "kind": "status",
-          "official": 200,
-          "rust": 404
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "ddns",
       "path": "/api/ddns/lastlogs",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
-      "rustStatus": 404,
+      "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "$status",
-          "kind": "status",
-          "official": 200,
-          "rust": 404
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "reverseproxy",
