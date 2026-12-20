@@ -273,6 +273,56 @@ func (cm *ConfigManager) jwtSecretBytes() []byte {
 	return []byte(cm.jwtSecret)
 }
 
+func (cm *ConfigManager) getStringList(key string) []string {
+	cm.mu.RLock()
+	defer cm.mu.RUnlock()
+	v, ok := cm.base[key]
+	if !ok || v == nil {
+		return nil
+	}
+	switch arr := v.(type) {
+	case []string:
+		out := make([]string, len(arr))
+		copy(out, arr)
+		return out
+	case []any:
+		out := make([]string, 0, len(arr))
+		for _, it := range arr {
+			if str, ok := it.(string); ok {
+				out = append(out, str)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func (cm *ConfigManager) isDefaultAdminCredentials() bool {
+	cm.mu.RLock()
+	acc := cm.account
+	hash := cm.passwordHash
+	cm.mu.RUnlock()
+	if acc != "666" {
+		return false
+	}
+	if len(hash) == 60 && (strings.HasPrefix(hash, "$2a$") || strings.HasPrefix(hash, "$2b$")) {
+		return bcrypt.CompareHashAndPassword([]byte(hash), []byte("666")) == nil
+	}
+	return false
+}
+
+func (cm *ConfigManager) effectiveAdminLoginMode() string {
+	cm.mu.RLock()
+	defer cm.mu.RUnlock()
+	if s, ok := cm.base["AdminLoginMode"].(string); ok && strings.TrimSpace(s) != "" {
+		return s
+	}
+	if b, ok := cm.base["AllowAllThirdAuthUsers"].(bool); ok && b {
+		return "all"
+	}
+	return "manual"
+}
+
 func (cm *ConfigManager) getString(key string) string {
 	cm.mu.RLock()
 	defer cm.mu.RUnlock()
@@ -343,6 +393,12 @@ func (cm *ConfigManager) updateBase(updates map[string]any) {
 				cm.account = s
 			}
 			cm.base[k] = cm.account
+		case "SafeURL":
+			if s, ok := v.(string); ok {
+				cm.base[k] = normalizeSafeURLValue(s)
+			} else {
+				cm.base[k] = v
+			}
 		default:
 			cm.base[k] = v
 		}

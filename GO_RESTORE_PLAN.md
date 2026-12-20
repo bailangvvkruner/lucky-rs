@@ -137,8 +137,11 @@ Not recoverable from the binary alone:
 - [ ] **G8 `logscenter`** — locations/streams/memory+disk store/query/WS/export.
 - [ ] **G9 `eventcenter`** — events, automation rules/objects/actions, outbox,
       executions, gateway/delivery push, storage cleanup.
-- [ ] **G10 `messagechannels`** — channels CRUD, queue/storage, templates,
-      real senders/webhook/email/etc, tests and retries.
+- [~] **G10 `messagechannels`** — core done: channels CRUD, queue/storage,
+      templates, native templates, tests/retries, catalog/types, logs and LKCF
+      persistence; `e2e_messagechannels.mjs` **147/0**. Remaining: full
+      bot-provider protocols and persistent queue scheduler; `/api/messaging/*`
+      aliases kept for compatibility despite official 404.
 - [~] **G11 `ftpserver`** — core done: configure/status/logs APIs with
       official config shape (passive range validation, user/mount normalization),
       real FTP data plane (USER/PASS, PWD/CWD/CDUP, PORT/EPRT/PASV/EPSV,
@@ -193,12 +196,33 @@ Not recoverable from the binary alone:
       porttrap/portal/autorecord.
 - [ ] **G16 `ingressprotection`** — config/blocks/connections/UDP sessions/
       exemptions/decisions/history/capabilities/manifests.
-- [ ] **G17 `securitygroups`** — CRUD + policy enforcement/applications.
+- [~] **G17 `securitygroups`** — core done: groups CRUD, lite/users/oauth-users/
+      grants/identity-catalog/identity-bindings preview+apply, bcrypt + MD4 SMB
+      NTHash, runtime grants, catalog from nativepasskey LKCF and
+      thirdPartyAuthManager, LKCF persistence; `e2e_securitygroups.mjs`
+      **175/0** + official Vue smoke. Remaining: persistent grants and data-plane
+      policy enforcement wiring beyond runtime state.
 - [ ] **G18 `nativepasskey`** — WebAuthn config/users/entries/links/transfer/
       bridge + real registration/login.
-- [ ] **G19 `thirdPartyAuthManager`** — OAuth/OIDC providers, user mapping,
-      2FA/temp tickets, oauth client endpoints.
-- [ ] **G20 `luckyid`** — config/binding/login bans.
+- [~] **G19 `thirdPartyAuthManager`** — core done: provider config GET/PUT with
+      exact validation order/normalization (`NativePasskeyBridgeURI` before
+      Github/Google/QQ `https://` guards, Weibo/OIDC no-https, display-name
+      filtering/cap), auth-user list CRUD with official trimming/masking/max-5/
+      duplicate rules, PUT full-replace of Remark/Enable/TwoFAKey,
+      `orderadjustment`, encrypted OAuth relay wire client (AES-256-GCM frame,
+      Create/Get/DeleteTmpCode), `tmpcode`/`status`/`userinfo` endpoints with
+      timestamp anti-replay, OAuth login guards (default-admin, SafeURL via,
+      enable/allowlist, TOTP 2FA, skip-2FA, token rotation), logs pagination,
+      OIDC sync endpoints, dynamic `LoginPageConfig`, SafeURL gating and
+      `lucky_thirdparty.lkcf` persistence; `e2e_thirdparty.mjs` **194/0** +
+      official Vue `#/thirdPartyAuthManager` smoke clean. Remaining: real
+      native-passkey bridge flow, full OIDC authorization redemption and
+      reverse-proxy rule discovery for OIDC sync, admin-editable client secrets
+      (official hides them; defaults are placeholders), MaskEMail is deterministic
+      instead of official panic/500 on malformed email.
+- [~] **G20 `luckyid`** — core done: config/binding/login bans and related
+      routes, LKCF persistence; `e2e_luckyid.mjs` **134/0** + official Vue
+      smoke. Remaining: reverse-proxy manager integration and public OIDC flow.
 - [ ] **G21 `webterminal`** — PTY connect/attach WS, sessions, SFTP, layout,
       shortcuts, logs.
 - [~] **G22 `wol`** — core done: device CRUD, real 102-byte UDP magic
@@ -210,8 +234,12 @@ Not recoverable from the binary alone:
       (HTML/JSON listing) browse with keyword/pagination, icon byte proxy,
       logs, LKCF persistence; 51 E2E + official Vue `#/iconlib` smoke.
       Remaining: rclone/store source backends and WebDAV PROPFIND listing.
-- [ ] **G24 `luckypanel` / lightpanel / panel hooks** — config/navigation intent,
-      lightpanel configtemplate, frontend appearance/login appearance.
+- [~] **G24 `luckypanel` / lightpanel / panel hooks** — core done:
+      config/navigation intent, lightpanel configtemplate, frontend
+      appearance/login appearance, embedded frontends and theme archive;
+      `e2e_luckypanel.mjs` **269/0** + official Vue smoke. Remaining:
+      candidate lists, previews (503), monitor unknown, listener settings not
+      bound, simulated mounts, permissive ZIP upload and generated theme export.
 - [ ] **G25 Final Go integration** — route audit vs official JS/binary; all
       modules built in `restored-go/`; full e2e suite 0 failed; compare binary
       version/behaviour against oracle; document any intentionally unsupported

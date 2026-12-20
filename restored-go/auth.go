@@ -37,16 +37,20 @@ type encryptedLoginPayload struct {
 	ChallengeID string `json:"challengeId"`
 	Nonce       string `json:"nonce"`
 	TwoFA       string `json:"twoFA"`
+	Type        string `json:"type"`
+	Token       string `json:"token"`
+	LocalTwoFA  string `json:"localTwoFA"`
 }
 
 type AuthManager struct {
-	cfg       *ConfigManager
+	cfg        *ConfigManager
 	privateKey *rsa.PrivateKey
 	publicPEM  string
 
 	mu         sync.Mutex
 	challenges map[string]*loginChallenge
 	revoked    map[string]bool
+	issued     map[string]bool
 }
 
 type jwtClaims struct {
@@ -68,11 +72,11 @@ func newAuthManager(cfg *ConfigManager) (*AuthManager, error) {
 	}
 	pub := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
 	return &AuthManager{
-		cfg: cfg,
+		cfg:        cfg,
 		privateKey: key,
-		publicPEM: string(pub),
+		publicPEM:  string(pub),
 		challenges: map[string]*loginChallenge{},
-		revoked: map[string]bool{},
+		revoked:    map[string]bool{},
 	}, nil
 }
 
@@ -190,7 +194,14 @@ func (a *AuthManager) makeToken(account string) string {
 	mac := hmac.New(sha256.New, a.cfg.jwtSecretBytes())
 	_, _ = mac.Write([]byte(signingInput))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
-	return signingInput + "." + sig
+	token := signingInput + "." + sig
+	a.mu.Lock()
+	if a.issued == nil {
+		a.issued = map[string]bool{}
+	}
+	a.issued[token] = true
+	a.mu.Unlock()
+	return token
 }
 
 func (a *AuthManager) validateToken(token string) bool {
@@ -234,6 +245,16 @@ func (a *AuthManager) revokeToken(token string) {
 	}
 	a.mu.Lock()
 	a.revoked[token] = true
+	delete(a.issued, token)
+	a.mu.Unlock()
+}
+
+func (a *AuthManager) revokeAllTokens() {
+	a.mu.Lock()
+	for tok := range a.issued {
+		a.revoked[tok] = true
+	}
+	a.issued = map[string]bool{}
 	a.mu.Unlock()
 }
 

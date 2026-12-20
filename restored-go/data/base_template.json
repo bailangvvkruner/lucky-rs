@@ -21,7 +21,6 @@
   "TwoFAKey": "",
   "TwoFADigits": 6,
   "EnableThirdAuthLogin": false,
-  "AdminLoginMode": "manual",
   "AllowAllThirdAuthUsers": false,
   "LocalAuthLoginUserList": null,
   "ThirdAuthLoginUserList": null,

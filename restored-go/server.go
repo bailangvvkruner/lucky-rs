@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -42,6 +43,7 @@ type Server struct {
 	luckyid   *luckyIDManager
 	sg        *securityGroupManager
 	lp        *luckypanelManager
+	tpa       *tpaManager
 	httpPort  int
 	httpsPort int
 }
@@ -50,7 +52,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	storage := newStorageManager(cfg.dataDir)
 	ftp := newFTPManager(cfg.dataDir, storage)
 	storage.onChange = ftp.storeItemChanged
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), httpPort: httpPort, httpsPort: httpsPort}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: newTicketStore(), wol: newWOLManager(cfg.dataDir), icons: newIconManager(cfg.dataDir), ssl: newSSLManager(cfg.dataDir), webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: newIPDBManager(cfg.dataDir), mc: newMCManager(cfg.dataDir), luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -104,6 +106,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	path := r.URL.Path
+	if safe := normalizeSafeURLValue(s.cfg.getString("SafeURL")); safe != "" {
+		if path == safe {
+			path = "/"
+		} else if strings.HasPrefix(path, safe+"/") {
+			path = strings.TrimPrefix(path, safe)
+			r = r.WithContext(context.WithValue(r.Context(), safeURLContextKey{}, true))
+		} else {
+			writePlain(w, http.StatusNotFound, "Are you ok？\n")
+			return
+		}
+	}
 	// Compatibility alias under /lucky (used by the opt-in Rust browser route).
 	if path == "/lucky" || path == "/lucky/" {
 		s.serveIndex(w, r)
@@ -127,8 +140,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/frontendcontroll", "/lucky/frontendcontroll":
 		s.handleFrontendControl(w, r)
 		return
-	case "/LoginPageConfig", "/lucky/LoginPageConfig":
+	case "/LoginPageConfig":
 		s.handleLoginPageConfig(w, r)
+		return
+	case "/lucky/LoginPageConfig":
+		writePlain(w, http.StatusNotFound, "Are you ok？\n")
 		return
 	case "/version", "/lucky/version":
 		writeJSON(w, 200, map[string]any{"buildTime": "2026-12-07 22:34:11", "ret": 0, "upgrade": nil, "version": Version})
@@ -158,7 +174,7 @@ func (s *Server) isPublicAPIPath(path string) bool {
 		return true
 	}
 	if strings.HasPrefix(path, "/api/oauth/status") || strings.HasPrefix(path, "/api/oauth/login") ||
-		strings.HasPrefix(path, "/api/oauth/tmpcode") || strings.HasPrefix(path, "/api/oauth/userinfo") {
+		strings.HasPrefix(path, "/api/oauth/tmpcode") {
 		return true
 	}
 	if strings.HasPrefix(path, "/api/account-recovery/") || strings.HasPrefix(path, "/api/nativepasskey/bridge/check") ||
@@ -308,6 +324,12 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 	case path == "/api/luckyid" || strings.HasPrefix(path, "/api/luckyid/"):
 		s.luckyid.handle(w, r, path)
 		return
+	case path == "/api/thirdPartyAuthManager" || strings.HasPrefix(path, "/api/thirdPartyAuthManager/"):
+		s.handleTPA(w, r, path)
+		return
+	case strings.HasPrefix(path, "/api/oauth/"):
+		s.handleOAuth(w, r, path)
+		return
 	case path == "/api/stunrulelist" || path == "/api/stunrulelist_lite" || path == "/api/stunrule" || strings.HasPrefix(path, "/api/stunrule/") || path == "/api/stun/configure" || strings.HasPrefix(path, "/api/stun/"):
 		s.stun.handle(w, r, path)
 		return
@@ -325,6 +347,8 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		tmpl["baseconfigure"] = snap
 		tmpl["ret"] = 0
 		tmpl["snapshotRevision"] = s.cfg.revision
+		tmpl["adminLoginMode"] = s.cfg.effectiveAdminLoginMode()
+		tmpl["TwoFAKeySet"] = s.cfg.getString("TwoFAKey") != ""
 		writeJSON(w, 200, tmpl)
 		return
 	case path == "/api/baseconfigure" && (r.Method == http.MethodPut || r.Method == http.MethodPost):
@@ -341,9 +365,21 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 			writeJSON(w, 200, resp)
 			return
 		}
+		oldSafe := normalizeSafeURLValue(s.cfg.getString("SafeURL"))
 		s.cfg.updateBase(updates)
+		newSafe := normalizeSafeURLValue(s.cfg.getString("SafeURL"))
+		reloadDelay := 0
+		if oldSafe != newSafe {
+			reloadDelay = 3000
+		}
+		snap := s.cfg.snapshotBase()
 		writeJSON(w, 200, map[string]any{
-			"msg": "配置保存成功", "ret": 0,
+			"TwoFAKeySet":                   s.cfg.getString("TwoFAKey") != "",
+			"adminLoginMode":                s.cfg.effectiveAdminLoginMode(),
+			"adminReloadDelayMs":            reloadDelay,
+			"baseconfigure":                 snap,
+			"msg":                           "配置保存成功",
+			"ret":                           0,
 			"serverProtocolRestartRequired": false,
 			"snapshotRevision":              s.cfg.revision,
 		})
@@ -407,9 +443,6 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 	case strings.HasPrefix(path, "/api/backgrounds/"):
 		s.lp.handleBackgrounds(w, r, path)
 		return
-	case strings.HasPrefix(path, "/api/oauth/status"):
-		writeJSON(w, 200, map[string]any{"ret": 0, "enabled": false})
-		return
 	}
 	writePlain(w, http.StatusNotFound, "Are you ok？")
 }
@@ -454,7 +487,22 @@ func (s *Server) handleFrontendControl(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLoginPageConfig(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	tmpl := readEmbeddedJSON("login_page_config.json")
+	cfg := s.tpa.getConfig()
+	oauthCfg, _ := tmpl["oauthcfg"].(map[string]any)
+	if oauthCfg != nil {
+		oauthCfg["ThirdAuthLoginEnable"] = s.cfg.getBool("EnableThirdAuthLogin", false)
+		oauthCfg["ThirdAuthLoginSkipTwoFA"] = s.cfg.getBool("ThirdAuthLoginSkipTwoFA", false)
+		oauthCfg["oauthOIDC"] = cfg.OIDCRedirectURI != "" && cfg.OIDCAuthorizationEndpoint != ""
+		avail, present := s.nativePasskeyLoginAvailability()
+		oauthCfg["NativePasskeyBridgeAvailable"] = false
+		if np, ok := tmpl["nativePasskey"].(map[string]any); ok {
+			np["available"] = avail
+			np["modulePresent"] = present
+		}
+	}
+	tmpl["ret"] = 0
 	writeJSON(w, 200, tmpl)
 }
 
