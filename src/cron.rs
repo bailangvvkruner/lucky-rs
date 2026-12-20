@@ -33,6 +33,10 @@ fn is_false(v: &bool) -> bool {
     !*v
 }
 
+fn is_zero(v: &i64) -> bool {
+    *v == 0
+}
+
 // ---------------------------------------------------------------------------
 // Timezone handling (TZif reader for official IANA names + fixed offsets)
 // ---------------------------------------------------------------------------
@@ -521,7 +525,7 @@ pub struct CronItem {
     pub boot_enabled: bool,
     #[serde(rename = "LuckyStartEnabled", skip_serializing_if = "is_false")]
     pub lucky_start_enabled: bool,
-    #[serde(rename = "BootDelaySeconds")]
+    #[serde(rename = "BootDelaySeconds", skip_serializing_if = "is_zero")]
     pub boot_delay_seconds: i64,
     #[serde(rename = "ExecSecond")]
     pub exec_second: i64,
@@ -1094,10 +1098,12 @@ impl CronRuntime {
                     "shell_content".into(),
                     map.and_then(|m| m.get("shell_content")).cloned().unwrap_or(Value::Null),
                 );
-                out.insert(
-                    "shell_timeout_seconds".into(),
-                    map.and_then(|m| m.get("shell_timeout_seconds")).cloned().unwrap_or(json!(600)),
-                );
+                let timeout = map
+                    .and_then(|m| m.get("shell_timeout_seconds"))
+                    .filter(|v| !v.is_null())
+                    .cloned()
+                    .unwrap_or(json!(600));
+                out.insert("shell_timeout_seconds".into(), timeout);
             }
             "sleep_option" => {
                 out.insert(
@@ -1134,9 +1140,25 @@ impl CronRuntime {
                 }
             }
             _ => {
-                if let Some(m) = map {
-                    for (k, v) in m {
-                        out.insert(k.clone(), v.clone());
+                let legacy = matches!(
+                    job_type,
+                    "Webhook"
+                        | "HTTPRequest"
+                        | "HttpRequest"
+                        | "WebhookRequest"
+                        | "Command"
+                        | "ShellCommand"
+                        | "ExecCommand"
+                        | "RunScript"
+                        | "BackupConfigToEmail"
+                        | "BackupConfig"
+                        | "BackupConfiguration"
+                );
+                if legacy {
+                    if let Some(m) = map {
+                        for (k, v) in m {
+                            out.insert(k.clone(), v.clone());
+                        }
                     }
                 }
             }
@@ -1147,14 +1169,7 @@ impl CronRuntime {
     fn decode_item(&self, body: &[u8]) -> Result<CronItem, String> {
         let raw_val: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
         let mut item: CronItem = serde_json::from_value(raw_val.clone()).map_err(|e| e.to_string())?;
-        if let Some(map) = raw_val.as_object() {
-            if !map.contains_key("BootDelaySeconds") {
-                item.boot_delay_seconds = 30;
-            }
-            if !map.contains_key("Parallel") {
-                item.parallel = true;
-            }
-        }
+        let _ = &raw_val;
         Ok(item)
     }
 
@@ -1483,10 +1498,10 @@ impl CronRuntime {
             None => return (200, json!({"msg": "GroupNotFound", "ret": 4})),
         };
         if name.is_empty() {
-            return (200, json!({"msg": "GroupNameCannotBeEmpty", "ret": 2}));
+            return (200, json!({"msg": "GroupNameCannotBeEmpty", "ret": 3}));
         }
         if st.groups.iter().enumerate().any(|(i, g)| i != idx && g.name == name) {
-            return (200, json!({"msg": "GroupNameAlreadyExists", "ret": 3}));
+            return (200, json!({"msg": "GroupNameAlreadyExists", "ret": 4}));
         }
         st.groups[idx].name = name;
         self.save_locked(&st);
@@ -1543,13 +1558,6 @@ impl CronRuntime {
         let key = raw.get("key").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let collapsed = raw.get("collapsed").and_then(|v| v.as_bool()).unwrap_or(false);
         let mut st = self.state.lock();
-        let mut found = st.groups.iter().any(|g| g.key == key);
-        if key == "default" || key.is_empty() {
-            found = true;
-        }
-        if !found {
-            return (200, json!({"msg": "GroupNotFound", "ret": 2}));
-        }
         if collapsed {
             st.collapsed.insert(key, true);
         } else {

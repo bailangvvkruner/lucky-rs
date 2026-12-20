@@ -203,14 +203,51 @@ clean.
   restart/hot reload; official UI pages smoke.
 
 ### T6. Cron
-- [ ] Full cron schema: groups/collapsed/collapsed states/taskcount/order/
+- [x] Full cron schema: groups/collapsed/collapsed states/taskcount/order/
       group-operation-catalog/taskgrouporderupdate, expression check, IPv6
       selection test, odhcpd clients, jobs trigger, boot status, enable, logs.
-- [ ] Runtime command/webhook execution, group operations, scheduler hot
-      reload, timezone handling.
-- Acceptance: `tests/e2e-cron.mjs` — schedule trigger, command + webhook side
-  effects, validation errors, group/order ops, restart persistence; official UI
-  Cron page smoke.
+      Implemented in `src/cron.rs` + `src/api/cron.rs` with routes/auth
+      allowlist in `src/api/{mod,modules}.rs` and state wiring in
+      `src/state.rs`: full `CronItem` field surface (BootEnabled /
+      LuckyStartEnabled omitted when false, BootDelaySeconds omitted at 0),
+      Types 0-10 expression generation and official generation/validation
+      errors, `NextRunAt` with TZif timezone support (default Asia/Shanghai),
+      job normalization/options (shell/sleep/callweb null defaults, legacy
+      Webhook/Command/Backup options preserved for core compatibility, unknown
+      types normalised to `{}`), UUID sub-job keys, groups CRUD/reorder/
+      collapse-state/delete task migration, task group order/task order,
+      group-operation-catalog, IPv6 interface selection test, odhcpd error/path,
+      jobs trigger, boot baseline/ready status, enable, expressioncheck,
+      paginated logs/lastlogs and jobs trigger validation.
+- [x] Runtime command/webhook execution, group operations, scheduler hot
+      reload, timezone handling. Real shell/command, sleep, callweb HTTP
+      (headers/method/body/timeout/success-content/bad-status/output), legacy
+      Webhook, BackupConfigToEmail backup and legacy Command jobs; serial and
+      parallel execution; manual/boot/lucky-start triggers with boot-id
+      baseline detection (`.runtime/luckycron-boot-state.json`); Type 0 ONCE
+      auto-disable; 250 ms scheduler with 750 ms catch-up window and hot-reload
+      on enable/config/file changes; `RunState`/`ExecutionProgress`/timing and
+      official-format logs; LKCF v2 persistence in `lucky_cron.lkcf` with
+      restart restore and notify watcher.
+- [x] Acceptance: `tests/e2e-cron.mjs` — **195 passed / 0 failed** covering
+      auth, fresh baseline/boot status, initial logs/lastlogs, odhcpd shapes,
+      expressioncheck messages, groups CRUD/order/collapse/delete migration,
+      task CRUD/enable/validation/normalization/field surface, Types 0-10
+      `NextRunAt` timezone assertions, real shell/command/webhook/callweb/
+      sleep/backup side effects (file + local HTTP receiver), failure logs,
+      trigger/job index/busy/429, scheduled repeat + disable + hot re-enable,
+      Type 0 once auto-disable, taskgrouporderupdate/taskorderadjustment,
+      catalog, IPv6 selection, logs pagination/lastlogs, LKCF persistence,
+      same-boot vs new-boot Type 9/10/BootEnabled tasks and lucky-start startup
+      triggers. Official parity `cron` fixture **7/7 matched, 0 diff**; core
+      regression `tests/e2e.mjs` **338 passed, 0 failed** (Docker skipped, no
+      daemon); official UI smoke **34 passed, 0 failed** including `#/cron`.
+      Known limits: cron logs are the in-memory 5000-entry ring (reset to
+      ServiceStarted on restart, matching restored-go); existing odhcpd lease
+      files return path with an empty client list (no lease parser);
+      group-operation-catalog is static module metadata with empty members;
+      IOT DianDeng/Bemfa fields are schema-only; backup/config job writes a
+      JSON copy under `backups/`.
 
 ### T7. LogsCenter
 - [ ] Log locations/storage roots, streams CRUD, owner/stream settings, memory
