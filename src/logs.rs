@@ -59,6 +59,24 @@ impl LogStore {
         q.push_back(entry);
     }
 
+    /// Append to a module's log queue without adding a global startup log entry.
+    pub fn push_module_only(&self, module: &str, level: &str, message: impl Into<String>) {
+        let seq = self.seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let entry = LogEntry {
+            time: Local::now().format("%Y/%m/%d %H:%M:%S").to_string(),
+            level: level.to_string(),
+            message: message.into(),
+            module: module.to_string(),
+            seq,
+        };
+        let mut m = self.modules.lock();
+        let q = m.entry(module.to_string()).or_default();
+        if q.len() >= self.max {
+            q.pop_front();
+        }
+        q.push_back(entry);
+    }
+
     pub fn info(&self, module: &str, msg: impl Into<String>) {
         self.push(module, "info", msg);
     }

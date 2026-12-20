@@ -201,7 +201,7 @@ async function getJson(origin, token, p) {
 }
 
 const VOLATILE_KEY = /(token|password|passwd|secret|privatekey|nonce|challenge|session|ticket|csrf|cookie|pid|ppid|uptime|timestamp|updatedat|createdat|expiresat|lastupdate|lastseen|startedat|finishedat|duration|elapsed|querytime|runtime|boottime|currentprocessusedcpu|processusedmem|lastnetinspeed|lastnetoutspeed|netin|netout|handlecount|numgc|goroutine|heap|rss|cpuusage|cpuload|memoryusage|memusage|loadavg|adminweblistenport|adminweblistenhttpsport|totalconnections|externalconnections|listeningconnections|listeningprocesses|runningprocesses|totalprocesses|establishedcount|logscount|sampledat|totlemem|usedmem|unusedmem|usedcpu)/i;
-const VOLATILE_TIME = /(^|_)(time|date|now|localtime|lasttime|lastrun)(_|$)/i;
+const VOLATILE_TIME = /(^|_)(time|date|now|localtime|lasttime|lastrun)(_|$)|logtime/i;
 const REDACT = '<redacted>';
 const TIME = '<time>';
 function normalize(value, key = '') {

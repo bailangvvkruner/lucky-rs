@@ -1,3 +1,4 @@
+pub mod iconlib;
 pub mod modules;
 pub mod system;
 pub mod webservice;
@@ -439,11 +440,12 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/wol/ssh/test", post(modules::generic_ok))
         .route("/wol/logs", get(modules::module_logs))
         .route("/wol/webhooktest", post(modules::ddns_ip_test))
-        .route("/iconlib/sources", get(modules::icon_sources).post(modules::icon_source_upsert).put(modules::icon_source_upsert).delete(modules::icon_source_delete))
-        .route("/iconlib/sources/{key}", get(modules::icon_source_get).put(modules::icon_source_upsert).delete(modules::icon_source_delete))
-        .route("/iconlib/browse", get(modules::icon_browse))
-        .route("/iconlib/icon", get(modules::icon_proxy))
-        .route("/iconlib/logs", get(modules::module_logs))
+        .route("/iconlib/sources", get(iconlib::icon_sources_list).post(iconlib::icon_sources_post).put(iconlib::icon_sources_put))
+        .route("/iconlib/sources/{key}", delete(iconlib::icon_source_delete))
+        .route("/iconlib/sources/{key}/enable/{enabled}", get(iconlib::icon_source_enable))
+        .route("/iconlib/browse", get(iconlib::icon_browse))
+        .route("/iconlib/icon", get(iconlib::icon_proxy))
+        .route("/iconlib/logs", get(iconlib::icon_logs))
         .route("/ipdb/items", get(modules::ipdb_items).post(modules::ipdb_upsert).put(modules::ipdb_upsert).delete(modules::ipdb_delete))
         .route("/ipdb/item", get(modules::ipdb_items).post(modules::ipdb_upsert).put(modules::ipdb_upsert).delete(modules::ipdb_delete))
         .route("/ipdb/item/{key}", get(modules::ipdb_get).put(modules::ipdb_upsert).delete(modules::ipdb_delete))

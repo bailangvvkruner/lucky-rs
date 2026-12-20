@@ -48,6 +48,7 @@ impl AppState {
         let config_path = data_dir.join("lucky.json");
         let config = ConfigManager::new(config_path).await?;
         let logs = LogStore::new(4000);
+        logs.push_module_only("iconlib", "info", "IconLibModuleStarted");
         let metrics = Metrics::new();
         let status = StatusCollector::new();
         let auth = AuthManager::new();

@@ -268,10 +268,13 @@ hot reload; official UI SSL page smoke.
   official UI WebTerminal page smoke (CDP).
 
 ### T15. IconLib, LuckyPanel/LightPanel and remaining modules
-- [ ] IconLib browse/icon/sources CRUD + logs; LuckyPanel config/navigation
-      intent; LightPanel configtemplate; message callback channels;
-      `/api/webservice` extras (discovery, statistics, webauth sessions, CGI,
-      logs, frontend state).
+- [~] IconLib complete (sources CRUD/enable/delete, local+HTTP HTML/JSON
+      browse, icon proxy/content-type/cache, logs pagination, persistence;
+      `tests/e2e-iconlib.mjs` **51/0**, parity iconlib **2/2**, official
+      route set incl. `/iconlib/sources/{key}/enable/{enabled}`). Remaining:
+      LuckyPanel config/navigation intent; LightPanel configtemplate; message
+      callback channels; `/api/webservice` extras (discovery, statistics,
+      webauth sessions, CGI, logs, frontend state).
 - [ ] Audit every official route not covered above and classify implemented /
       intentionally unsupported / removed; no silent `generic_ok` on primary
       routes.
