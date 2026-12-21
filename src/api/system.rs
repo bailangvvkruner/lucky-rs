@@ -73,18 +73,24 @@ fn effective_frontend_accent(base: &Value) -> Value {
 pub async fn login_page_config(State(state): State<Arc<AppState>>) -> Response {
     let cfg = state.config.snapshot();
     let oauth = cfg.base().get("EnableThirdAuthLogin").and_then(|v| v.as_bool()).unwrap_or(false);
-    Json(json!({
+    let skip_two_fa = cfg.base().get("ThirdAuthLoginSkipTwoFA").and_then(|v| v.as_bool()).unwrap_or(false);
+    let tpa_cfg = state.thirdparty.get_config();
+    let oauth_oidc = !tpa_cfg.oidc_redirect_uri.is_empty() && !tpa_cfg.oidc_authorization_endpoint.is_empty();
+    let passkey_available = state.nativepasskey.has_usable_login();
+    let mut resp = Json(json!({
         "ret": 0,
         "accountRecovery": {"available": false},
-        "nativePasskey": {"available": false, "modulePresent": true},
+        "nativePasskey": {"available": passkey_available, "modulePresent": true},
         "oauthcfg": {
             "NativePasskeyBridgeAvailable": false,
             "ThirdAuthLoginEnable": oauth,
-            "ThirdAuthLoginSkipTwoFA": false,
-            "oauthOIDC": false
+            "ThirdAuthLoginSkipTwoFA": skip_two_fa,
+            "oauthOIDC": oauth_oidc
         }
     }))
-    .into_response()
+    .into_response();
+    resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    resp
 }
 
 pub async fn frontend_control(State(state): State<Arc<AppState>>) -> Response {
@@ -191,8 +197,30 @@ pub async fn login_challenge(State(state): State<Arc<AppState>>, headers: axum::
     Json(state.auth.issue_challenge(&session)).into_response()
 }
 
-pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+fn effective_admin_login_mode(base: &Value) -> String {
+    if let Some(s) = base.get("AdminLoginMode").and_then(|v| v.as_str()) {
+        if !s.trim().is_empty() { return s.trim().to_string(); }
+    }
+    if base.get("AllowAllThirdAuthUsers").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return "all".into();
+    }
+    "manual".into()
+}
+
+pub async fn login(State(state): State<Arc<AppState>>, req: Request) -> Response {
+    let headers = req.headers().clone();
+    let connect_info = req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().cloned();
+    let body = axum::body::to_bytes(req.into_body(), 8 << 20).await.unwrap_or_default();
     let bad_credentials = || Json(json!({"msg": "账号或密码错误", "need2FA": false, "ret": 2})).into_response();
+    let client_ip = crate::luckyid::extract_client_ip(&headers, connect_info.as_ref());
+    if state.luckyid.login_blocked(&client_ip) {
+        return Json(json!({
+            "msg": "登录失败次数过多，请稍后重试",
+            "need2FA": false,
+            "ret": 2,
+            "loginBanned": true
+        })).into_response();
+    }
     let body = parse_body(&body);
     let Some(session) = valid_login_session(&headers) else { return bad_credentials(); };
     let ct = body
@@ -208,8 +236,10 @@ pub async fn login(State(state): State<Arc<AppState>>, headers: axum::http::Head
     let (account, password) = (payload.account, payload.password);
     if account.is_empty() || password.is_empty() || !state.config.admin_password_matches(&account, &password) {
         state.logs.warn("auth", format!("login failed for account {account}"));
+        state.luckyid.record_login_failure(&client_ip);
         return bad_credentials();
     }
+    state.luckyid.clear_login_failure(&client_ip);
     let hours = state
         .config
         .snapshot()
@@ -296,7 +326,7 @@ pub async fn get_baseconfigure(State(state): State<Arc<AppState>>) -> Response {
     Json(json!({
         "ret": 0,
         "TwoFAKeySet": true,
-        "adminLoginMode": "manual",
+        "adminLoginMode": effective_admin_login_mode(cfg.base()),
         "baseconfigure": base,
         "deviceTelemetryPasswordChanged": false,
         "localAuthUserList": cfg.value.pointer("/securityGroups/users").cloned().unwrap_or_else(|| json!([])),
@@ -326,6 +356,10 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
         return Json(err).into_response();
     }
     updates = updates_v.as_object().cloned().unwrap_or_default();
+    if let Some(v) = updates.get_mut("SafeURL") {
+        let normalized = crate::config::normalize_safe_url(v.as_str().unwrap_or(""));
+        *v = json!(normalized);
+    }
     let _cfg_snap = state.config.snapshot();
     let current_base = state.config.base_for_api();
     let safe_old = current_base.get("SafeURL").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -363,7 +397,7 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
             state.logs.info("config", "base configuration updated (hot reload)");
             let mut snap = state.config.base_for_api();
             crate::api::luckypanel::enrich_base_snapshot(&mut snap);
-            let delay = if safe_old != safe_new { 3000 } else { 0 };
+            let delay = if crate::config::normalize_safe_url(&safe_old) != crate::config::normalize_safe_url(&safe_new) { 3000 } else { 0 };
             Json(json!({
                 "ret": 0,
                 "msg": "配置保存成功",
@@ -372,7 +406,7 @@ pub async fn put_baseconfigure(State(state): State<Arc<AppState>>, body: Bytes) 
                 "serverProtocolRestartRequired": false,
                 "adminReloadDelayMs": delay,
                 "TwoFAKeySet": false,
-                "adminLoginMode": ""
+                "adminLoginMode": effective_admin_login_mode(cfg.base())
             })).into_response()
         }
         Err(e) => crate::util::fail(format!("save failed: {e:#}")),

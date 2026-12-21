@@ -232,7 +232,7 @@ fn write_file_0600(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn write_lkcf_file(path: &Path, plain: &[u8]) -> Result<(), String> {
+pub(crate) fn write_lkcf_file(path: &Path, plain: &[u8]) -> Result<(), String> {
     let enc = encode_lkcf(plain)?;
     write_file_0600(path, &enc)
 }

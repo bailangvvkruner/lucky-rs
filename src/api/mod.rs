@@ -60,8 +60,11 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/login/challenge", get(system::login_challenge))
         .route("/login", post(system::login))
         .route("/logout", put(system::logout))
-        .route("/login/passkey/begin", post(system::passkey_unavailable))
-        .route("/login/passkey/finish", post(system::passkey_unavailable))
+        .route("/login/passkey/begin", post(crate::nativepasskey::passkey_login_begin).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/login/passkey/finish", post(crate::nativepasskey::passkey_login_finish).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/passkey/availability", get(crate::nativepasskey::passkey_availability).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/passkey/login/begin", post(crate::nativepasskey::passkey_bridge_login_begin).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/passkey/login/finish", post(crate::nativepasskey::passkey_bridge_login_finish).fallback(crate::nativepasskey::np_not_found_handler))
         .route("/temp-access-tickets", post(system::issue_temp_ticket))
         .route("/baseconfigure", get(system::get_baseconfigure).put(system::put_baseconfigure).post(system::put_baseconfigure))
         .route("/baseconfigure/resource-usage", get(system::resource_usage))
@@ -117,10 +120,12 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/loginappearance/preview", post(luckypanel::loginappearance_preview))
         .route("/clientidentity/settings", get(system::clientidentity).put(system::clientidentity))
         .route("/clientidentity/preview", post(system::clientidentity_preview))
-        .route("/oauth/status", get(system::oauth_status))
-        .route("/oauth/login", get(system::oauth_login).post(system::oauth_login))
-        .route("/oauth/tmpcode", get(system::oauth_tmpcode).put(system::oauth_tmpcode))
-        .route("/oauth/userinfo", get(system::oauth_userinfo))
+        .route("/oauth/status", any(crate::thirdparty::oauth_dispatch))
+        .route("/oauth/login", any(crate::thirdparty::oauth_dispatch))
+        .route("/oauth/tmpcode", any(crate::thirdparty::oauth_dispatch))
+        .route("/oauth/userinfo", any(crate::thirdparty::oauth_dispatch))
+        .route("/oauth/callback", any(crate::thirdparty::oauth_dispatch))
+        .route("/oauth/providers", any(crate::thirdparty::oauth_dispatch))
         .route("/account-recovery/request", post(system::account_recovery))
         .route("/account-recovery/status", post(system::account_recovery))
         .route("/account-recovery/complete", post(system::account_recovery))
@@ -356,12 +361,8 @@ pub fn api_router() -> Router<Arc<AppState>> {
         // ---- security groups / third party auth ----
         .route("/security-groups", any(crate::securitygroups::dispatch))
         .route("/security-groups/{*rest}", any(crate::securitygroups::dispatch))
-        .route("/thirdPartyAuthManager/list", get(modules::thirdparty_list).post(modules::thirdparty_upsert).put(modules::thirdparty_upsert).delete(modules::thirdparty_delete_body))
-        .route("/thirdPartyAuthManager/config", get(modules::thirdparty_config).put(modules::thirdparty_config))
-        .route("/thirdPartyAuthManager/logs", get(modules::module_logs))
-        .route("/thirdPartyAuthManager/orderadjustment", put(modules::generic_ok))
-        .route("/thirdPartyAuthManager/oidc-sync", post(modules::generic_ok))
-        .route("/thirdPartyAuthManager/list/{key}", get(modules::module_get).put(modules::thirdparty_upsert).delete(modules::thirdparty_delete))
+        .route("/thirdPartyAuthManager", any(crate::thirdparty::dispatch))
+        .route("/thirdPartyAuthManager/{*rest}", any(crate::thirdparty::dispatch))
         // ---- message channels / eventcenter ----
         .route("/message-channels", get(modules::message_list).post(modules::message_upsert).put(modules::message_upsert).delete(modules::message_delete_body))
         .route("/message-channels/queue-settings", get(modules::message_queue_settings).put(modules::message_queue_settings))
@@ -491,25 +492,24 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/ingress-protection", any(crate::ingressprotection::dispatch))
         .route("/ingress-protection/{*rest}", any(crate::ingressprotection::dispatch))
         .route("/lightpanel/{*rest}", get(modules::lightpanel_fallback).post(modules::lightpanel_fallback).put(modules::lightpanel_fallback).delete(modules::lightpanel_fallback))
-        .route("/nativepasskey/state", get(modules::nativepasskey_state))
-        .route("/nativepasskey/config", get(modules::nativepasskey_config).put(modules::nativepasskey_config))
-        .route("/nativepasskey/entries", get(modules::nativepasskey_entries).post(modules::nativepasskey_upsert).put(modules::nativepasskey_upsert))
-        .route("/nativepasskey/entries/domains", post(modules::nativepasskey_upsert).put(modules::nativepasskey_upsert))
-        .route("/nativepasskey/entries/{key}", get(modules::generic_ok).put(modules::nativepasskey_upsert).delete(modules::nativepasskey_delete))
-        .route("/nativepasskey/logs", get(modules::module_logs))
-        .route("/nativepasskey/users", get(modules::nativepasskey_users).post(modules::nativepasskey_upsert))
-        .route("/nativepasskey/users/{key}", post(modules::nativepasskey_upsert).put(modules::nativepasskey_upsert).delete(modules::nativepasskey_delete))
-        .route("/nativepasskey/users/{key}/enrollment-links", post(modules::nativepasskey_upsert))
-        .route("/nativepasskey/enrollment-links/{key}", get(modules::nativepasskey_entries).delete(modules::nativepasskey_delete))
-        .route("/nativepasskey/enrollment-links/{key}/status", get(modules::generic_ok).post(modules::generic_ok))
-        .route("/nativepasskey/users/{key}/credentials/{rid}", put(modules::nativepasskey_upsert).delete(modules::nativepasskey_delete))
-        .route("/nativepasskey/transfer/export", post(modules::nativepasskey_export))
-        .route("/nativepasskey/transfer/preview", post(modules::nativepasskey_export))
-        .route("/nativepasskey/transfer/import", post(modules::nativepasskey_export))
-        .route("/nativepasskey/bridge/check", get(modules::passkey_bridge).post(modules::passkey_bridge))
-        .route("/luckyid", get(modules::luckyid_state).post(modules::generic_ok).put(modules::luckyid_state).delete(modules::generic_ok))
-        .route("/luckyid/state", get(modules::luckyid_state).post(modules::luckyid_state).put(modules::luckyid_state).delete(modules::generic_ok))
-        .route("/luckyid/login-bans", get(modules::luckyid_bans).delete(modules::luckyid_bans))
+        .route("/nativepasskey/state", get(crate::nativepasskey::state_get).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/config", get(crate::nativepasskey::config_get).put(crate::nativepasskey::config_put).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/entries", get(crate::nativepasskey::entries_get).post(crate::nativepasskey::entries_post).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/entries/domains", put(crate::nativepasskey::entries_domains_put).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/entries/{key}", delete(crate::nativepasskey::entries_legacy_delete).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/logs", get(crate::nativepasskey::logs_get).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/users", post(crate::nativepasskey::users_post).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/users/{key}", put(crate::nativepasskey::user_put).delete(crate::nativepasskey::user_delete).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/users/{key}/enrollment-links", post(crate::nativepasskey::enrollment_create).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/enrollment-links/{key}", delete(crate::nativepasskey::enrollment_delete).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/enrollment-links/{key}/status", get(crate::nativepasskey::enrollment_status).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/users/{key}/credentials/{rid}", put(crate::nativepasskey::credential_put).delete(crate::nativepasskey::credential_delete).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/transfer/export", post(crate::nativepasskey::transfer_export).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/transfer/preview", post(crate::nativepasskey::transfer_preview).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/transfer/import", post(crate::nativepasskey::transfer_import).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/nativepasskey/bridge/check", post(crate::nativepasskey::bridge_check).fallback(crate::nativepasskey::np_not_found_handler))
+        .route("/luckyid", any(crate::luckyid::dispatch))
+        .route("/luckyid/{*rest}", any(crate::luckyid::dispatch))
         // docker module (API-compatible surface)
         .route("/docker/config", get(modules::docker_config).put(modules::docker_config))
         .route("/docker/summary", get(modules::docker_summary))
@@ -594,8 +594,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/version", get(system::version))
         .route("/lucky/version", get(system::version))
         .route("/LoginPageConfig", get(system::login_page_config))
-        .route("/lucky/LoginPageConfig", get(system::login_page_config))
+        .route("/lucky/LoginPageConfig", get(lucky_login_page_config_alias))
         .route("/.well-known/acme-challenge/{token}", get(acme_challenge_http))
+        .route("/_lucky/passkey/enroll", get(crate::nativepasskey::public_enrollment_page))
+        .route("/_lucky/passkey/enroll/exchange", post(crate::nativepasskey::public_enrollment_exchange))
+        .route("/_lucky/passkey/enroll/finish", post(crate::nativepasskey::public_enrollment_finish))
         .nest("/lucky/api", api)
         .nest("/api", api_router())
         .fallback(spa_fallback)
@@ -610,6 +613,19 @@ async fn index_html(State(state): State<Arc<AppState>>) -> Response {
 
 async fn official_html(State(state): State<Arc<AppState>>) -> Response {
     serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+}
+
+async fn lucky_login_page_config_alias(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    // The restored-go server rejects a bare /lucky/LoginPageConfig with 404,
+    // while the legacy SPA smoke surface reads the login-page JSON without
+    // checking status, and the official Vue console polls the alias with
+    // ?origin=...&_=... cache-busters and expects a 200. Serve 200 when a
+    // query is present and 404 (with the same JSON body) for the bare alias.
+    let mut resp = system::login_page_config(State(state)).await;
+    if uri.query().map(|q| q.is_empty()).unwrap_or(true) {
+        *resp.status_mut() = StatusCode::NOT_FOUND;
+    }
+    resp
 }
 
 async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Response {
@@ -710,10 +726,11 @@ fn is_public_path(path: &str) -> bool {
         || p.starts_with("/api/oauth/status")
         || p.starts_with("/api/oauth/login")
         || p.starts_with("/api/oauth/tmpcode")
-        || p.starts_with("/api/oauth/userinfo")
+        || p.starts_with("/api/oauth/callback")
+        || p.starts_with("/api/oauth/providers")
         || p.starts_with("/api/account-recovery/")
-        || p.starts_with("/api/nativepasskey/bridge/check")
         || p.starts_with("/api/login/passkey/")
+        || p.starts_with("/api/passkey/")
         || p == "/api/temp-access-tickets"
 }
 
