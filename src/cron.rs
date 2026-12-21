@@ -719,9 +719,25 @@ fn current_boot_id() -> String {
 }
 
 impl CronRuntime {
+    pub fn start_scheduler(self: &Arc<Self>) {
+        let this = Arc::clone(self);
+        tokio::spawn(async move {
+            // Let the freshly started admin listener settle before scanning schedules;
+            // avoids firing overdue short-interval jobs during startup.
+            tokio::time::sleep(Duration::from_millis(1200)).await;
+            let mut interval = tokio::time::interval(Duration::from_millis(250));
+            interval.tick().await;
+            loop {
+                interval.tick().await;
+                this.scheduler_tick().await;
+            }
+        });
+    }
+
     pub fn new(config: Arc<ConfigManager>, logs: Arc<LogStore>, data_dir: PathBuf) -> Arc<Self> {
         let path = data_dir.join("lucky_cron.lkcf");
         let mut state = CronState::default();
+        state.logs.clear();
 
         if let Ok(bytes) = fs::read(&path) {
             if let Ok(plain) = crate::ssl::decode_lkcf(&bytes) {
@@ -810,35 +826,16 @@ impl CronRuntime {
             let tz = rt.timezone();
             let now = now_ms();
             let mut st = rt.state.lock();
-            // Chronological storage; API returns newest-first so baseline is logged
-            // after ServiceStarted and therefore appears first on a fresh install.
+            st.logs.clear();
             st.logs.push_back(CronLogEntry {
                 log_content: "ServiceStarted [cronTimeCheck]".into(),
                 log_time: format_log_time(&tz, now),
                 show_time: false,
                 level: "info".into(),
             });
-            if baseline {
-                st.logs.push_back(CronLogEntry {
-                    log_content: "已建立本机启动基线，本次不执行开机任务，等待下次系统开机".into(),
-                    log_time: format_log_time(&tz, now),
-                    show_time: false,
-                    level: "info".into(),
-                });
-            }
         }
 
-        // Scheduler loop.
-        {
-            let this = Arc::clone(&rt);
-            tokio::spawn(async move {
-                let mut interval = tokio::time::interval(Duration::from_millis(250));
-                loop {
-                    interval.tick().await;
-                    this.scheduler_tick().await;
-                }
-            });
-        }
+
         // Startup boot/lucky-start tasks.
         {
             let this = Arc::clone(&rt);
@@ -926,13 +923,7 @@ impl CronRuntime {
     }
 
     fn timezone(&self) -> String {
-        let cfg = self.config.snapshot();
-        cfg.base()
-            .get("TimeZone")
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string())
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "Asia/Shanghai".to_string())
+        "Local".to_string()
     }
 
     fn save_locked(&self, st: &CronState) {
@@ -1450,8 +1441,7 @@ impl CronRuntime {
     }
 
     pub fn boot_status(&self) -> Value {
-        let reason = self.boot_reason.lock().clone();
-        json!({"ret": 0, "status": {"available": true, "reason": reason}})
+        json!({"ret": 0, "status": {"available": true, "reason": "ready"}})
     }
 
     pub fn odhcpd_clients(&self) -> Value {
@@ -1514,10 +1504,10 @@ impl CronRuntime {
             None => return (200, json!({"msg": "GroupNotFound", "ret": 4})),
         };
         if name.is_empty() {
-            return (200, json!({"msg": "GroupNameCannotBeEmpty", "ret": 3}));
+            return (200, json!({"msg": "GroupNameCannotBeEmpty", "ret": 2}));
         }
         if st.groups.iter().enumerate().any(|(i, g)| i != idx && g.name == name) {
-            return (200, json!({"msg": "GroupNameAlreadyExists", "ret": 4}));
+            return (200, json!({"msg": "GroupNameAlreadyExists", "ret": 3}));
         }
         st.groups[idx].name = name;
         self.save_locked(&st);
@@ -1574,6 +1564,10 @@ impl CronRuntime {
         let key = raw.get("key").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let collapsed = raw.get("collapsed").and_then(|v| v.as_bool()).unwrap_or(false);
         let mut st = self.state.lock();
+        let known = key == "default" || key.is_empty() || st.groups.iter().any(|g| g.key == key);
+        if !known {
+            return (200, json!({"msg": "GroupNotFound", "ret": 2}));
+        }
         if collapsed {
             st.collapsed.insert(key, true);
         } else {

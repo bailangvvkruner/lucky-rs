@@ -134,7 +134,7 @@ try {
   r = await req('GET', '/lucky/api/iconlib/icon?path=', { token });
   check('icon missing path -> 400 PathRequired', r.status === 400 && r.json?.ret === 1 && r.json?.msg === 'PathRequired', r.text);
   r = await req('GET', '/lucky/api/iconlib/logs?page=1&pageSize=10', { token });
-  check('initial logs shape', r.json?.ret === 0 && r.json?.page === 1 && r.json?.pageSize === 10 && r.json?.total === 1 && r.json?.logs?.[0]?.LogContent === 'IconLibModuleStarted', r.text);
+  check('initial logs shape', r.json?.ret === 0 && r.json?.page === 1 && r.json?.pageSize === 10 && r.json?.total === 0 && r.json?.logs === null, r.text);
 
   const localSource = { Alias: 'localtest', Type: 'local', Path: iconRoot, RcloneKey: '', RcloneRoot: '', StoreKey: '', StoreRoot: '', Enable: true, Description: 'E2E local icons' };
   r = await req('POST', '/lucky/api/iconlib/sources', { token, body: localSource });

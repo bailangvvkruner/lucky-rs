@@ -56,8 +56,8 @@ impl Default for WtSessionConfig {
             idle_timeout: 30,
             buffer_size: 1024,
             heartbeat_interval: 30,
-            max_sessions: 0,
-            session_keep_alive: 0,
+            max_sessions: 20,
+            session_keep_alive: 60,
         }
     }
 }

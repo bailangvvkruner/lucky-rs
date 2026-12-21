@@ -328,7 +328,7 @@ pub fn pf_default_config() -> Value {
         "Enable": true,
         "PortForwardsLimit": 128,
         "TCPPortforwardMaxConnections": 1024,
-        "UDPReadTargetDataMaxgoroutineCount": 0,
+        "UDPReadTargetDataMaxgoroutineCount": 1024,
         "Nolimit": false,
         "IPUploadRateLimitEnabled": false,
         "IPUploadRateLimit": 0,
@@ -803,6 +803,8 @@ impl PortForwardManager {
                 "blocked",
                 &format!("tcp@{addr} 已达到连接数限制：maximum number of single-port TCP connections exceeded [{max}]"),
             );
+            let mut drain = [0u8; 4096];
+            let _ = tokio::time::timeout(Duration::from_millis(20), tokio::io::AsyncReadExt::read(&mut client, &mut drain)).await;
             return;
         }
         rt.tcp_conns.fetch_add(1, Ordering::SeqCst);

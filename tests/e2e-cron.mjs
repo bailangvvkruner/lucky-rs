@@ -96,8 +96,8 @@ async function getLogs(token, page = 1, pageSize = 100) {
   const r = await api('GET', `/api/cron/logs?page=${page}&pageSize=${pageSize}`, { token });
   return r.json;
 }
-// Configured default TimeZone is Asia/Shanghai (UTC+8).
-const TZ_OFF = 8 * 3600 * 1000;
+// Default TimeZone follows Go time.Local (container UTC).
+const TZ_OFF = 0;
 function tzParts(ms) {
   const d = new Date(ms + TZ_OFF);
   return { day: d.getUTCDay(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds(), date: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear() };
@@ -150,7 +150,7 @@ try {
   r = await api('GET', '/api/cron/list', { token });
   check('initial list empty null + supportsLuckyStart', r.status === 200 && r.json?.ret === 0 && r.json?.list === null && r.json?.supportsLuckyStart === true, r.text);
   r = await api('GET', '/api/cron/boot-status', { token });
-  check('fresh boot-status baseline', r.json?.ret === 0 && r.json?.status?.available === true && r.json?.status?.reason === 'baseline', r.text);
+  check('fresh boot-status ready', r.json?.ret === 0 && r.json?.status?.available === true && r.json?.status?.reason === 'ready', r.text);
   r = await api('GET', '/api/cron/groups', { token });
   check('initial groups empty array', r.json?.ret === 0 && Array.isArray(r.json?.list) && r.json.list.length === 0, r.text);
   r = await api('GET', '/api/cron/groups/collapsed/states', { token });
@@ -171,16 +171,15 @@ try {
   // logs initial (official fresh baseline ordering)
   let logs = (await api('GET', '/api/cron/logs', { token })).json;
   const initContents = (logs?.logs || []).map(l => l.LogContent);
-  check('logs initial shape + baseline+ServiceStarted', logs?.ret === 0 && logs?.total === 2 && Array.isArray(logs.logs) &&
-    logs.logs[0].LogContent === '已建立本机启动基线，本次不执行开机任务，等待下次系统开机' &&
-    logs.logs[1].LogContent === 'ServiceStarted [cronTimeCheck]', JSON.stringify(logs).slice(0, 320));
+  check('logs initial shape + ServiceStarted only', logs?.ret === 0 && logs?.total === 1 && Array.isArray(logs.logs) &&
+    logs.logs[0].LogContent === 'ServiceStarted [cronTimeCheck]', JSON.stringify(logs).slice(0, 320));
   check('logs entry fields/format', /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/.test(logs.logs[0].LogTime) &&
     logs.logs[0].ShowTime === false && logs.logs[0].Level === 'info', JSON.stringify(logs.logs[0]));
   check('logs flags default pageSize 10', logs.hasMore === false && logs.partial === false && logs.totalExact === true && logs.msg === '' &&
-    logs.page === 1 && logs.pageSize === 10 && logs.loadedCount === 2, JSON.stringify(logs).slice(0, 300));
+    logs.page === 1 && logs.pageSize === 10 && logs.loadedCount === 1, JSON.stringify(logs).slice(0, 300));
   r = await api('GET', '/api/cron/lastlogs', { token });
-  check('lastlogs shape chronological', r.json?.ret === 0 && Array.isArray(r.json?.lastLogs) && r.json.lastLogs.length === 2 &&
-    r.json.lastLogs[0].LogContent === 'ServiceStarted [cronTimeCheck]' && r.json.lastLogs[1].LogContent.startsWith('已建立本机启动基线'), r.text);
+  check('lastlogs shape chronological', r.json?.ret === 0 && Array.isArray(r.json?.lastLogs) && r.json.lastLogs.length === 1 &&
+    r.json.lastLogs[0].LogContent === 'ServiceStarted [cronTimeCheck]', r.text);
 
   // odhcpdclients error shape
   r = await api('GET', '/api/cron/odhcpdclients', { token });
@@ -232,9 +231,9 @@ try {
   r = await api('GET', '/api/cron/groups', { token });
   check('groups list preserves order and rename', r.json?.ret === 0 && r.json.list.length === 2 && r.json.list[0].Key === gAlpha && r.json.list[0].Name === 'Alpha' && r.json.list[1].Key === gBeta && r.json.list[1].Name === 'Beta2', r.text);
   r = await api('PUT', '/api/cron/groups', { token, body: { Key: gAlpha, Name: 'Beta2' } });
-  check('group update duplicate name ret4', r.json?.ret === 4 && r.json?.msg === 'GroupNameAlreadyExists', r.text);
+  check('group update duplicate name ret3', r.json?.ret === 3 && r.json?.msg === 'GroupNameAlreadyExists', r.text);
   r = await api('PUT', '/api/cron/groups', { token, body: { Key: gAlpha, Name: '' } });
-  check('group update empty name ret3', r.json?.ret === 3 && r.json?.msg === 'GroupNameCannotBeEmpty', r.text);
+  check('group update empty name ret2', r.json?.ret === 2 && r.json?.msg === 'GroupNameCannotBeEmpty', r.text);
   r = await api('PUT', '/api/cron/groups/orderadjustment', { token, rawBody: '["' + gBeta + '","' + gAlpha + '"]' });
   check('group orderadjustment reorder ok', r.json?.ret === 0, r.text);
   r = await api('GET', '/api/cron/groups', { token });
@@ -254,11 +253,11 @@ try {
   r = await api('GET', '/api/cron/groups/collapsed/states', { token });
   check('collapsed states stores only expanded=true', r.json?.ret === 0 && r.json?.states?.[gAlpha] === true && !(gBeta in (r.json?.states || {})), r.text);
   r = await api('PUT', '/api/cron/groups/collapsed', { token, body: { key: 'nope', collapsed: true } });
-  check('group collapsed unknown key accepted and stored', r.json?.ret === 0, r.text);
+  check('group collapsed unknown key rejected', r.json?.ret === 2 && r.json?.msg === 'GroupNotFound', r.text);
   r = await api('PUT', '/api/cron/groups/collapsed', { token, body: { key: 'default', collapsed: true } });
   check('group collapsed default accepted', r.json?.ret === 0, r.text);
   r = await api('GET', '/api/cron/groups/collapsed/states', { token });
-  check('collapsed states includes default and unknown keys', r.json?.states?.[gAlpha] === true && r.json?.states?.nope === true && r.json?.states?.default === true, r.text);
+  check('collapsed states includes default only, unknown absent', r.json?.states?.[gAlpha] === true && !( 'nope' in (r.json?.states || {}) ) && r.json?.states?.default === true, r.text);
   await api('PUT', '/api/cron/groups/collapsed', { token, body: { key: 'default', collapsed: false } });
   await api('PUT', '/api/cron/groups/orderadjustment', { token, rawBody: '["' + gAlpha + '","' + gBeta + '"]' });
 
@@ -374,13 +373,13 @@ try {
   const byName = Object.fromEntries(list.map(x => [x.Name, x]));
   const now = Date.now();
   const daily = byName['S Daily'];
-  check('daily NextRunAt matches next 03:30:05 +08', daily?.NextRunAt && Math.abs(daily.NextRunAt - nextDaily(3, 30, 5)) < 1500, `${daily?.NextRunAt} vs ${nextDaily(3,30,5)}`);
+  check('daily NextRunAt matches next 03:30:05 Local', daily?.NextRunAt && Math.abs(daily.NextRunAt - nextDaily(3, 30, 5)) < 1500, `${daily?.NextRunAt} vs ${nextDaily(3,30,5)}`);
   const work = byName['S Work'];
   const wp = tzParts(work.NextRunAt);
-  check('workdays NextRunAt Mon-Fri 04:00:00 +08', work.NextRunAt > now && wp.day >= 1 && wp.day <= 5 && wp.hour === 4 && wp.minute === 0 && wp.second === 0, JSON.stringify(wp));
+  check('workdays NextRunAt Mon-Fri 04:00:00 Local', work.NextRunAt > now && wp.day >= 1 && wp.day <= 5 && wp.hour === 4 && wp.minute === 0 && wp.second === 0, JSON.stringify(wp));
   const days = byName['S Days'];
   const dp = tzParts(days.NextRunAt);
-  check('custom days NextRunAt Mon/Wed/Fri 05:00:00 +08', days.NextRunAt > now && [1, 3, 5].includes(dp.day) && dp.hour === 5 && dp.minute === 0 && dp.second === 0, JSON.stringify(dp));
+  check('custom days NextRunAt Mon/Wed/Fri 05:00:00 Local', days.NextRunAt > now && [1, 3, 5].includes(dp.day) && dp.hour === 5 && dp.minute === 0 && dp.second === 0, JSON.stringify(dp));
   const secs = byName['S Secs'];
   check('every-2-seconds NextRunAt boundary', secs.NextRunAt > now && secs.NextRunAt <= now + 2100 && secs.NextRunAt % 2000 === 0, `${secs.NextRunAt - now}ms mod=${secs.NextRunAt % 2000}`);
   const mins = byName['S Mins'];

@@ -1,3 +1,4 @@
+use crate::lazy::{LazyCell, LazyView};
 use base64::Engine;
 use chrono::{FixedOffset, SecondsFormat, TimeZone, Utc};
 use hmac::{Hmac, Mac};
@@ -74,12 +75,7 @@ pub struct Rendering {
     pub template: Value,
 }
 
-pub struct MessageChannelsManager {
-    pub inner: Mutex<Value>,
-    pub data_dir: PathBuf,
-    path: PathBuf,
-    queue_dir: PathBuf,
-    pub types: Value,
+pub struct McCatalogData {
     pub catalog: Value,
     pub events: Vec<Value>,
     pub events_by_type: HashMap<String, Value>,
@@ -90,45 +86,86 @@ pub struct MessageChannelsManager {
     pub catalog_channel_by_type: HashMap<String, Value>,
     pub reply_channels: HashMap<String, bool>,
     pub labels: HashMap<String, HashMap<String, String>>,
-    pub render_tokens: Mutex<HashMap<String, Value>>,
+}
+pub struct McTypesData {
+    pub types: Value,
 }
 
-impl MessageChannelsManager {
-    pub fn new(data_dir: PathBuf) -> Self {
-        let types: Value = serde_json::from_str(TYPES_JSON).unwrap_or(json!({"list":[]}));
-        let catalog: Value = serde_json::from_str(CATALOG_JSON).unwrap_or(json!({}));
-        let events: Vec<Value> = catalog.get("events").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let commands: Vec<Value> = catalog.get("commandReplies").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let common_vars: Vec<Value> = catalog.get("commonVariables").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let catalog_channels: Vec<Value> = catalog.get("channels").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let mut events_by_type = HashMap::new();
-        for e in &events { if let Some(t) = e.get("eventType").and_then(|x| x.as_str()) { events_by_type.insert(t.to_string(), e.clone()); } }
-        let mut commands_by_id = HashMap::new();
-        for c in &commands { if let Some(t) = c.get("id").and_then(|x| x.as_str()) { commands_by_id.insert(t.to_string(), c.clone()); } }
-        let mut catalog_channel_by_type = HashMap::new();
-        for c in &catalog_channels { if let Some(t) = c.get("channelType").and_then(|x| x.as_str()) { catalog_channel_by_type.insert(t.to_string(), c.clone()); } }
-        let mut reply_channels = HashMap::new();
-        if let Some(a) = catalog.get("replyChannels").and_then(|v| v.as_array()) {
-            for r in a { if let Some(x) = r.as_str() { reply_channels.insert(x.to_string(), true); } }
-        }
-        let mut labels: HashMap<String, HashMap<String, String>> = HashMap::new();
-        for ev in &events {
-            if let Some(vars) = ev.get("variables").and_then(|v| v.as_array()) {
-                for v in vars {
-                    if let Some(name) = v.get("name").and_then(|x| x.as_str()) {
-                        if let Some(kvs) = v.get("knownValues").and_then(|x| x.as_array()) {
-                            let ent = labels.entry(name.to_string()).or_default();
-                            for kv in kvs {
-                                if let Some(val) = kv.get("value").map(|x| match x { Value::String(z)=>z.clone(), _=>x.to_string() }) {
-                                    if let Some(l) = kv.get("labels").and_then(|x| x.get("zh-CN")).and_then(|x| x.as_str()) { ent.entry(val.clone()).or_insert_with(|| l.to_string()); }
-                                    if let Some(l) = kv.get("labels").and_then(|x| x.get("en-US")).and_then(|x| x.as_str()) { ent.entry(val).or_insert_with(|| l.to_string()); }
-                                }
+fn parse_mc_types() -> McTypesData {
+    McTypesData { types: serde_json::from_str(TYPES_JSON).unwrap_or(json!({"list":[]})) }
+}
+
+fn parse_mc_catalog() -> McCatalogData {
+    let catalog: Value = serde_json::from_str(CATALOG_JSON).unwrap_or(json!({}));
+    let events: Vec<Value> = catalog.get("events").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let commands: Vec<Value> = catalog.get("commandReplies").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let common_vars: Vec<Value> = catalog.get("commonVariables").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let catalog_channels: Vec<Value> = catalog.get("channels").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let mut events_by_type = HashMap::new();
+    for e in &events { if let Some(t) = e.get("eventType").and_then(|x| x.as_str()) { events_by_type.insert(t.to_string(), e.clone()); } }
+    let mut commands_by_id = HashMap::new();
+    for c in &commands { if let Some(t) = c.get("id").and_then(|x| x.as_str()) { commands_by_id.insert(t.to_string(), c.clone()); } }
+    let mut catalog_channel_by_type = HashMap::new();
+    for c in &catalog_channels { if let Some(t) = c.get("channelType").and_then(|x| x.as_str()) { catalog_channel_by_type.insert(t.to_string(), c.clone()); } }
+    let mut reply_channels = HashMap::new();
+    if let Some(a) = catalog.get("replyChannels").and_then(|v| v.as_array()) {
+        for r in a { if let Some(x) = r.as_str() { reply_channels.insert(x.to_string(), true); } }
+    }
+    let mut labels: HashMap<String, HashMap<String, String>> = HashMap::new();
+    for ev in &events {
+        if let Some(vars) = ev.get("variables").and_then(|v| v.as_array()) {
+            for v in vars {
+                if let Some(name) = v.get("name").and_then(|x| x.as_str()) {
+                    if let Some(kvs) = v.get("knownValues").and_then(|x| x.as_array()) {
+                        let ent = labels.entry(name.to_string()).or_default();
+                        for kv in kvs {
+                            if let Some(val) = kv.get("value").map(|x| match x { Value::String(z)=>z.clone(), _=>x.to_string() }) {
+                                if let Some(l) = kv.get("labels").and_then(|x| x.get("zh-CN")).and_then(|x| x.as_str()) { ent.entry(val.clone()).or_insert_with(|| l.to_string()); }
+                                if let Some(l) = kv.get("labels").and_then(|x| x.get("en-US")).and_then(|x| x.as_str()) { ent.entry(val).or_insert_with(|| l.to_string()); }
                             }
                         }
                     }
                 }
             }
         }
+    }
+    McCatalogData { catalog, events, events_by_type, commands, commands_by_id, common_vars, catalog_channels, catalog_channel_by_type, reply_channels, labels }
+}
+
+pub struct MessageChannelsManager {
+    pub inner: Mutex<Value>,
+    pub data_dir: PathBuf,
+    path: PathBuf,
+    queue_dir: PathBuf,
+    pub types: LazyView<McTypesData, Value>,
+    pub catalog: LazyView<McCatalogData, Value>,
+    pub events: LazyView<McCatalogData, Vec<Value>>,
+    pub events_by_type: LazyView<McCatalogData, HashMap<String, Value>>,
+    pub commands: LazyView<McCatalogData, Vec<Value>>,
+    pub commands_by_id: LazyView<McCatalogData, HashMap<String, Value>>,
+    pub common_vars: LazyView<McCatalogData, Vec<Value>>,
+    pub catalog_channels: LazyView<McCatalogData, Vec<Value>>,
+    pub catalog_channel_by_type: LazyView<McCatalogData, HashMap<String, Value>>,
+    pub reply_channels: LazyView<McCatalogData, HashMap<String, bool>>,
+    pub labels: LazyView<McCatalogData, HashMap<String, HashMap<String, String>>>,
+    pub render_tokens: Mutex<HashMap<String, Value>>,
+}
+
+impl MessageChannelsManager {
+    pub fn new(data_dir: PathBuf) -> Self {
+        let types_cell = LazyCell::new(parse_mc_types);
+        let catalog_cell = LazyCell::new(parse_mc_catalog);
+        let types = LazyView::new(types_cell.clone(), |d: &McTypesData| &d.types);
+        let catalog = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.catalog);
+        let events = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.events);
+        let events_by_type = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.events_by_type);
+        let commands = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.commands);
+        let commands_by_id = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.commands_by_id);
+        let common_vars = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.common_vars);
+        let catalog_channels = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.catalog_channels);
+        let catalog_channel_by_type = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.catalog_channel_by_type);
+        let reply_channels = LazyView::new(catalog_cell.clone(), |d: &McCatalogData| &d.reply_channels);
+        let labels = LazyView::new(catalog_cell, |d: &McCatalogData| &d.labels);
         let path = data_dir.join("lucky_messagechannels.lkcf");
         let queue_dir = data_dir.join("messagechannels-gateway-queue");
         let mut state = Self::fresh_state();
@@ -210,6 +247,7 @@ impl MessageChannelsManager {
             }
         }
     }
+    pub fn queue_dir_path(&self) -> std::path::PathBuf { self.queue_dir.clone() }
     pub fn save(&self) {
         let st = self.inner.lock().clone();
         let _ = std::fs::create_dir_all(&self.data_dir);

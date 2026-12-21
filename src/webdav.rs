@@ -235,6 +235,10 @@ impl WebDavRuntime {
         (inner.status, inner.err_msg.clone())
     }
 
+    pub fn last_log(&self) -> Value {
+        self.logs.lock().back().cloned().unwrap_or(Value::Null)
+    }
+
     pub fn logs_page(&self, page: i64, page_size: i64) -> Value {
         let logs = self.logs.lock();
         let all: Vec<Value> = logs.iter().rev().cloned().collect();
@@ -1598,14 +1602,16 @@ fn spawn_http(
 ) -> (oneshot::Sender<()>, JoinHandle<()>) {
     let (tx, mut rx) = oneshot::channel::<()>();
     let handle = tokio::spawn(async move {
+        let mut conns: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
         loop {
             tokio::select! {
                 biased;
                 _ = &mut rx => break,
+                Some(_) = conns.join_next(), if !conns.is_empty() => {}
                 res = listener.accept() => match res {
                     Ok((stream, _)) => {
                         let rt = rt.clone();
-                        tokio::spawn(async move {
+                        conns.spawn(async move {
                             let _ = stream.set_nodelay(true);
                             let io = hyper_util::rt::TokioIo::new(stream);
                             let svc = hyper::service::service_fn(move |req: http::Request<Incoming>| {
@@ -1622,6 +1628,8 @@ fn spawn_http(
                 }
             }
         }
+        conns.abort_all();
+        while conns.join_next().await.is_some() {}
     });
     (tx, handle)
 }
@@ -1633,15 +1641,17 @@ fn spawn_https(
 ) -> (oneshot::Sender<()>, JoinHandle<()>) {
     let (tx, mut rx) = oneshot::channel::<()>();
     let handle = tokio::spawn(async move {
+        let mut conns: tokio::task::JoinSet<()> = tokio::task::JoinSet::new();
         loop {
             tokio::select! {
                 biased;
                 _ = &mut rx => break,
+                Some(_) = conns.join_next(), if !conns.is_empty() => {}
                 res = listener.accept() => match res {
                     Ok((stream, _)) => {
                         let rt = rt.clone();
                         let acceptor = acceptor.clone();
-                        tokio::spawn(async move {
+                        conns.spawn(async move {
                             let _ = stream.set_nodelay(true);
                             match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream)).await {
                                 Ok(Ok(tls_stream)) => {
@@ -1663,6 +1673,8 @@ fn spawn_https(
                 }
             }
         }
+        conns.abort_all();
+        while conns.join_next().await.is_some() {}
     });
     (tx, handle)
 }

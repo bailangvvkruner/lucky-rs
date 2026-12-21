@@ -1608,25 +1608,16 @@ pub async fn local_fs_info(uri: Uri) -> Response {
 pub async fn local_fs_mkdir(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let resp = crate::storage::local_path_mkdir(&state.data_dir, &b);
-    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
-        state.storage.add_log("info", format!("local path mkdir {}", resp.get("path").and_then(|v| v.as_str()).unwrap_or("")));
-    }
     json_resp(resp)
 }
 pub async fn local_fs_rename(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let resp = crate::storage::local_path_rename(&state.data_dir, &b);
-    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
-        state.storage.add_log("info", format!("local path rename {}", resp.get("path").and_then(|v| v.as_str()).unwrap_or("")));
-    }
     json_resp(resp)
 }
 pub async fn local_fs_delete(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let resp = crate::storage::local_path_delete(&state.data_dir, &b);
-    if resp.get("ret").and_then(|v| v.as_i64()) == Some(0) {
-        state.storage.add_log("info", "local path delete");
-    }
     json_resp(resp)
 }
 
@@ -1760,6 +1751,9 @@ pub async fn webdav_configure(State(state): State<Arc<AppState>>, body: Bytes) -
             .await;
         return match res {
             Ok(cfg) => {
+                if let Ok(plain) = serde_json::to_vec_pretty(&conf) {
+                    let _ = crate::ssl::write_lkcf_file(&state.data_dir.join("lucky_webdav.lkcf"), &plain);
+                }
                 state.webdav.reload_from_config().await;
                 state.emit(json!({"type":"module_changed","module":"webdav","revision":cfg.revision}));
                 json_resp(json!({"ret": 0}))

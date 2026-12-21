@@ -2202,12 +2202,14 @@ pub async fn statistics_storage_usage(State(state): State<Arc<AppState>>) -> Res
 }
 
 pub async fn statistics_storage_thresholds(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let cap: i64 = q(&uri, "limitBytes").and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
+    let mut cap: i64 = 0;
+    for k in ["memoryMaxStorageBytes", "maxStorageBytes", "capacityBytes", "maxBytes", "targetBytes", "warningBytes", "limitBytes"] {
+        if let Some(v) = q(&uri, k) {
+            if let Ok(n) = v.parse::<i64>() { if n > 0 { cap = n; break; } }
+        }
+    }
     if cap <= 0 {
         return Json(json!({"msg": "invalid statistics storage capacity", "ret": 1})).into_response();
-    }
-    if !stats_enabled(&state) {
-        return Json(json!({"msg": "statistics storage thresholds unavailable", "ret": 1})).into_response();
     }
     Json(json!({
         "ret": 0,
@@ -3435,10 +3437,10 @@ pub async fn file_manager(
 ) -> Response {
     let index: usize = match mount_index.parse() {
         Ok(i) => i,
-        Err(_) => return fm_err(StatusCode::NOT_FOUND, "mount_not_found"),
+        Err(_) => return fm_err(StatusCode::NOT_FOUND, "not_found"),
     };
     let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
-        return fm_err(StatusCode::NOT_FOUND, "mount_not_found");
+        return fm_err(StatusCode::NOT_FOUND, "not_found");
     };
     const MAX_EDIT_BYTES: u64 = 2 * 1024 * 1024;
     const CHUNK_BYTES: u64 = 4 * 1024 * 1024;
@@ -3930,26 +3932,32 @@ fn multipart_file(content_type: &str, body: &[u8]) -> Option<(String, Vec<u8>)> 
 
 fn sanitize_id(s: &str) -> String { s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect() }
 
-pub async fn file_manager_upload(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, mut multipart: Multipart) -> Response {
-    let mut mount_index: usize = 0;
-    let mut data: Option<Bytes> = None;
+pub async fn file_manager_upload(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, uri: Uri, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let mut mount_index: usize = q(&uri, "mountIndex").and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
+    let mut data: Option<Vec<u8>> = None;
     let mut filename = String::new();
-    while let Ok(Some(field)) = multipart.next_field().await {
-        let name = field.name().unwrap_or("").to_string();
-        if name == "mountIndex" {
-            if let Ok(text) = field.text().await {
-                mount_index = text.trim().parse().unwrap_or(0);
-            }
-        } else if let Some(fname) = field.file_name().map(|s| s.to_string()) {
+    if ct.to_ascii_lowercase().starts_with("multipart/form-data") {
+        if let Some((fname, bytes)) = crate::storage::parse_multipart_file(&ct, &body) {
             filename = fname;
-            if let Ok(b) = field.bytes().await { data = Some(b); }
+            data = Some(bytes);
+        }
+        let mark = b"name=\"mountIndex\"";
+        if let Some(pos) = body.windows(mark.len()).position(|w| w == mark) {
+            let rest = &body[pos + mark.len()..];
+            if let Some(hdr_end) = rest.windows(4).position(|w| w == b"\r\n\r\n") {
+                let val = &rest[hdr_end + 4..];
+                let line = String::from_utf8_lossy(val);
+                let trimmed = line.lines().next().unwrap_or("").trim();
+                if let Ok(n) = trimmed.parse::<usize>() { mount_index = n; }
+            }
         }
     }
-    let Some(mount) = mount_for(&state, &rule_key, &sub_key, mount_index) else {
-        return Json(json!({"ret":1,"code":"mount_not_found"})).into_response();
+    let Some(mount) = (if mount_index != usize::MAX { mount_for(&state, &rule_key, &sub_key, mount_index) } else { None }) else {
+        return Json(json!({"msg": "MountIndexOutOfRange", "ret": 5})).into_response();
     };
     let Some(data) = data else {
-        return Json(json!({"ret":1,"code":"no_file"})).into_response();
+        return Json(json!({"ret": 1, "code": "no_file"})).into_response();
     };
     let dir = state.data_dir.join("webuploads");
     let _ = tokio::fs::create_dir_all(&dir).await;
@@ -3959,14 +3967,14 @@ pub async fn file_manager_upload(State(state): State<Arc<AppState>>, Path((rule_
     let _ = tokio::fs::create_dir_all(&final_dir).await;
     let safe_name = filename.replace(['/', '\\'], "_");
     let _ = tokio::fs::write(final_dir.join(format!("{}_{}", temp_id, safe_name)), &data).await;
-    Json(json!({"ret":0,"code":"ok","tempId":temp_id,"id":temp_id})).into_response()
+    Json(json!({"ret": 0, "code": "ok", "tempId": temp_id, "id": temp_id})).into_response()
 }
 
 pub async fn file_manager_upload_confirm(State(state): State<Arc<AppState>>, Path((rule_key, sub_key)): Path<(String, String)>, body: Bytes) -> Response {
     let b = parse_body(&body);
     let temp_id = b.get("tempId").or_else(|| b.get("id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
     let Some(mount) = mount_for(&state, &rule_key, &sub_key, 0) else {
-        return Json(json!({"ret":1,"code":"mount_not_found"})).into_response();
+        return Json(json!({"msg": "TempInfoNotFoundOrExpired", "ret": 2})).into_response();
     };
     let tmp_dir = mount.root.join(".lucky-tmp");
     let mut found: Option<std::path::PathBuf> = None;
@@ -4016,9 +4024,12 @@ pub async fn file_manager_upload_cancel(State(state): State<Arc<AppState>>, Path
 }
 
 pub async fn file_manager_download_folder(State(state): State<Arc<AppState>>, Path((rule_key, sub_key, mount_index)): Path<(String, String, String)>, uri: Uri) -> Response {
-    let index: usize = mount_index.parse().unwrap_or(usize::MAX);
+    let index: usize = match mount_index.parse() {
+        Ok(i) => i,
+        Err(_) => return (StatusCode::BAD_REQUEST, Json(json!({"msg": "Invalid mountIndex", "ret": 2}))).into_response(),
+    };
     let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
-        return Json(json!({"ret":1,"code":"mount_not_found"})).into_response();
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "Invalid mountIndex", "ret": 2}))).into_response();
     };
     let p = q(&uri, "path").unwrap_or_else(|| "/".into());
     let Some(full) = safe_join(&mount.root, &p) else { return Json(json!({"ret":1,"code":"invalid_path"})).into_response(); };
@@ -4120,9 +4131,12 @@ pub async fn file_manager_archive(
     headers: axum::http::HeaderMap,
     body: Bytes,
 ) -> Response {
-    let index: usize = mount_index.parse().unwrap_or(usize::MAX);
+    let index: usize = match mount_index.parse() {
+        Ok(i) => i,
+        Err(_) => return fm_err(StatusCode::NOT_FOUND, "not_found"),
+    };
     let Some(mount) = mount_for(&state, &rule_key, &sub_key, index) else {
-        return fm_err(StatusCode::NOT_FOUND, "mount_not_found");
+        return fm_err(StatusCode::NOT_FOUND, "not_found");
     };
     let query_op = q(&uri, "op").unwrap_or_default();
     let body_json: Option<Value> = if body.is_empty() || query_op == "upload" {
@@ -4210,11 +4224,11 @@ fn ws_plain_not_found() -> Response {
 }
 
 pub async fn human_verification() -> Response {
-    ws_plain_not_found()
+    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "human verification is unavailable", "ret": 1}))).into_response()
 }
 
 pub async fn removed_route_404() -> Response {
-    ws_plain_not_found()
+    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "openapi update is unavailable", "ret": 1}))).into_response()
 }
 
 fn ws_rule_exists(cfg: &crate::config::RootConfig, rule_key: &str) -> Option<Value> {
@@ -4583,10 +4597,11 @@ pub async fn tipinfo(State(state): State<Arc<AppState>>) -> Response {
 
 pub async fn tipread(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
-    let ver = b
+    let ver_in = b
         .get("version")
         .and_then(|v| v.as_i64().or_else(|| v.as_str().and_then(|s| s.parse::<i64>().ok())))
         .unwrap_or(0);
+    let ver = if ver_in >= 2 { ver_in } else { 2 };
     let res = state
         .config
         .update(move |root| {
@@ -4683,8 +4698,13 @@ pub async fn statistics_daily_subnet_details(_uri: Uri) -> Response {
     (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid subnet detail query", "ret": -1}))).into_response()
 }
 
-pub async fn statistics_diagnosis() -> Response {
-    (StatusCode::BAD_REQUEST, Json(json!({"code": "invalidDiagnosisQuery", "ret": 1}))).into_response()
+pub async fn statistics_diagnosis(uri: Uri) -> Response {
+    let has_range = q(&uri, "start").map(|s| !s.is_empty()).unwrap_or(false)
+        && q(&uri, "end").map(|s| !s.is_empty()).unwrap_or(false);
+    if !has_range {
+        return (StatusCode::BAD_REQUEST, Json(json!({"code": "invalidDiagnosisQuery", "ret": 1}))).into_response();
+    }
+    Json(json!({"diagnosis": {"issues": []}, "ret": 0})).into_response()
 }
 
 pub async fn statistics_history() -> Response {
@@ -4694,12 +4714,23 @@ pub async fn statistics_history() -> Response {
 pub async fn statistics_realtime(State(state): State<Arc<AppState>>) -> Response {
     let merged = merged_settings(&state.config.snapshot());
     let settings = merged.get("Statistics").cloned().unwrap_or_else(|| json!({}));
+    let now = chrono::Utc::now().timestamp();
+    let merged_def = default_statistics_settings();
+    let mut settings_out = merged_def;
+    if let (Some(dst), Some(src)) = (settings_out.as_object_mut(), settings.as_object()) {
+        for (k, v) in src { dst.insert(k.clone(), v.clone()); }
+    }
     Json(json!({
         "connections": 0,
         "generatedAt": 0,
         "lastMinute": [],
         "meta": rp_statistics_meta(&settings),
-        "ret": 0
+        "point": {"timestamp": now},
+        "ret": 0,
+        "servedAt": now,
+        "settings": settings_out,
+        "traffic": {},
+        "waf": {}
     }))
     .into_response()
 }
@@ -4734,22 +4765,29 @@ fn ws_valid_request_id(id: &str) -> bool {
         && id.parse::<u64>().map(|n| n > 0).unwrap_or(false)
 }
 
+fn ws_looks_hex_id(s: &str) -> bool {
+    (8..=128).contains(&s.len()) && s.chars().all(|c| c.is_ascii_hexdigit())
+}
+
 pub async fn statistics_event_detail(Path(id): Path<String>) -> Response {
-    if !ws_valid_request_id(&id) {
-        return Json(json!({"msg": "invalid request ID", "ret": 1})).into_response();
-    }
-    Json(json!({
-        "detail": {
-            "requestId": id,
+    if ws_valid_request_id(&id) {
+        return Json(json!({
+            "detail": {
+                "requestId": id,
+                "found": false,
+                "evidence": {"state": ""},
+                "disposition": {"requestId": "0", "status": "", "updatedAt": 0}
+            },
             "found": false,
-            "evidence": {"state": ""},
-            "disposition": {"requestId": "0", "status": "", "updatedAt": 0}
-        },
-        "found": false,
-        "ret": 0,
-        "storeGeneration": 0
-    }))
-    .into_response()
+            "ret": 0,
+            "storeGeneration": 0
+        }))
+        .into_response();
+    }
+    if ws_looks_hex_id(&id) {
+        return Json(json!({"msg": "event not found", "ret": 1})).into_response();
+    }
+    Json(json!({"msg": "invalid request ID", "ret": 1})).into_response()
 }
 
 pub async fn statistics_geo_aggregate() -> Response {
@@ -4829,6 +4867,7 @@ pub async fn statistics_recent_ips_visits(uri: Uri) -> Response {
         "found": false,
         "ip": ip,
         "item": {"clientIP": "", "clientIPGeo": {}},
+        "items": [],
         "ret": 0,
         "total": 0,
         "visits": []
@@ -4920,6 +4959,15 @@ pub async fn statistics_import_start(State(state): State<Arc<AppState>>) -> Resp
     Json(json!({"ret": 0, "status": {"state": "idle", "canCancel": false}})).into_response()
 }
 
-pub async fn statistics_clock_confirm(_body: Bytes) -> Response {
-    Json(json!({"msg": "invalid time confirmation", "ret": -1})).into_response()
+pub async fn statistics_clock_confirm(body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let confirmed = ["confirmedAt", "serverTime", "clientTime", "requestId", "sampleId"]
+        .iter()
+        .any(|k| b.get(*k).is_some());
+    if !confirmed {
+        return Json(json!({"msg": "invalid time confirmation", "ret": -1})).into_response();
+    }
+    let default_settings = default_statistics_settings();
+    let meta = rp_statistics_meta(&default_settings);
+    Json(json!({"meta": meta, "ret": 0})).into_response()
 }

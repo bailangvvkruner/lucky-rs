@@ -180,7 +180,11 @@ pub async fn mc_dispatch(State(state): State<Arc<AppState>>, method: Method, uri
         "queue-settings" => return handle_queue_settings(&mgr,&method,&body),
         "queue" => {
             if parts.len()>=2 && parts[1]=="waiting" {
-                if parts.len()>=3 && parts[2]=="cancellations" { return ok(json!({"page":{"cancellations":[]},"ret":0})); }
+                if parts.len()>=3 && parts[2]=="cancellations" {
+                    if parts.len()>=4 && parts[3]=="preview" { return handle_queue_cancel_preview(&mgr,&method,&body); }
+                    if parts.len()>=4 { return handle_queue_cancel_op(&mgr,&method,&parts[3],&body); }
+                    return mc_invalid();
+                }
                 return handle_queue_waiting(&mgr,&method,&uri);
             }
             return mc_invalid();
@@ -858,38 +862,95 @@ fn handle_queue_settings(mgr:&MessageChannelsManager, method:&Method, body:&Byte
     drop(st); mgr.save();
     ok(json!({"ret":0,"settings":Value::Object(vals)}))
 }
+fn mc_queue_counts(st:&Value)->(i64,i64,i64,i64,i64){
+    let mut pending=0i64; let mut pending_bytes=0i64; let mut logical=0i64; let mut terminal=0i64; let mut failed=0i64;
+    if let Some(ds)=st.get("deliveries").and_then(|v|v.as_object()) {
+        for d in ds.values() {
+            let lb=d.get("logicalBytes").and_then(|v|v.as_i64()).unwrap_or(0);
+            let lb=if lb>0{lb}else{serde_json::to_vec(d).map(|b|b.len() as i64).unwrap_or(0)};
+            logical+=lb;
+            match d.get("state").and_then(|v|v.as_str()).unwrap_or("") {
+                "queued"|"retry_wait"|"paused"|"waiting_config" => { pending+=1; pending_bytes+=lb; }
+                "failed" => { failed+=1; terminal+=1; }
+                "succeeded"|"dead"|"cancelled"|"canceled"|"expired"|"evicted" => { terminal+=1; }
+                _ => { terminal+=1; }
+            }
+        }
+    }
+    (pending,pending_bytes,logical,terminal,failed)
+}
+fn mc_queue_status(st:&Value, qs:&Value, mode:&str, limit:i64, queue_dir:&str)->Value {
+    let (pending,pending_bytes,logical,terminal,failed)=mc_queue_counts(st);
+    let mut queued=0i64; let mut retry_wait=0i64; let mut paused=0i64; let mut waiting_config=0i64;
+    let mut dead=0i64; let mut expired=0i64; let mut evicted=0i64; let mut unknown=0i64; let mut attempts=0i64;
+    if let Some(ds)=st.get("deliveries").and_then(|v|v.as_object()) {
+        for d in ds.values() {
+            attempts+=d.get("attemptCount").and_then(|v|v.as_i64()).unwrap_or(0);
+            match d.get("state").and_then(|v|v.as_str()).unwrap_or("") {
+                "queued"=>queued+=1,"retry_wait"=>retry_wait+=1,"paused"=>paused+=1,"waiting_config"=>waiting_config+=1,
+                "dead"=>dead+=1,"expired"=>expired+=1,"evicted"=>evicted+=1,
+                "succeeded"|"failed"|"cancelled"|"canceled"=>{},
+                _=>unknown+=1,
+            }
+        }
+    }
+    let delivery_count=st.get("deliveries").and_then(|v|v.as_object()).map(|o|o.len()).unwrap_or(0) as i64;
+    let mut status=json!({
+        "capacity":{"usedBytes":logical,"limitBytes":limit,"state":if logical>=limit{"full"}else{"ready"}},
+        "mode":mode,"eventCount":0,"pendingEventCount":0,
+        "deliveryCount":delivery_count,"pendingDeliveryCount":pending,
+        "queuedDeliveryCount":queued,"retryingDeliveryCount":retry_wait,
+        "expiredDeliveryCount":expired,"evictedDeliveryCount":evicted,
+        "unknownDeliveryCount":unknown,"failedDeliveryCount":failed,
+        "terminalDeliveryCount":terminal,"deadLetterCount":dead,
+        "attemptCount":attempts,"circuitCount":0,"incidentCount":0,
+        "incidentLogicalBytes":0,"healthCount":0,
+        "logicalBytes":logical,"pendingLogicalBytes":pending_bytes,
+        "eventLogicalBytes":0,"physicalBytes":logical
+    });
+    if mode=="persistent" { status["path"]=json!(queue_dir); }
+    let _=qs;
+    status
+}
 fn handle_queue_storage(mgr:&MessageChannelsManager, method:&Method, body:&Bytes)->Response {
     match *method {
         Method::GET => {
             let st=mgr.inner.lock();
             let qs=st.get("queueSettings").cloned().unwrap_or(json!({}));
-            let mode=st.get("mode").and_then(|v|v.as_str()).unwrap_or("memory");
+            let mode=st.get("mode").and_then(|v|v.as_str()).unwrap_or("memory").to_string();
             let limit=if mode=="persistent"{qs.get("maxStorageBytes").and_then(|v|v.as_i64()).unwrap_or(4194304)}else{qs.get("maxMemoryBytes").and_then(|v|v.as_i64()).unwrap_or(4194304)};
-            let pending=qs.get("maxPending").and_then(|v|v.as_i64()).unwrap_or(1000);
-            let mut prot=pending/125; if prot<1{prot=1;}
-            let prot_bytes=qs.get("maxPendingBytes").and_then(|v|v.as_i64()).unwrap_or(33554432)/10;
-            let mut cap=json!({"limitBytes":limit,"state":"ready","usedBytes":0});
-            let _= &mut cap;
+            let (pending,pending_bytes,logical,_,_)=mc_queue_counts(&st);
+            let pending_max=qs.get("maxPending").and_then(|v|v.as_i64()).unwrap_or(1000);
+            let mut prot=qs.get("protectedPending").and_then(|v|v.as_i64()).unwrap_or(0);
+            if prot<=0 { prot=(pending_max/125).max(1); }
+            let mut prot_bytes=qs.get("protectedPendingBytes").and_then(|v|v.as_i64()).unwrap_or(0);
+            if prot_bytes<=0 { prot_bytes=qs.get("maxPendingBytes").and_then(|v|v.as_i64()).unwrap_or(33554432)/10; }
+            let qd=mgr.queue_dir_path();
+            let status=mc_queue_status(&st,&qs,&mode,limit,&qd.to_string_lossy());
+            let retained=st.get("receipts").and_then(|v|v.as_object()).map(|o|o.len()).unwrap_or(0);
             let out=json!({
-                "capacity":cap,"includeQueueInBackup":st.get("includeQueueInBackup").and_then(|v|v.as_bool()).unwrap_or(false),
-                "mode":mode,"protectedCapacity":{"Bytes":prot_bytes,"Count":prot},"ret":0,
-                "settings":qs,"writable":true
+                "capacity":{"usedBytes":logical,"limitBytes":limit,"state":if logical>=limit{"full"}else{"ready"}},
+                "includeQueueInBackup":st.get("includeQueueInBackup").and_then(|v|v.as_bool()).unwrap_or(false),
+                "inflight":0,"mode":mode,
+                "pendingUsage":{"Count":pending,"Bytes":pending_bytes},
+                "protectedCapacity":{"Bytes":prot_bytes,"Count":prot},
+                "retainedReceipts":retained,"ret":0,"settings":qs,"status":status,"writable":true
             });
             return ok(out);
         }
         Method::PUT => {
-            let b=match parse_strict(body){Ok(b)=>b,Err(_)=>return mc_invalid()};
-            if b.is_empty(){return mc_invalid();}
-            for k in b.keys(){if k!="mode"&&k!="includeQueueInBackup"{return mc_invalid();}}
+            let b=match parse_strict(body){Ok(b)=>b,Err(_)=>return mc_err_nomsg("invalid_request")};
+            if b.is_empty(){return mc_err_nomsg("invalid_request");}
+            for k in b.keys(){if k!="mode"&&k!="includeQueueInBackup"{return mc_err_nomsg("invalid_request");}}
             let mut st=mgr.inner.lock();
             if let Some(mv)=b.get("mode") {
-                let Some(ms)=mv.as_str() else { return mc_invalid(); };
-                if ms!="memory"&&ms!="persistent"{return mc_invalid();}
+                let Some(ms)=mv.as_str() else { return mc_err_nomsg("invalid_request"); };
+                if ms!="memory"&&ms!="persistent"{return mc_err_nomsg("invalid_request");}
                 st["mode"]=json!(ms);
-                if ms=="persistent" { let qd=mgr.queue_dir_expr(); let _=std::fs::create_dir_all(qd); }
+                if ms=="persistent" { if std::fs::create_dir_all(mgr.queue_dir_path()).is_err() { return mc_err_nomsg("queue_storage_unavailable"); } }
             }
             if let Some(bv)=b.get("includeQueueInBackup") {
-                let Some(bb)=bv.as_bool() else { return mc_invalid(); };
+                let Some(bb)=bv.as_bool() else { return mc_err_nomsg("invalid_request"); };
                 st["includeQueueInBackup"]=json!(bb);
             }
             let resp=json!({"includeQueueInBackup":st.get("includeQueueInBackup").cloned().unwrap_or(json!(false)),"mode":st.get("mode").cloned().unwrap_or(json!("memory")),"ret":0,"writable":true});
@@ -899,33 +960,214 @@ fn handle_queue_storage(mgr:&MessageChannelsManager, method:&Method, body:&Bytes
         _=>mc_invalid(),
     }
 }
-trait McQueueDir { fn queue_dir_expr(&self)->std::path::PathBuf; }
-impl McQueueDir for MessageChannelsManager { fn queue_dir_expr(&self)->std::path::PathBuf { self.data_dir.join("messagechannels-gateway-queue") } }
 fn handle_queue_cleanup(mgr:&MessageChannelsManager, method:&Method, body:&Bytes)->Response {
     if *method!=Method::POST{return mc_invalid();}
-    let b=match parse_strict(body){Ok(b)=>b,Err(_)=>return mc_invalid()};
-    if b.get("confirmed").and_then(|v|v.as_bool())!=Some(true){return mc_err("queue_cleanup_confirmation_required");}
+    let b=match parse_strict(body){Ok(b)=>b,Err(_)=>return mc_err_nomsg("invalid_request")};
+    if b.get("confirmed").and_then(|v|v.as_bool())!=Some(true){return mc_err_nomsg("queue_cleanup_confirmation_required");}
     let mut st=mgr.inner.lock();
-    let before=st.get("deliveries").and_then(|v|v.as_object()).map(|o|o.len()).unwrap_or(0);
+    let scanned=st.get("deliveries").and_then(|v|v.as_object()).map(|o|o.len()).unwrap_or(0) as i64;
     let mut kept=Map::new();
-    let mut deleted=0; let mut freed=0;
+    let mut deleted=0i64; let mut freed=0i64; let mut attempts_deleted=0i64;
     if let Some(ds)=st.get("deliveries").and_then(|v|v.as_object()) {
         for (id,d) in ds {
             let state=d.get("state").and_then(|v|v.as_str()).unwrap_or("");
             if matches!(state,"queued"|"retry_wait"|"paused"|"waiting_config") { kept.insert(id.clone(),d.clone()); }
-            else { deleted+=1; freed+=d.get("logicalBytes").and_then(|v|v.as_i64()).unwrap_or(0); }
+            else {
+                deleted+=1;
+                let mut lb=d.get("logicalBytes").and_then(|v|v.as_i64()).unwrap_or(0);
+                if lb<=0 { lb=serde_json::to_vec(d).map(|b|b.len() as i64).unwrap_or(0); }
+                freed+=lb;
+                attempts_deleted+=d.get("attemptCount").and_then(|v|v.as_i64()).unwrap_or(0);
+            }
         }
     }
     st["deliveries"]=Value::Object(kept);
+    let mut kept_receipts=Map::new();
+    if let Some(rs)=st.get("receipts").and_then(|v|v.as_object()) {
+        let deliveries=st.get("deliveries").and_then(|v|v.as_object()).cloned().unwrap_or_default();
+        for (k,did) in rs {
+            let exists=did.as_str().map(|id| deliveries.contains_key(id)).unwrap_or(false);
+            if exists { kept_receipts.insert(k.clone(),did.clone()); }
+        }
+    }
+    st["receipts"]=Value::Object(kept_receipts);
+    if st.get("mode").and_then(|v|v.as_str())==Some("persistent") {
+        if let Ok(rd)=std::fs::read_dir(mgr.queue_dir_path()) {
+            for ent in rd.flatten() { if ent.path().is_file() { let _=std::fs::remove_file(ent.path()); } }
+        }
+    }
     drop(st); mgr.save();
-    ok(json!({"deleted":deleted,"eventsDeleted":0,"freedBytes":freed,"ret":0,"scanned":before,"deliveriesDeleted":deleted}))
+    ok(json!({
+        "cleanup":{"scanned":scanned,"eventsDeleted":0,"deliveriesDeleted":deleted,"attemptsDeleted":attempts_deleted,"incidentsDeleted":0,"deadLettersDeleted":0,"healthDeleted":0,"circuitsDeleted":0,"done":true},
+        "compactionPending":false,"deleted":deleted,"freedBytes":freed,"ret":0
+    }))
 }
-fn handle_queue_waiting(mgr:&MessageChannelsManager, method:&Method, _uri:&Uri)->Response {
+fn handle_queue_waiting(mgr:&MessageChannelsManager, method:&Method, uri:&Uri)->Response {
     if *method!=Method::GET{return mc_invalid();}
-    let _=mgr;
-    ok(json!({"page":{"channels":[],"rows":[],"sources":[]},"ret":0}))
+    let state_filter=q_get(uri,"state").unwrap_or_default();
+    if !state_filter.is_empty() && !matches!(state_filter.as_str(),"queued"|"retry_wait"|"paused"|"waiting_config") {
+        return mc_err_nomsg("invalid_request");
+    }
+    let before=q_get(uri,"before").unwrap_or_default();
+    if !before.is_empty() && before.parse::<i64>().is_err() { return mc_err_nomsg("invalid_request"); }
+    let ch_filter=q_get(uri,"channel").unwrap_or_default();
+    let src_filter=q_get(uri,"source").unwrap_or_default();
+    let st=mgr.inner.lock();
+    let mut rows:Vec<Value>=Vec::new();
+    if let Some(ds)=st.get("deliveries").and_then(|v|v.as_object()) {
+        for d in ds.values() {
+            let ds_state=d.get("state").and_then(|v|v.as_str()).unwrap_or("");
+            if !matches!(ds_state,"queued"|"retry_wait"|"paused"|"waiting_config") { continue; }
+            if !ch_filter.is_empty() {
+                let cid=d.get("channelId").and_then(|v|v.as_str()).unwrap_or("");
+                let cn=d.get("channelName").and_then(|v|v.as_str()).unwrap_or("");
+                if cid!=ch_filter && cn!=ch_filter { continue; }
+            }
+            if !src_filter.is_empty() && d.get("source").and_then(|v|v.as_str()).unwrap_or("")!=src_filter { continue; }
+            if !state_filter.is_empty() && ds_state!=state_filter { continue; }
+            let mut row=Map::new();
+            row.insert("id".into(),d.get("id").cloned().unwrap_or(Value::Null));
+            row.insert("deliveryId".into(),d.get("id").cloned().unwrap_or(Value::Null));
+            row.insert("channelId".into(),d.get("channelId").cloned().unwrap_or(Value::Null));
+            row.insert("channelName".into(),d.get("channelName").cloned().unwrap_or(Value::Null));
+            row.insert("channelType".into(),d.get("channelType").cloned().unwrap_or(Value::Null));
+            row.insert("source".into(),d.get("source").cloned().unwrap_or(Value::Null));
+            row.insert("state".into(),d.get("state").cloned().unwrap_or(Value::Null));
+            row.insert("attemptCount".into(),d.get("attemptCount").cloned().unwrap_or(json!(0)));
+            row.insert("createdAt".into(),d.get("createdAt").cloned().unwrap_or(Value::Null));
+            row.insert("updatedAt".into(),d.get("updatedAt").cloned().unwrap_or(Value::Null));
+            if let Some(t)=d.get("title").and_then(|v|v.as_str()) { if !t.is_empty(){row.insert("title".into(),json!(t));} }
+            if let Some(t)=d.get("body").and_then(|v|v.as_str()) { if !t.is_empty(){row.insert("body".into(),json!(t));} }
+            rows.push(Value::Object(row));
+        }
+    }
+    rows.sort_by(|a,b| a.get("createdAt").and_then(|v|v.as_str()).unwrap_or("").cmp(b.get("createdAt").and_then(|v|v.as_str()).unwrap_or("")));
+    let mut channels:Vec<Value>=Vec::new(); let mut seen_ch=HashSet::new(); let mut sources_set=HashSet::new();
+    for row in &rows {
+        if let Some(s)=row.get("source").and_then(|v|v.as_str()) { if !s.is_empty(){sources_set.insert(s.to_string());} }
+        if let Some(cid)=row.get("channelId").and_then(|v|v.as_str()) { if !cid.is_empty() && seen_ch.insert(cid.to_string()) {
+            channels.push(json!({"id":cid,"name":row.get("channelName").cloned().unwrap_or(json!("")),"type":row.get("channelType").cloned().unwrap_or(json!(""))}));
+        }}
+    }
+    if rows.len()>200 { rows.truncate(200); }
+    let mut sources:Vec<String>=sources_set.into_iter().collect(); sources.sort();
+    ok(json!({"page":{"rows":rows,"sources":sources,"channels":channels},"ret":0}))
 }
-
+fn mc_cancel_op_public(op:&Value)->Value {
+    let mut out=json!({
+        "scope":op.get("scope").cloned().unwrap_or(json!("all")),
+        "planned":op.get("planned").cloned().unwrap_or(json!(0)),
+        "finished":op.get("finished").cloned().unwrap_or(json!(0)),
+        "sending":op.get("sending").cloned().unwrap_or(json!(0)),
+        "expired":op.get("expired").cloned().unwrap_or(json!(0)),
+        "cancelled":op.get("cancelled").cloned().unwrap_or(json!(0)),
+        "remaining":op.get("remaining").cloned().unwrap_or(json!(0)),
+        "phase":op.get("phase").cloned().unwrap_or(json!("preview")),
+        "validUntil":op.get("validUntil").cloned().unwrap_or(json!("0001-01-01T00:00:00Z"))
+    });
+    if let Some(id)=op.get("id").and_then(|v|v.as_str()) { if !id.is_empty() { out["id"]=json!(id); } }
+    out
+}
+fn handle_queue_cancel_preview(mgr:&MessageChannelsManager, method:&Method, body:&Bytes)->Response {
+    if *method!=Method::POST { return mc_invalid(); }
+    let b=match parse_strict(body){Ok(b)=>b,Err(_)=>return mc_err_nomsg("invalid_request")};
+    let mut scope=val_str(b.get("scope")); if scope.is_empty(){scope="all".into();}
+    if !matches!(scope.as_str(),"all"|"selected"|"filtered") { return mc_err_nomsg("invalid_request"); }
+    let mut ids:Vec<String>=Vec::new();
+    if scope=="selected" {
+        let Some(arr)=b.get("ids").and_then(|v|v.as_array()) else { return mc_err_nomsg("invalid_request"); };
+        for it in arr {
+            let Some(s)=it.as_str() else { return mc_err_nomsg("invalid_request"); };
+            if s.is_empty(){return mc_err_nomsg("invalid_request");}
+            ids.push(s.to_string());
+        }
+        if ids.is_empty(){return mc_err_nomsg("invalid_request");}
+    }
+    let mut filters=Map::new();
+    if scope=="filtered" {
+        if let Some(fm)=b.get("filters").and_then(|v|v.as_object()) {
+            for k in ["channel","source","state"] { if let Some(v)=fm.get(k) { filters.insert(k.to_string(),json!(val_str(Some(v)))); } }
+        }
+    }
+    let mut st=mgr.inner.lock();
+    // compute planned from waiting deliveries
+    let rows={
+        let tmp_uri = Uri::from_static("/");
+        let _=tmp_uri;
+        let mut count=0i64;
+        if let Some(ds)=st.get("deliveries").and_then(|v|v.as_object()) {
+            for d in ds.values() {
+                let ds_state=d.get("state").and_then(|v|v.as_str()).unwrap_or("");
+                if !matches!(ds_state,"queued"|"retry_wait"|"paused"|"waiting_config") { continue; }
+                if let Some(ch)=filters.get("channel").and_then(|v|v.as_str()) { if !ch.is_empty() {
+                    let cid=d.get("channelId").and_then(|v|v.as_str()).unwrap_or("");
+                    let cn=d.get("channelName").and_then(|v|v.as_str()).unwrap_or("");
+                    if cid!=ch && cn!=ch { continue; }
+                }}
+                if let Some(src)=filters.get("source").and_then(|v|v.as_str()) { if !src.is_empty() && d.get("source").and_then(|v|v.as_str()).unwrap_or("")!=src { continue; } }
+                if let Some(stf)=filters.get("state").and_then(|v|v.as_str()) { if !stf.is_empty() && ds_state!=stf { continue; } }
+                if scope=="selected" {
+                    let id=d.get("id").and_then(|v|v.as_str()).unwrap_or("");
+                    if !ids.iter().any(|x|x==id) { continue; }
+                }
+                count+=1;
+            }
+        }
+        count
+    };
+    let planned=rows;
+    let mut op=json!({
+        "scope":scope,"planned":planned,"finished":0,"sending":0,"expired":0,"cancelled":0,
+        "remaining":planned,"phase":"preview","validUntil":"0001-01-01T00:00:00Z"
+    });
+    if planned>0 {
+        let id=format!("cancel_{}",messagechannels::random_hex(8));
+        op["id"]=json!(id);
+        op["validUntil"]=json!(messagechannels::now_iso());
+        if scope=="selected" { op["ids"]=json!(ids); }
+        if !filters.is_empty(){ op["filters"]=Value::Object(filters); }
+        let mut ops=st.get("cancelOps").and_then(|v|v.as_object()).cloned().unwrap_or_default();
+        ops.insert(id,op.clone());
+        st["cancelOps"]=Value::Object(ops);
+    }
+    drop(st); mgr.save();
+    ok(json!({"operation":mc_cancel_op_public(&op),"ret":0}))
+}
+fn handle_queue_cancel_op(mgr:&MessageChannelsManager, method:&Method, op_id:&str, _body:&Bytes)->Response {
+    let mut st=mgr.inner.lock();
+    let Some(mut op)=st.get("cancelOps").and_then(|v|v.get(op_id)).cloned() else { return mc_err_nomsg("queue_preview_expired"); };
+    if *method==Method::POST && op.get("phase").and_then(|v|v.as_str())==Some("preview") {
+        let scope=op.get("scope").and_then(|v|v.as_str()).unwrap_or("all").to_string();
+        let ids:Vec<String>=op.get("ids").and_then(|v|v.as_array()).map(|a|a.iter().filter_map(|x|x.as_str().map(|s|s.to_string())).collect()).unwrap_or_default();
+        let filters=op.get("filters").and_then(|v|v.as_object()).cloned().unwrap_or_default();
+        let mut cancelled=0i64;
+        let now=messagechannels::now_iso();
+        if let Some(ds)=st.get_mut("deliveries").and_then(|v|v.as_object_mut()) {
+            for d in ds.values_mut() {
+                let ds_state=d.get("state").and_then(|v|v.as_str()).unwrap_or("");
+                if !matches!(ds_state,"queued"|"retry_wait"|"paused"|"waiting_config") { continue; }
+                if scope=="selected" { let id=d.get("id").and_then(|v|v.as_str()).unwrap_or(""); if !ids.iter().any(|x|x==id) { continue; } }
+                if scope=="filtered" {
+                    if let Some(ch)=filters.get("channel").and_then(|v|v.as_str()) { if !ch.is_empty(){ let cid=d.get("channelId").and_then(|v|v.as_str()).unwrap_or(""); let cn=d.get("channelName").and_then(|v|v.as_str()).unwrap_or(""); if cid!=ch&&cn!=ch{continue;} } }
+                    if let Some(src)=filters.get("source").and_then(|v|v.as_str()) { if !src.is_empty() && d.get("source").and_then(|v|v.as_str()).unwrap_or("")!=src { continue; } }
+                    if let Some(stf)=filters.get("state").and_then(|v|v.as_str()) { if !stf.is_empty() && ds_state!=stf { continue; } }
+                }
+                d["state"]=json!("cancelled");
+                d["updatedAt"]=json!(now);
+                d["completedAt"]=json!(now);
+                cancelled+=1;
+            }
+        }
+        op["finished"]=op.get("planned").cloned().unwrap_or(json!(0));
+        op["remaining"]=json!(0);
+        op["cancelled"]=json!(cancelled);
+        op["phase"]=json!("completed");
+        if let Some(ops)=st.get_mut("cancelOps").and_then(|v|v.as_object_mut()) { ops.insert(op_id.to_string(),op.clone()); }
+        drop(st); mgr.save();
+        return ok(json!({"operation":mc_cancel_op_public(&op),"ret":0}));
+    }
+    ok(json!({"operation":mc_cancel_op_public(&op),"ret":0}))
+}
 fn handle_native_effective(mgr:&MessageChannelsManager, method:&Method, uri:&Uri)->Response {
     if *method!=Method::GET{return mc_invalid();}
     let ct=q_get(uri,"channelType").unwrap_or_default(); let et=q_get(uri,"eventType").unwrap_or_default();

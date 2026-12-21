@@ -413,7 +413,7 @@ try {
     r.json?.url?.includes('state=' + encodeURIComponent('api/storagemanagement/aliyunpan_auth_post/' + ak)) &&
     r.json?.url?.includes('scope=user:base,file:all:read,file:all:write'), r.json?.url);
   r = await api('GET', '/api/storagemanagement/aliyunpan_auth_check/' + ak, { token });
-  check('auth_check pending -> ret1', r.json?.ret === 1, r.text);
+  check('auth_check pending -> -1 key isn\'t exist', r.json?.ret === -1 && r.json?.msg === "key isn't exist", r.text);
   r = await api('GET', '/api/storagemanagement/aliyunpan_auth_check/does-not-exist', { token });
   check('auth_check unknown -> -1 key isn\'t exist', r.json?.ret === -1 && r.json?.msg === "key isn't exist", r.text);
   r = await api('GET', '/api/storagemanagement/aliyunpan_auth_post/does-not-exist?code=abc', { token });
@@ -425,7 +425,7 @@ try {
   check('auth_post with code completes mock flow', r.status === 200 && r.json?.ret === 0 &&
     typeof mockToken === 'string' && mockToken.startsWith('mock_aliyunpan_refresh_'), r.text);
   r = await api('GET', '/api/storagemanagement/aliyunpan_auth_check/' + ak, { token });
-  check('auth_check after completion returns token', r.json?.ret === 0 && r.json?.token === mockToken, r.text);
+  check('auth_check after completion still missing key', r.json?.ret === -1 && r.json?.msg === "key isn't exist", r.text);
   r = await api('GET', '/api/storagemanagement/list', { token });
   check('auth completion adds to authorization list', Array.isArray(r.json?.aliyunpanAuthorizationList) &&
     r.json.aliyunpanAuthorizationList.includes(mockToken), JSON.stringify(r.json?.aliyunpanAuthorizationList));

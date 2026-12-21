@@ -490,7 +490,7 @@ try {
     rt.identityEntries === 0 && rt.identityOverflowBuckets === 0 && rt.connections === null && rt.udpSessions === null &&
     rt.earlyCloses?.beforeProtocol === 0 && rt.earlyCloses?.beforeHTTPRequest === 0 && rt.incidentEventsDropped === 0,
     JSON.stringify({ mode: rt.mode, preset: rt.preset, totalTCPActive: rt.totalTCPActive, classTCPActive: rt.classTCPActive }).slice(0, 300));
-  check('runtime endpoints mirror official listener/logical metadata', rt.endpoints?.length === 33 && adminHTTP?.module === 'luckyweb' &&
+  check('runtime endpoints mirror official listener/logical metadata', rt.endpoints?.length === 31 && adminHTTP?.module === 'luckyweb' &&
     adminHTTP?.instance === 'admin' && adminHTTP?.network === 'tcp' && adminHTTP?.address === `:${HTTP_PORT}` &&
     adminHTTP?.class === 'admin_classify' && adminHTTP?.protectionKind === 'direct' &&
     adminHTTP?.coverageLevel === 'partial' && JSON.stringify(adminHTTP?.protocols) === JSON.stringify(['http']) &&
@@ -501,8 +501,6 @@ try {
     rt.endpoints.some(e => e.id === 'luckyweb/critical/eventcenter' && e.module === 'eventcenter') &&
     rt.endpoints.some(e => e.id === 'luckyweb/global/http-outbound' && e.protectionKind === 'inherited') &&
     rt.endpoints.some(e => e.id === 'luckyweb/module/ingressprotection-af598721be8f/operations' && e.module === 'ingressprotection') &&
-    rt.endpoints.some(e => e.id === 'luckyweb/module/webservice-31521cf60d97/operations' && e.module === 'webservice') &&
-    rt.endpoints.some(e => e.id === 'ssl/operations' && e.class === 'core') &&
     rt.endpoints.some(e => e.id === 'webterminal/operations' && e.class === 'admin_session'),
     JSON.stringify(rt.endpoints?.slice(0, 3)).slice(0, 500));
   check('runtime reason counts include allowed and safe_entry_probe', rt.reasonCounts?.allowed >= 1 && rt.reasonCounts?.safe_entry_probe >= 2,

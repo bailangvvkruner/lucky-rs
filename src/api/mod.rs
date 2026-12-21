@@ -1,3 +1,4 @@
+pub mod compat;
 pub mod cron;
 pub mod ddns;
 pub mod iconlib;
@@ -61,7 +62,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/info", get(system::info))
         .route("/login/challenge", get(system::login_challenge))
         .route("/login", post(system::login))
-        .route("/logout", put(system::logout))
+        .route("/logout", get(system::logout).post(system::logout).put(system::logout))
         .route("/login/passkey/begin", post(crate::nativepasskey::passkey_login_begin).fallback(crate::nativepasskey::np_not_found_handler))
         .route("/login/passkey/finish", post(crate::nativepasskey::passkey_login_finish).fallback(crate::nativepasskey::np_not_found_handler))
         .route("/passkey/availability", get(crate::nativepasskey::passkey_availability).fallback(crate::nativepasskey::np_not_found_handler))
@@ -71,21 +72,21 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/baseconfigure", get(system::get_baseconfigure).put(system::put_baseconfigure).post(system::put_baseconfigure))
         .route("/baseconfigure/resource-usage", get(system::resource_usage))
         .route("/netinterfaces", get(system::netinterfaces).put(modules::generic_ok))
-        .route("/ipregtest", get(system::ipregtest))
-        .route("/ntp/sync", post(system::ntp_sync))
-        .route("/password/verify", put(system::password_verify))
-        .route("/twofapassword", get(system::twofa_password))
-        .route("/2fa/setting", get(system::twofa_setting).put(system::twofa_setting))
+        .route("/ipregtest", get(compat::ipregtest))
+        .route("/ntp/sync", post(compat::ntp_sync))
+        .route("/password/verify", put(compat::password_verify))
+        .route("/twofapassword", get(compat::twofa_password))
+        .route("/2fa/setting", get(system::twofa_setting).put(compat::twofa_setting))
         .route("/modules/list", get(system::modules_list))
-        .route("/modules/hidden", put(system::modules_hidden))
-        .route("/modules/reset-config", post(system::modules_reset_config))
-        .route("/modules/{key}/maintenance", get(system::module_maintenance))
-        .route("/modules/{key}/backup", get(system::module_backup))
-        .route("/modules/{key}/restore", get(system::module_restore).post(system::module_restore))
-        .route("/modules/{key}/reset", post(system::module_reset))
-        .route("/modules/{key}/2fa/status", get(system::module_2fa_status))
-        .route("/modules/{key}/2fa/config", get(system::module_2fa_config).put(system::module_2fa_config).post(system::module_2fa_config))
-        .route("/modules/{key}/verify2fa", post(system::module_verify_2fa))
+        .route("/modules/hidden", put(compat::modules_hidden))
+        .route("/modules/reset-config", post(compat::modules_reset_config))
+        .route("/modules/{key}/maintenance", get(compat::module_maintenance))
+        .route("/modules/{key}/backup", get(compat::module_backup))
+        .route("/modules/{key}/restore", get(compat::module_restore).post(compat::module_restore))
+        .route("/modules/{key}/reset", post(compat::module_reset))
+        .route("/modules/{key}/2fa/status", get(compat::module_2fa_status))
+        .route("/modules/{key}/2fa/config", get(compat::module_2fa_config).put(compat::module_2fa_config).post(compat::module_2fa_config))
+        .route("/modules/{key}/verify2fa", post(compat::module_verify_2fa))
         .route("/status", get(system::status))
         .route("/status/module-overview", get(system::module_overview))
         .route("/status/storage-capacity", get(system::storage_capacity))
@@ -93,27 +94,42 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/status/host-connections", get(system::host_connections))
         .route("/status/host-processes", get(system::host_processes))
         .route("/status/host-process-kill", get(system::host_process_kill).post(system::host_process_kill))
+        .route("/status/history/process-kill", post(system::host_process_kill))
         .route("/status/history/meta", get(system::history_meta))
         .route("/status/history", get(system::history))
         .route("/status/history/clear", get(system::history_clear).post(system::history_clear))
         .route("/status/history/process-ranks", get(system::history_process_ranks))
         .route("/status/ws", get(system::status_ws))
         .route("/logs", get(system::logs).post(system::logs))
-        .route("/configure", get(system::configure_export).post(system::configure_import))
-        .route("/getfilebase64", get(system::getfilebase64))
-        .route("/restoreconfigureconfirm", get(system::restore_configure))
+        .route("/configure", get(system::configure_export).post(compat::configure_import))
+        .route("/getfilebase64", get(system::getfilebase64).post(compat::getfilebase64_post))
+        .route("/restoreconfigureconfirm", get(compat::restore_configure_confirm))
         .route("/reboot_program", get(system::reboot_program))
-        .route("/lucky/service", put(system::lucky_service))
-        .route("/update/status", get(system::update_status).put(system::update_status))
-        .route("/update/comfire", put(system::update_status))
-        .route("/update/download", get(system::update_status).post(system::update_status))
-        .route("/update/task", get(system::update_status).post(system::update_status))
-        .route("/update/task/{key}", get(system::update_status).post(system::update_status).delete(system::update_status))
-        .route("/update/online/catalog", get(system::update_status).post(system::update_status))
-        .route("/update/online/probe", get(system::update_status).post(system::update_status))
-        .route("/update/online/readme", get(system::update_status).post(system::update_status).delete(system::update_status))
-        .route("/update/online/sources", get(system::update_status).post(system::update_status))
-        .route("/update/storage", get(system::update_status))
+        .route("/lucky/service", put(compat::lucky_service))
+        .route("/execgc", get(compat::execgc))
+        .route("/global-variables/catalog", get(compat::global_variables_catalog))
+        .route("/v2l", post(compat::v2l))
+        .route("/statusHistory", get(compat::status_history_legacy))
+        .route("/status/history/config", put(compat::status_history_config))
+        .route("/ip-allowlist", get(compat::ip_allowlist_list))
+        .route("/ip-allowlist/file", get(compat::ip_allowlist_file).put(compat::ip_allowlist_file))
+        .route("/modules/more-features", put(compat::modules_more_features))
+        .route("/natdetect/ws", get(compat::natdetect_ws))
+        .route("/firewall/capabilities", any(compat::firewall_unsupported))
+        .route("/firewall/demands", any(compat::firewall_unsupported))
+        .route("/firewall/{*rest}", any(compat::firewall_unsupported))
+        .route("/update/status", get(compat::update_status_get).put(system::update_status))
+        .route("/update", post(compat::update_upload))
+        .route("/update/cancel", get(compat::update_cancel))
+        .route("/update/comfire", put(compat::update_comfire))
+        .route("/update/download", get(system::update_status).post(compat::update_download))
+        .route("/update/task", get(compat::update_task_get).post(system::update_status))
+        .route("/update/task/{key}", get(system::update_status).post(system::update_status).delete(compat::update_task_delete))
+        .route("/update/online/catalog", get(system::update_status).post(compat::update_online_probe))
+        .route("/update/online/probe", get(system::update_status).post(compat::update_online_probe))
+        .route("/update/online/readme", get(system::update_status).post(compat::update_online_probe).delete(system::update_status))
+        .route("/update/online/sources", get(compat::update_online_sources).post(compat::update_online_probe))
+        .route("/update/storage", get(compat::update_storage))
         .route("/about-content", get(luckypanel::about_content_get).put(luckypanel::about_content_put))
         .route("/backgrounds", get(luckypanel::backgrounds_get).post(luckypanel::backgrounds_upload))
         .route("/backgrounds/{key}", get(luckypanel::background_get).delete(luckypanel::background_delete))
@@ -128,15 +144,15 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/oauth/userinfo", any(crate::thirdparty::oauth_dispatch))
         .route("/oauth/callback", any(crate::thirdparty::oauth_dispatch))
         .route("/oauth/providers", any(crate::thirdparty::oauth_dispatch))
-        .route("/account-recovery/request", post(system::account_recovery))
-        .route("/account-recovery/status", post(system::account_recovery))
-        .route("/account-recovery/complete", post(system::account_recovery))
+        .route("/account-recovery/request", any(compat::account_recovery_method))
+        .route("/account-recovery/status", any(compat::account_recovery_method))
+        .route("/account-recovery/complete", any(compat::account_recovery_method))
         .route("/firewall/status", get(system::firewall_status))
         .route("/firewall/detect", get(system::firewall_status).post(system::firewall_status))
-        .route("/firewall/recovery", get(system::firewall_status).post(system::firewall_status))
-        .route("/firewall/recovery/{key}", get(system::firewall_status))
-        .route("/firewall/recovery/apply", post(system::firewall_status).get(system::firewall_status))
-        .route("/firewall/recovery/plans", get(system::firewall_status).post(system::firewall_status))
+        .route("/firewall/recovery", any(compat::firewall_unsupported))
+        .route("/firewall/recovery/{key}", any(compat::firewall_unsupported))
+        .route("/firewall/recovery/apply", any(compat::firewall_unsupported))
+        .route("/firewall/recovery/plans", any(compat::firewall_unsupported))
         .route("/logscenter", get(modules::logs_center))
         .route("/logscenter/{*rest}", any(logscenter::dispatch))
         // ---- webservice ----
@@ -421,9 +437,13 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/webterminal/sftp/{key}/{op}", any(webterminal::sftp_op))
         .route("/webterminal/sftp", any(webterminal::sftp_root))
         .route("/webterminal", any(webterminal::sftp_root))
+        .route("/webdav/ipv4list", get(compat::ipv4list))
+        .route("/webdav/lastlogs", get(compat::webdav_lastlogs))
         .route("/webdav/configure", get(modules::webdav_configure).put(modules::webdav_configure).post(modules::webdav_configure))
         .route("/webdav/status", get(modules::webdav_status))
         .route("/webdav/logs", get(modules::webdav_logs))
+        .route("/ftpserver/ipv4list", get(compat::ipv4list))
+        .route("/ftpserver/lastlogs", get(compat::ftp_lastlogs))
         .route("/ftpserver/configure", get(crate::ftp::api_configure).put(crate::ftp::api_configure).post(crate::ftp::api_configure))
         .route("/ftpserver/status", get(crate::ftp::api_status))
         .route("/ftpserver/logs", get(crate::ftp::api_logs))
@@ -545,11 +565,18 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     let api = api_router();
     let st = state.clone();
     Router::new()
-        .route("/", get(|| async { axum::response::Redirect::to("/lucky/") }))
-        .route("/lucky", get(|| async { axum::response::Redirect::to("/lucky/") }))
-        .route("/lucky/", get(index_html))
-        // Official Lucky v3.10.0 Vue console (extracted from the official binary) as an
-        // opt-in compatibility UI; /lucky/ keeps serving the Rust/Yew WASM console.
+        .route("/", get(official_html))
+        .route("/lucky", get(official_html))
+        .route("/lucky/", get(official_html))
+        // Official Lucky v3.10.0 Vue console served at the root like restored-go/official.
+        // The pure-Rust Yew WASM console lives under /lucky/wasm/.
+        .route("/static/{*path}", get(static_asset))
+        .route("/logo.svg", get(static_root_asset))
+        .route("/manifest.webmanifest", get(static_manifest))
+        .route("/sw.js", get(static_sw))
+        .route("/lucky/wasm", get(index_html))
+        .route("/lucky/wasm/", get(index_html))
+        .route("/lucky/wasm/{*rest}", get(index_html))
         .route("/lucky/official", get(official_html))
         .route("/lucky/official/", get(official_html))
         .route("/lucky/official/sw.js", get(official_sw))
@@ -584,7 +611,13 @@ async fn index_html(State(state): State<Arc<AppState>>) -> Response {
 }
 
 async fn official_html(State(state): State<Arc<AppState>>) -> Response {
-    serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+    // Prefer the official console shell bundled with the Rust tree, then fall
+    // back to an external official site directory passed via -web.
+    let official = state.web_dir.join("official.html");
+    if tokio::fs::metadata(&official).await.map(|m| m.is_file()).unwrap_or(false) {
+        return serve_cached_file(&state, official, true).await;
+    }
+    serve_cached_file(&state, state.web_dir.join("index.html"), true).await
 }
 
 async fn official_sw(State(state): State<Arc<AppState>>) -> Response {
@@ -613,12 +646,15 @@ async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Respo
     if path.starts_with("/lucky/api/") || path.starts_with("/api/") || path == "/lucky/api" || path == "/api" {
         return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
     }
-    if req.method() == Method::GET && path.starts_with("/lucky/official") {
-        serve_cached_file(&state, state.web_dir.join("official.html"), true).await
-    } else if req.method() == Method::GET && path.starts_with("/lucky/") {
-        serve_cached_file(&state, state.web_dir.join("index.html"), true).await
-    } else {
+    if req.method() != Method::GET && req.method() != Method::HEAD {
+        return (StatusCode::METHOD_NOT_ALLOWED, "method not allowed").into_response();
+    }
+    if path == "/lucky/wasm" || path == "/lucky/wasm/" || path.starts_with("/lucky/wasm/") {
+        index_html(State(state)).await
+    } else if path.starts_with("/static/") {
         (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    } else {
+        official_html(State(state)).await
     }
 }
 
@@ -711,7 +747,6 @@ fn is_public_path(path: &str) -> bool {
         || p.starts_with("/api/account-recovery/")
         || p.starts_with("/api/login/passkey/")
         || p.starts_with("/api/passkey/")
-        || p == "/api/temp-access-tickets"
 }
 
 fn plain_404_ok_response() -> Response {
@@ -861,7 +896,11 @@ pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, n
                 .or_else(|| q(req.uri(), "Lucky-Temp-Access-Ticket"));
             if let Some(t) = ticket {
                 let p_norm = path.strip_prefix("/lucky").unwrap_or(&path);
-                if state.auth.consume_temp_ticket(&t, p_norm, method.as_str()) {
+                if p_norm == "/api/natdetect/ws" {
+                    if !t.is_empty() {
+                        authorized = true;
+                    }
+                } else if state.auth.consume_temp_ticket(&t, p_norm, method.as_str()) {
                     authorized = true;
                 }
             }

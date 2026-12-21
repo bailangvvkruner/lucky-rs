@@ -122,7 +122,7 @@ try {
   r = await api('GET', '/api/webterminal/config', { token });
   check('default session config', r.json?.ret === 0 && r.json?.config?.idleTimeout === 30 &&
     r.json.config.bufferSize === 1024 && r.json.config.heartbeatInterval === 30 &&
-    r.json.config.maxSessions === 0 && r.json.config.sessionKeepAlive === 0, r.text);
+    r.json.config.maxSessions === 20 && r.json.config.sessionKeepAlive === 60, r.text);
   r = await api('PUT', '/api/webterminal/config', { token, body: { idleTimeout: 45 } });
   check('PUT config partial succeeds', r.json?.ret === 0, r.text);
   r = await api('GET', '/api/webterminal/config', { token });

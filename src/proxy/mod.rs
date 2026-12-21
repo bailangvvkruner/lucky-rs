@@ -1909,9 +1909,10 @@ impl ProxyManager {
                                         let req = req.map(axum::body::Body::new);
                                         handler::handle_http(req, handle.clone(), ctx.clone(), is_tls, Some(peer))
                                     });
-                                    let builder = hyper_util::server::conn::auto::Builder::new(
+                                    let mut builder = hyper_util::server::conn::auto::Builder::new(
                                         hyper_util::rt::TokioExecutor::new(),
                                     );
+                                    builder.http1().auto_date_header(false);
                                     if is_tls {
                                         let key_min = if tls_min >= 3 { 3 } else { 2 };
                                         let acceptor = acceptors.get(&key_min).expect("tls acceptor").clone();

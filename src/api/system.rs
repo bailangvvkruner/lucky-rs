@@ -20,7 +20,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
-const MODULES: &[(&str, &str, bool)] = &[
+pub(crate) const MODULES: &[(&str, &str, bool)] = &[
     ("ingressprotection", "Ingress Protection", false),
     ("logscenter", "日志中心", true),
     ("thirdPartyAuthManager", "thirdPartyAuthManager", true),
@@ -282,10 +282,30 @@ pub async fn login(State(state): State<Arc<AppState>>, req: Request) -> Response
 }
 
 pub async fn logout(State(state): State<Arc<AppState>>, req: Request) -> Response {
+    let mut tok: Option<String> = None;
     if let Some(t) = req.headers().get("Lucky-Admin-Token").and_then(|v| v.to_str().ok()) {
-        state.auth.revoke_session(t);
+        tok = Some(t.to_string());
     }
-    Json(json!({"ret": 0})).into_response()
+    if tok.is_none() {
+        if let Some(qs) = req.uri().query() {
+            for (k, v) in url::form_urlencoded::parse(qs.as_bytes()) {
+                if k == "Lucky-Admin-Token" { tok = Some(v.to_string()); break; }
+            }
+        }
+    }
+    if tok.is_none() {
+        if let Some(c) = req.headers().get(header::COOKIE).and_then(|v| v.to_str().ok()) {
+            for part in c.split(';') {
+                if let Some((k, v)) = part.trim().split_once('=') {
+                    if k == "Lucky-Admin-Token" || k == "lucky_admin_token" { tok = Some(v.to_string()); break; }
+                }
+            }
+        }
+    }
+    if let Some(t) = tok {
+        state.auth.revoke_session(&t);
+    }
+    Json(json!({"msg": "已退出登录", "ret": 0})).into_response()
 }
 
 pub async fn passkey_unavailable() -> Response {
@@ -959,15 +979,22 @@ pub async fn host_processes(State(state): State<Arc<AppState>>, uri: Uri) -> Res
 
 pub async fn host_process_kill(body: Bytes) -> Response {
     let b = parse_body(&body);
-    let pid = b.get("pid").and_then(|v| v.as_i64()).unwrap_or(0);
-    if pid > 0 {
-        unsafe {
-            libc::kill(pid as libc::pid_t, libc::SIGTERM);
-        }
-        Json(json!({"ret": 0})).into_response()
-    } else {
-        crate::util::fail("invalid pid")
+    let mut pid = b.get("pid").and_then(|v| v.as_i64()).unwrap_or(0);
+    if pid == 0 { pid = b.get("Pid").and_then(|v| v.as_i64()).unwrap_or(0); }
+    if pid <= 1 {
+        return Json(json!({"msg": "终止进程失败：无效的进程 PID", "ret": 1})).into_response();
     }
+    if pid == std::process::id() as i64 {
+        return Json(json!({"msg": "终止进程失败：不能终止当前服务进程", "ret": 1})).into_response();
+    }
+    if !std::path::Path::new(&format!("/proc/{pid}")).exists() {
+        return Json(json!({"msg": "终止进程失败：process does not exist", "ret": 1})).into_response();
+    }
+    let rc = unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+    if rc != 0 {
+        return Json(json!({"msg": "终止进程失败：operation failed", "ret": 1})).into_response();
+    }
+    Json(json!({"msg": "ok", "pid": pid, "ret": 0})).into_response()
 }
 
 pub async fn history_meta(State(state): State<Arc<AppState>>) -> Response {
@@ -1012,29 +1039,86 @@ pub async fn history_meta(State(state): State<Arc<AppState>>) -> Response {
 }
 
 pub async fn history(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let start = q(&uri, "start").and_then(|v| v.parse::<u64>().ok());
-    let end = q(&uri, "end").and_then(|v| v.parse::<u64>().ok());
-    let (Some(start), Some(end)) = (start, end) else {
+    let start_s = q(&uri, "start");
+    let end_s = q(&uri, "end");
+    let (Some(start), Some(end)) = (
+        start_s.as_deref().and_then(|s| s.parse::<i64>().ok()),
+        end_s.as_deref().and_then(|s| s.parse::<i64>().ok()),
+    ) else {
         return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
     };
-    if end < start {
+    if start < 0 || end < 0 || start > end {
         return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
     }
-    let hist = state.status_history.lock();
-    let filtered: Vec<Value> = hist
-        .iter()
-        .filter(|v| {
-            let t = v.get("time").and_then(|x| x.as_u64()).unwrap_or(0);
-            t >= start && t <= end
+    let hist = state.status_history.lock().clone();
+    let legacy_sample = |item: &Value| -> Value {
+        let t = item.get("time").and_then(|v| v.as_i64()).unwrap_or(0);
+        let st = item.get("status").cloned().unwrap_or(json!({}));
+        json!({
+            "Time": t,
+            "SystemCPUPercent": st.get("usedCPU").and_then(|v| v.as_str()).and_then(|s| s.trim_end_matches('%').parse::<f64>().ok()).unwrap_or(0.0),
+            "ProcessCPUPercent": st.get("currentProcessUsedCPU").and_then(|v| v.as_str()).and_then(|s| s.trim_end_matches('%').parse::<f64>().ok()).unwrap_or(0.0),
+            "ProcessUsedMem": st.get("processUsedMem").cloned().unwrap_or(json!(0)),
+            "TotalMem": st.get("totleMem").cloned().unwrap_or(json!(0)),
+            "UsedMem": st.get("usedMem").cloned().unwrap_or(json!(0)),
+            "NetInTransfer": st.get("netin").cloned().unwrap_or(json!(0)),
+            "NetOutTransfer": st.get("netout").cloned().unwrap_or(json!(0)),
+            "NetInSpeed": st.get("lastNetInSpeed").cloned().unwrap_or(json!(0)),
+            "NetOutSpeed": st.get("lastNetOutSpeed").cloned().unwrap_or(json!(0)),
         })
-        .cloned()
-        .collect();
-    Json(json!({"ret": 0, "samples": filtered})).into_response()
+    };
+    if start == 0 {
+        let samples: Vec<Value> = hist.iter().map(&legacy_sample).collect();
+        return Json(json!({"ret": 0, "samples": samples})).into_response();
+    }
+    let span = end - start;
+    if span > 93 * 86400 {
+        if span > 3650 * 86400 {
+            return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
+        }
+        return Json(json!({"msg": "query range exceeds 93 days", "ret": 1})).into_response();
+    }
+    let bucket_req = q(&uri, "bucket").unwrap_or_default();
+    let bucket = match bucket_req.as_str() {
+        "1m" | "5m" | "1h" | "1d" => bucket_req.clone(),
+        _ => if span <= 6 * 3600 { "1m".to_string() } else if span <= 3 * 86400 { "5m".to_string() } else if span <= 45 * 86400 { "1h".to_string() } else { "1d".to_string() },
+    };
+    let cfg = state.config.snapshot();
+    let base = cfg.base();
+    let enabled = base.get("EnableStatusHistory").and_then(|v| v.as_bool()).unwrap_or(false);
+    let retention_days = base.get("StatusHistoryRetentionDays").and_then(|v| v.as_i64()).unwrap_or(30);
+    let mut series: Vec<Value> = Vec::new();
+    let mut legacy_samples: Vec<Value> = Vec::new();
+    if enabled {
+        for item in &hist {
+            let t = item.get("time").and_then(|v| v.as_i64()).unwrap_or(0);
+            if t < start || t > end { continue; }
+            let s = legacy_sample(item);
+            let mut entry = s.clone();
+            if let Some(o) = entry.as_object_mut() {
+                o.insert("Coverage".into(), json!({"expected": 1, "actual": 1, "gaps": []}));
+            }
+            series.push(entry);
+            legacy_samples.push(s);
+        }
+    }
+    let recording_started = if enabled { hist.first().and_then(|v| v.get("time")).and_then(|v| v.as_i64()).unwrap_or(0) } else { 0 };
+    let point_count = series.len();
+    Json(json!({
+        "bucket": bucket,
+        "enabled": enabled,
+        "pointCount": point_count,
+        "recordingStartedAt": recording_started,
+        "ret": 0,
+        "retentionDays": retention_days,
+        "samples": legacy_samples,
+        "series": series,
+    })).into_response()
 }
 
 pub async fn history_clear(State(state): State<Arc<AppState>>) -> Response {
     state.status_history.lock().clear();
-    Json(json!({"ret": 0})).into_response()
+    Json(json!({"msg": "ok", "ret": 0})).into_response()
 }
 
 pub async fn history_process_ranks() -> Response {
@@ -1140,6 +1224,10 @@ fn status_protobuf_payload(d: &Value) -> Vec<u8> {
     pb_u64(&mut out, 15, heap_inuse);
     pb_string(&mut out, 16, run_time);
     pb_string(&mut out, 17, query_time);
+    pb_string(&mut out, 18, "inactive");
+    pb_string(&mut out, 19, "swap");
+    pb_u64(&mut out, 20, 0);
+    pb_u64(&mut out, 21, 0);
 
     let mut sample = Vec::with_capacity(96);
     let now_secs = std::time::SystemTime::now()
@@ -1532,8 +1620,8 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
             json!({
                 "version": 1,
                 "defaultRule": {
-                    "action": "allow", "ipMode": "direct",
-                    "trustedProxyCIDRs": [], "clientIPHeaders": [],
+                    "action": "allow", "ipMode": "proxy",
+                    "trustedProxyCIDRs": [], "clientIPHeaders": ["X-Forwarded-For"],
                     "authHeader": "", "secret": "", "secretConfigured": false
                 },
                 "rules": []
@@ -1555,8 +1643,16 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
         .into_response();
     }
     let b = parse_body(&body);
-    let config_in = b.get("config").cloned().unwrap_or_else(|| b.clone());
-    let expected_rev = b.get("revision").and_then(|v| v.as_u64()).unwrap_or(0);
+    let config_val = b.get("config").filter(|v| v.is_object()).cloned();
+    let rev_val = b.get("revision");
+    if config_val.is_none() || rev_val.is_none() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "configuration and revision are required", "ret": 1}))).into_response();
+    }
+    let expected_rev = match rev_val.and_then(|v| v.as_u64().or_else(|| v.as_i64().filter(|n| *n >= 0).map(|n| n as u64))) {
+        Some(n) => n,
+        None => return (StatusCode::BAD_REQUEST, Json(json!({"msg": "configuration and revision are required", "ret": 1}))).into_response(),
+    };
+    let config_in = config_val.unwrap();
     let mut normalized = crate::proxy::clientip::normalize_identity_config(&config_in);
     let current_cfg = state.config.snapshot();
     let current_rev = current_cfg.value.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(1);
@@ -1665,6 +1761,10 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
 
 pub async fn clientidentity_preview(body: Bytes) -> Response {
     let b = parse_body(&body);
+    let peer = b.get("peerIP").and_then(|v| v.as_str()).unwrap_or("").trim();
+    if peer.is_empty() || peer.parse::<std::net::IpAddr>().is_err() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"msg": "invalid preview source", "ret": 1}))).into_response();
+    }
     match crate::proxy::clientip::preview_identity(&b) {
         Ok(v) => Json(v).into_response(),
         Err(e) => Json(json!({"ret": 1, "msg": e})).into_response(),

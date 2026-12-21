@@ -106,12 +106,8 @@ impl StatusCollector {
         let run_secs = self.start.elapsed().as_secs();
         let run_start = chrono::Local::now() - chrono::Duration::seconds(run_secs as i64);
         let cpu = *self.cpu_percent.lock();
-        let warming = self.start.elapsed() < Duration::from_millis(2000);
-        let (total_mem, used_mem, unused_mem, used_cpu) = if warming {
-            (0u64, 0u64, 0u64, "0.00%".to_string())
-        } else {
-            (total_mem, used_mem, total_mem.saturating_sub(used_mem), format!("{:.2}%", cpu))
-        };
+        let unused_mem = total_mem.saturating_sub(used_mem);
+        let used_cpu = format!("{:.2}%", cpu);
         json!({
             "data": {
                 "HeapInuse": format!("{:.2}MB", proc_mem as f64 / 1024.0 / 1024.0),
@@ -253,9 +249,6 @@ impl StatusCollector {
     }
 
     pub fn storage_capacity(&self) -> Value {
-        if self.start.elapsed() < Duration::from_millis(2000) {
-            return json!({"capacity": {"choices": [], "mode": "auto", "state": "waiting", "volumes": []}, "ret": 0});
-        }
         use sysinfo::Disks;
         let disks = Disks::new_with_refreshed_list();
         let mut volumes = Vec::new();

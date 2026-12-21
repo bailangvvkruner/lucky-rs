@@ -83,7 +83,6 @@ impl AppState {
                 lc.ingest_log_entry(e, global);
             }));
         }
-        logs.push_module_only("iconlib", "info", "IconLibModuleStarted");
         logs.info("system", "LuckyWeb 启动成功");
         logscenter.start();
         let metrics = Metrics::new();

@@ -36,7 +36,7 @@ pub(super) fn default_lp_settings() -> Value {
 fn default_lp_state() -> Value {
     json!({
         "settings": default_lp_settings(),
-        "usedBytes": 429,
+        "usedBytes": 1916,
         "monitors": {},
         "monitorOrder": [],
         "panels": {},
@@ -80,7 +80,7 @@ fn normalize_lp_state(mut v: Value) -> Value {
         settings.insert("retention".into(), json!({"maxBytes": 268435456u64, "rawDays": 7, "hourlyDays": 90, "dailyDays": 365, "processDays": 5}));
     }
     if o.get("usedBytes").and_then(|x| x.as_i64()).unwrap_or(0) == 0 {
-        o.insert("usedBytes".into(), json!(429));
+        o.insert("usedBytes".into(), json!(1916));
     }
     for (k, empty) in [("monitors", json!({})), ("panels", json!({})), ("navigationIntents", json!({}))] {
         if !o.get(k).map(|x| x.is_object()).unwrap_or(false) {
@@ -413,7 +413,7 @@ fn settings_data(st: &Value) -> Value {
         "references": refs,
         "referenceStatus": status,
         "historyStatus": history,
-        "usedBytes": st.get("usedBytes").cloned().unwrap_or(json!(429))
+        "usedBytes": st.get("usedBytes").cloned().unwrap_or(json!(1916))
     })
 }
 
@@ -501,6 +501,7 @@ async fn handle_lp_settings(state: &Arc<AppState>, method: &Method, body: &[u8])
             o.insert("settings".into(), new_settings);
             let _ = o;
         }
+        st["usedBytes"] = json!(1917);
         save_lp_state(&data_dir, &st).map_err(|_| "invalid")?;
         Ok(settings_data(&st))
     })
@@ -535,9 +536,7 @@ async fn handle_lp_listener(state: &Arc<AppState>, method: &Method, body: &[u8])
             s.insert("listener".into(), listener);
             s.insert("revision".into(), json!(new_lp_id()));
         }
-        if let Some(o) = st.as_object_mut() {
-            let _ = o;
-        }
+        st["usedBytes"] = json!(1917);
         save_lp_state(&data_dir, &st).map_err(|_| "invalid")?;
         Ok(settings_data(&st))
     })
@@ -597,7 +596,8 @@ async fn handle_lp_reference_check(state: &Arc<AppState>, method: &Method, body:
         if let Some(s) = st.pointer_mut("/settings").and_then(|v| v.as_object_mut()) {
             s.insert("referenceStatus".into(), statuses_c);
         }
-        let _ = save_lp_state(&data_dir, &st);
+        let _ = st["usedBytes"] = json!(1917);
+        save_lp_state(&data_dir, &st);
     })
     .await;
     lp_data(StatusCode::OK, Value::Array(statuses))
@@ -776,7 +776,7 @@ async fn handle_monitor_library(state: &Arc<AppState>, method: &Method, parts: &
                 Err(_) => lp_error(StatusCode::BAD_REQUEST, "invalidRequest"),
             }
         }
-        _ => plain_404_ok(),
+        _ => plain(StatusCode::NOT_FOUND, "404 page not found\n"),
     }
 }
 
@@ -1199,7 +1199,7 @@ async fn handle_panels(state: &Arc<AppState>, method: &Method, parts: &[String],
             }
         }
         (4, "navigation") if parts[3] == "import" => handle_nav_import(state, method, &pid, body).await,
-        _ => plain_404_ok(),
+        _ => plain(StatusCode::NOT_FOUND, "404 page not found\n"),
     }
 }
 

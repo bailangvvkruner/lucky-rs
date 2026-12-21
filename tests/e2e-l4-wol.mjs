@@ -171,7 +171,7 @@ const EMPTY2_LISTEN = await freeTcpPort();
 const PERSIST_TCP_LISTEN = await freeTcpPort();
 
 const DEFAULT_CFG = {
-  Enable: true, PortForwardsLimit: 128, TCPPortforwardMaxConnections: 1024, UDPReadTargetDataMaxgoroutineCount: 0,
+  Enable: true, PortForwardsLimit: 128, TCPPortforwardMaxConnections: 1024, UDPReadTargetDataMaxgoroutineCount: 1024,
   Nolimit: false, IPUploadRateLimitEnabled: false, IPUploadRateLimit: 0, IPDownloadRateLimitEnabled: false, IPDownloadRateLimit: 0,
   ConnectionUploadRateLimitEnabled: false, ConnectionUploadRateLimit: 0, ConnectionDownloadRateLimitEnabled: false, ConnectionDownloadRateLimit: 0,
   IPConnectionsLimit: false, IPMaxConnections: 0, ConfVer: 3,

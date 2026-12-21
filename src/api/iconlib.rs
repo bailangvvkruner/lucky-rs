@@ -406,6 +406,7 @@ pub async fn icon_sources_post(State(state): State<Arc<AppState>>, body: Bytes) 
     match res {
         Ok(_) => {
             state.logs.info("iconlib", format!("IconSourceSaved {}", alias_w));
+            write_icon_lkcf(&state);
             jr(json!({"ret": 0}))
         }
         Err(e) => jr(json!({"msg": format!("{e:#}"), "ret": 1})),
@@ -455,6 +456,7 @@ pub async fn icon_sources_put(State(state): State<Arc<AppState>>, body: Bytes) -
     match res {
         Ok(_) => {
             state.logs.info("iconlib", format!("IconSourceSaved {}", alias_w));
+            write_icon_lkcf(&state);
             jr(json!({"ret": 0}))
         }
         Err(e) => jr(json!({"msg": format!("{e:#}"), "ret": 1})),
@@ -494,6 +496,7 @@ pub async fn icon_source_delete(Path(key): Path<String>, State(state): State<Arc
     match res {
         Ok(_) => {
             state.logs.info("iconlib", format!("IconSourceDeleted {}", key));
+            write_icon_lkcf(&state);
             jr(json!({"ret": 0}))
         }
         Err(e) => jr(json!({"msg": format!("{e:#}"), "ret": 1})),
@@ -504,6 +507,9 @@ pub async fn icon_source_enable(
     Path((key, enabled)): Path<(String, String)>,
     State(state): State<Arc<AppState>>,
 ) -> Response {
+    if enabled != "true" && enabled != "false" {
+        return jr(json!({"msg": "IconSourceNotFound", "ret": 2}));
+    }
     let enable_bool = enabled == "true";
     let cfg = state.config.snapshot();
     let sources = sources_from_cfg(&cfg);
@@ -536,6 +542,7 @@ pub async fn icon_source_enable(
                 "iconlib",
                 format!("IconSourceEnable {}={}", key, if enable_bool { "true" } else { "false" }),
             );
+            write_icon_lkcf(&state);
             jr(json!({"ret": 0}))
         }
         Err(e) => jr(json!({"msg": format!("{e:#}"), "ret": 1})),
@@ -663,6 +670,16 @@ pub async fn icon_proxy(State(state): State<Arc<AppState>>, uri: Uri) -> Respons
         .header(header::CACHE_CONTROL, "public, max-age=3600")
         .body(Body::from(data))
         .unwrap()
+}
+
+fn write_icon_lkcf(state: &AppState) {
+    let snap = state.config.snapshot();
+    let data = json!({
+        "IconSourceList": snap.value.pointer("/iconlib/sources").cloned().unwrap_or_else(|| json!([])),
+    });
+    if let Ok(plain) = serde_json::to_vec_pretty(&data) {
+        let _ = crate::ssl::write_lkcf_file(&state.data_dir.join("lucky_iconlib.lkcf"), &plain);
+    }
 }
 
 pub async fn icon_logs(State(state): State<Arc<AppState>>, uri: Uri) -> Response {

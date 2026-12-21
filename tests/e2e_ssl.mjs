@@ -625,7 +625,7 @@ try {
   check('settings baseline sync clients null/supported', set0.syncClientList === null && set0.syncClientEnableSupported === true);
   check('settings baseline revision is fresh SHA256', initialRevision === '09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e', initialRevision);
   check('settings baseline global private key EC PEM', /^-----BEGIN EC PRIVATE KEY-----/.test(set0.globalPrivateKey || ''));
-  check('settings baseline ACME defaults', set0.defaultACMEEMail === 'b4ifjrtl@acme.lucky666.cn' &&
+  check('settings baseline ACME defaults', set0.defaultACMEEMail === 'nyrwqcbo@acme.lucky666.cn' &&
     set0.acmeRecursiveNameservers === 'doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1' &&
     set0.defaultACMERecursiveNameservers === set0.acmeRecursiveNameservers);
   check('settings baseline certificate check time', set0.certificateCheckTime?.Hour === 5 && set0.certificateCheckTime?.Minute === 6 && set0.certificateCheckTime?.Second === 6);

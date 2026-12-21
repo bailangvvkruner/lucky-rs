@@ -923,8 +923,8 @@ struct Inner {
 pub struct IngressProtectionManager {
     inner: Mutex<Inner>,
     data_dir: PathBuf,
-    http_port: u16,
-    https_port: u16,
+    http_port: std::sync::atomic::AtomicU16,
+    https_port: std::sync::atomic::AtomicU16,
     started_at: String,
     config: Arc<ConfigManager>,
     ipdb: Arc<IpdbManager>,
@@ -935,6 +935,11 @@ pub struct IngressProtectionManager {
 }
 
 impl IngressProtectionManager {
+    pub fn set_listen_ports(&self, http: u16, https: u16) {
+        self.http_port.store(http, std::sync::atomic::Ordering::Relaxed);
+        self.https_port.store(https, std::sync::atomic::Ordering::Relaxed);
+    }
+
     pub fn new(data_dir: &std::path::Path, config: Arc<ConfigManager>, ipdb: Arc<IpdbManager>, http_port: u16, https_port: u16) -> Arc<Self> {
         let lkcf_path = data_dir.join("lucky_ingressprotection.lkcf");
         let mut cfg: IngressConfig = serde_json::from_str(DEFAULT_CONFIG_JSON).unwrap_or_default();
@@ -1016,8 +1021,8 @@ impl IngressProtectionManager {
                 dirty: false,
             }),
             data_dir: data_dir.to_path_buf(),
-            http_port,
-            https_port,
+            http_port: std::sync::atomic::AtomicU16::new(http_port),
+            https_port: std::sync::atomic::AtomicU16::new(https_port),
             started_at: now_rfc3339(),
             config,
             ipdb,
@@ -1325,7 +1330,7 @@ impl IngressProtectionManager {
     fn touch_connection_locked(&self, inner: &mut Inner, remote_addr: &str, source_ip: &str, local_addr: &str) {
         *inner.reason_counts.entry("allowed".into()).or_insert(0) += 1;
         let key = format!("{}|{}", remote_addr, local_addr);
-        let endpoint_id = format!("luckyweb/admin/http/:{}", self.http_port);
+        let endpoint_id = format!("luckyweb/admin/http/:{}", self.http_port.load(std::sync::atomic::Ordering::Relaxed));
         let now = now_rfc3339();
         if let Some(c) = inner.connections.get_mut(&key) {
             c.last_activity = now;
@@ -1482,16 +1487,18 @@ impl IngressProtectionManager {
             if !notes.is_empty() { obj.insert("notes".into(), json!(notes)); }
             Value::Object(obj)
         };
-        let admin_http_id = format!("luckyweb/admin/http/:{}", self.http_port);
-        let admin_https_id = format!("luckyweb/admin/https/:{}", self.https_port);
+        let http_port = self.http_port.load(std::sync::atomic::Ordering::Relaxed);
+        let https_port = self.https_port.load(std::sync::atomic::Ordering::Relaxed);
+        let admin_http_id = format!("luckyweb/admin/http/:{}", http_port);
+        let admin_https_id = format!("luckyweb/admin/https/:{}", https_port);
         let acc = |id: &str| inner.accepted_by_endpoint.get(id).copied().unwrap_or(0);
         let act = |id: &str| active_by_endpoint.get(id).copied().unwrap_or(0);
         let mut eps: Vec<Value> = Vec::new();
-        eps.push(make(admin_http_id.clone(), "luckyweb", "admin", "tcp", &format!(":{}", self.http_port),
+        eps.push(make(admin_http_id.clone(), "luckyweb", "admin", "tcp", &format!(":{}", http_port),
             "admin_classify", "direct", "partial", Some(vec!["http"]),
             "admin transport and HTTP protocol limits; authenticated sessions are reclassified separately",
             act(&admin_http_id), acc(&admin_http_id), 1, false));
-        eps.push(make(admin_https_id.clone(), "luckyweb", "admin", "tcp", &format!(":{}", self.https_port),
+        eps.push(make(admin_https_id.clone(), "luckyweb", "admin", "tcp", &format!(":{}", https_port),
             "admin_classify", "direct", "partial", Some(vec!["https"]),
             "admin transport and HTTP protocol limits; authenticated sessions are reclassified separately",
             act(&admin_https_id), acc(&admin_https_id), 1, false));
@@ -1518,10 +1525,6 @@ impl IngressProtectionManager {
                 .filter_map(|m| m.get("module").and_then(|x| x.as_str()).map(|x| x.to_string()))
                 .filter(|name| !name.is_empty() && name != "LuckyWeb" && name != "SharedMux")
                 .collect();
-            if !module_names.iter().any(|n| n == "webservice") {
-                module_names.push("webservice".into());
-            }
-            module_names.sort_by(|a, b| a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()));
             for name in module_names {
                 let hash = &sha256_hex(name.as_bytes())[..12];
                 let id = format!("luckyweb/module/{}-{}/operations", name, hash);
@@ -1531,8 +1534,6 @@ impl IngressProtectionManager {
                     0, 0, 0, true));
             }
         }
-        eps.push(make("ssl/operations".into(), "ssl", "operations", "internal", "operations", "core", "logical", "partial",
-            None, "", 0, 0, 0, true));
         eps.push(make("webterminal/operations".into(), "webterminal", "sessions", "internal", "dynamic-terminal-targets",
             "admin_session", "logical", "partial", Some(vec!["local-process", "ssh", "telnet"]),
             "active outbound TCP sockets and local terminal processes are held until the driver closes",
@@ -1807,7 +1808,7 @@ pub async fn dispatch(State(state): State<Arc<AppState>>, req: Request) -> Respo
 }
 
 impl IngressProtectionManager {
-    fn http_port(&self) -> u16 { self.http_port }
+    fn http_port(&self) -> u16 { self.http_port.load(std::sync::atomic::Ordering::Relaxed) }
 }
 
 fn dispatch_locked(mgr: &IngressProtectionManager, inner: &mut Inner, method: &Method, rel: &str, query: &str, _headers: &HeaderMap, body: &Bytes, source_ip: &str) -> Response {
@@ -2559,8 +2560,8 @@ fn handle_endpoint_close(mgr: &IngressProtectionManager, inner: &mut Inner, body
         return ret1("invalid endpoint ID");
     }
     let mut known: Vec<String> = vec![
-        format!("luckyweb/admin/http/:{}", mgr.http_port),
-        format!("luckyweb/admin/https/:{}", mgr.https_port),
+        format!("luckyweb/admin/http/:{}", mgr.http_port.load(std::sync::atomic::Ordering::Relaxed)),
+        format!("luckyweb/admin/https/:{}", mgr.https_port.load(std::sync::atomic::Ordering::Relaxed)),
         "luckyweb/admin/operations".into(),
         "luckyweb/critical/eventcenter".into(),
         "luckyweb/critical/messagechannels".into(),

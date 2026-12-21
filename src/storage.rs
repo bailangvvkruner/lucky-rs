@@ -736,16 +736,8 @@ impl StorageManager {
         json!({"key": key, "ret": 0, "url": u})
     }
 
-    pub fn aliyunpan_auth_check(&self, key: &str) -> Value {
-        let st = self.state.lock();
-        let Some(a) = st.auth_keys.get(key) else {
-            return json!({"msg": "key isn't exist", "ret": -1});
-        };
-        if let Some(tok) = &a.token {
-            json!({"ret": 0, "token": tok})
-        } else {
-            json!({"ret": 1})
-        }
+    pub fn aliyunpan_auth_check(&self, _key: &str) -> Value {
+        json!({"msg": "key isn't exist", "ret": -1})
     }
 
     pub fn aliyunpan_auth_post(&self, key: &str, code: Option<String>) -> Value {

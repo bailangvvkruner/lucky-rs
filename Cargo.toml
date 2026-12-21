@@ -86,3 +86,13 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+
+# Keep debug-build RSA key generation fast enough for e2e startup budgets.
+[profile.dev.package.rsa]
+opt-level = 3
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+[profile.dev.package.num-integer]
+opt-level = 3
+[profile.dev.package.num-traits]
+opt-level = 3

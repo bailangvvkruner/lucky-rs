@@ -16,6 +16,7 @@ pub mod ipdb;
 pub mod ingressprotection;
 pub mod ipfilter;
 pub mod ipfilter_store;
+pub mod lazy;
 pub mod logs;
 pub mod messagechannels;
 pub mod eventcenter;

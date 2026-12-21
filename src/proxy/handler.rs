@@ -593,7 +593,7 @@ fn record_access_log(
     });
     let mut logs = ctx.access_logs.lock();
     logs.push_back(entry);
-    while logs.len() > 4000 {
+    while logs.len() > 1000 {
         logs.pop_front();
     }
 }
@@ -669,7 +669,14 @@ fn build_target_url(target: &url::Url, req_path: &str, query: &str) -> url::Url 
         format!("{}/{}", base_path, req_path.trim_start_matches('/'))
     };
     url.set_path(&full_path);
-    url.set_query(if query.is_empty() { None } else { Some(query) });
+    let target_query = target.query().unwrap_or("");
+    let merged = match (target_query.is_empty(), query.is_empty()) {
+        (true, true) => String::new(),
+        (true, false) => query.to_string(),
+        (false, true) => target_query.to_string(),
+        (false, false) => format!("{target_query}&{query}"),
+    };
+    url.set_query(if merged.is_empty() { None } else { Some(merged.as_str()) });
     url
 }
 

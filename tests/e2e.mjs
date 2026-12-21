@@ -302,7 +302,7 @@ async function main() {
   check('SPA index served', r.status === 200 && r.text.includes('<html'));
   r = await req('GET', '/lucky/manifest.webmanifest');
   check('manifest served', r.status === 200 && r.text.includes('{'));
-  r = await req('GET', '/lucky/');
+  r = await req('GET', '/lucky/wasm/');
   check('Rust WASM shell served', r.status === 200 && r.text.includes('lucky_wasm.js') && r.text.includes('Lucky Rust WASM'), r.text.slice(0, 160));
   r = await req('GET', '/lucky/static/wasm/lucky_wasm.js');
   check('WASM JS glue served', r.status === 200 && r.text.includes('init') && r.text.length > 1000, r.text.slice(0, 120));

@@ -1,3 +1,4 @@
+use crate::lazy::{LazyCell, LazyView};
 use crate::messagechannels::{self, MessageChannelsManager};
 use chrono::{DateTime, FixedOffset, SecondsFormat, TimeZone, Utc};
 use parking_lot::Mutex;
@@ -152,22 +153,100 @@ fn sorted_unique(mut list: Vec<String>) -> Vec<String> {
     list
 }
 
-pub struct EventCenterManager {
-    pub inner: Mutex<Value>,
-    pub data_dir: PathBuf,
-    pub path: PathBuf,
+const EVENT_TYPES: &[&str] = &["auth.login_failed","auth.login_succeeded","ddns.address_changed","ddns.update_failed","ddns.update_recovered","host.connection_location_unknown","host.cpu_high","host.cpu_recovered","host.foreign_connection","host.memory_high","host.memory_recovered","host.ssh_login_failed","host.ssh_login_failure_burst","host.ssh_login_succeeded","host.storage_low","host.storage_recovered","host.wan_high","host.wan_recovered","ingress.connection_capacity_limited","ingress.protocol_anomaly","ingress.resource_emergency","ingress.safe_entry_probe","ingress.source_limit_reached","ingress.work_capacity_limited","ipfilter.port_trap_auto_block","ipfilter.port_trap_first_capture","ipfilter.port_trap_threshold","ipfilter.subnet_threshold","luckypanel.monitor_recovered","luckypanel.monitor_unavailable","ssl.acme_issue_failed","ssl.acme_issue_succeeded","ssl.acme_renew_failed","ssl.acme_renew_succeeded","ssl.certificate_expiry_threshold","stun.mapping_changed","stun.validity_failed","stun.validity_failure_continued","stun.validity_recovered","web.auth_login_failed","web.auth_login_succeeded","wol.device_offline","wol.device_online","wol.wake_result"];
+
+pub struct EcSpecsData {
     pub specs: Vec<Value>,
     pub specs_by_type: HashMap<String, Value>,
     pub detectors: Vec<Value>,
     pub actions_types: Vec<Value>,
     pub actions_types_by_id: HashMap<String, Value>,
+}
+pub struct EcCatalogData {
     pub catalog: Value,
     pub common_vars: HashMap<String, Value>,
     pub common_required: HashMap<String, bool>,
     pub sample_ids: HashMap<String, HashMap<String, bool>>,
+}
+pub struct EcModulesData {
     pub module_defs: Value,
     pub module_target_ids: HashMap<String, Value>,
     pub module_targets: Value,
+}
+
+fn parse_ec_specs() -> EcSpecsData {
+    let specs_val: Value = serde_json::from_str(SPECS_JSON).unwrap_or(json!({"list":[]}));
+    let specs = specs_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let mut specs_by_type = HashMap::new();
+    for sp in &specs {
+        if let Some(t) = sp.get("type").and_then(|v| v.as_str()) { specs_by_type.insert(t.to_string(), sp.clone()); }
+    }
+    let detectors_val: Value = serde_json::from_str(DETECTORS_JSON).unwrap_or(json!({"list":[]}));
+    let detectors = detectors_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let at_val: Value = serde_json::from_str(ACTION_TYPES_JSON).unwrap_or(json!({"list":[]}));
+    let actions_types = at_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let mut actions_types_by_id = HashMap::new();
+    for a in &actions_types {
+        if let Some(id) = a.get("id").and_then(|v| v.as_str()) { actions_types_by_id.insert(id.to_string(), a.clone()); }
+    }
+    EcSpecsData { specs, specs_by_type, detectors, actions_types, actions_types_by_id }
+}
+
+fn parse_ec_catalog() -> EcCatalogData {
+    let catalog: Value = serde_json::from_str(CATALOG_JSON).unwrap_or(json!({}));
+    let mut common_vars = HashMap::new();
+    let mut common_required = HashMap::new();
+    if let Some(arr) = catalog.get("commonVariables").and_then(|v| v.as_array()) {
+        for cv in arr {
+            if let Some(name) = cv.get("name").and_then(|v| v.as_str()) {
+                common_vars.insert(name.to_string(), cv.clone());
+                if cv.get("required").and_then(|v| v.as_bool()).unwrap_or(false) { common_required.insert(name.to_string(), true); }
+            }
+        }
+    }
+    let mut sample_ids: HashMap<String, HashMap<String, bool>> = HashMap::new();
+    if let Some(arr) = catalog.get("events").and_then(|v| v.as_array()) {
+        for ce in arr {
+            if let Some(et) = ce.get("eventType").and_then(|v| v.as_str()) {
+                let mut ids = HashMap::new();
+                if let Some(covs) = ce.get("coverage").and_then(|v| v.as_array()) {
+                    for c in covs { if let Some(id) = c.get("sampleId").and_then(|v| v.as_str()) { if !id.is_empty() { ids.insert(id.to_string(), true); } } }
+                }
+                sample_ids.insert(et.to_string(), ids);
+            }
+        }
+    }
+    EcCatalogData { catalog, common_vars, common_required, sample_ids }
+}
+
+fn parse_ec_modules() -> EcModulesData {
+    let module_defs: Value = serde_json::from_str(MODULE_DEFS_JSON).unwrap_or(json!({"list":[]}));
+    let mut module_target_ids = HashMap::new();
+    if let Some(arr) = module_defs.get("list").and_then(|v| v.as_array()) {
+        for it in arr {
+            if let Some(id) = it.pointer("/definition/id").and_then(|v| v.as_str()) { module_target_ids.insert(id.to_string(), it.clone()); }
+        }
+    }
+    let module_targets: Value = serde_json::from_str(MODULE_TARGETS_JSON).unwrap_or(json!({}));
+    EcModulesData { module_defs, module_target_ids, module_targets }
+}
+
+pub struct EventCenterManager {
+    pub inner: Mutex<Value>,
+    pub data_dir: PathBuf,
+    pub path: PathBuf,
+    pub specs: LazyView<EcSpecsData, Vec<Value>>,
+    pub specs_by_type: LazyView<EcSpecsData, HashMap<String, Value>>,
+    pub detectors: LazyView<EcSpecsData, Vec<Value>>,
+    pub actions_types: LazyView<EcSpecsData, Vec<Value>>,
+    pub actions_types_by_id: LazyView<EcSpecsData, HashMap<String, Value>>,
+    pub catalog: LazyView<EcCatalogData, Value>,
+    pub common_vars: LazyView<EcCatalogData, HashMap<String, Value>>,
+    pub common_required: LazyView<EcCatalogData, HashMap<String, bool>>,
+    pub sample_ids: LazyView<EcCatalogData, HashMap<String, HashMap<String, bool>>>,
+    pub module_defs: LazyView<EcModulesData, Value>,
+    pub module_target_ids: LazyView<EcModulesData, HashMap<String, Value>>,
+    pub module_targets: LazyView<EcModulesData, Value>,
     pub previews: Mutex<HashMap<String, Value>>,
     pub draft_tickets: Mutex<HashMap<String, Value>>,
     pub outbox_previews: Mutex<HashMap<String, Value>>,
@@ -177,53 +256,23 @@ pub struct EventCenterManager {
 
 impl EventCenterManager {
     pub fn new(data_dir: PathBuf, mc: Arc<MessageChannelsManager>) -> Self {
-        let specs_val: Value = serde_json::from_str(SPECS_JSON).unwrap_or(json!({"list":[]}));
-        let specs = specs_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let mut specs_by_type = HashMap::new();
-        for sp in &specs {
-            if let Some(t) = sp.get("type").and_then(|v| v.as_str()) { specs_by_type.insert(t.to_string(), sp.clone()); }
-        }
-        let detectors_val: Value = serde_json::from_str(DETECTORS_JSON).unwrap_or(json!({"list":[]}));
-        let detectors = detectors_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let at_val: Value = serde_json::from_str(ACTION_TYPES_JSON).unwrap_or(json!({"list":[]}));
-        let actions_types = at_val.get("list").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-        let mut actions_types_by_id = HashMap::new();
-        for a in &actions_types {
-            if let Some(id) = a.get("id").and_then(|v| v.as_str()) { actions_types_by_id.insert(id.to_string(), a.clone()); }
-        }
-        let catalog: Value = serde_json::from_str(CATALOG_JSON).unwrap_or(json!({}));
-        let mut common_vars = HashMap::new();
-        let mut common_required = HashMap::new();
-        if let Some(arr) = catalog.get("commonVariables").and_then(|v| v.as_array()) {
-            for cv in arr {
-                if let Some(name) = cv.get("name").and_then(|v| v.as_str()) {
-                    common_vars.insert(name.to_string(), cv.clone());
-                    if cv.get("required").and_then(|v| v.as_bool()).unwrap_or(false) { common_required.insert(name.to_string(), true); }
-                }
-            }
-        }
-        let mut sample_ids: HashMap<String, HashMap<String, bool>> = HashMap::new();
-        if let Some(arr) = catalog.get("events").and_then(|v| v.as_array()) {
-            for ce in arr {
-                if let Some(et) = ce.get("eventType").and_then(|v| v.as_str()) {
-                    let mut ids = HashMap::new();
-                    if let Some(covs) = ce.get("coverage").and_then(|v| v.as_array()) {
-                        for c in covs { if let Some(id) = c.get("sampleId").and_then(|v| v.as_str()) { if !id.is_empty() { ids.insert(id.to_string(), true); } } }
-                    }
-                    sample_ids.insert(et.to_string(), ids);
-                }
-            }
-        }
-        let module_defs: Value = serde_json::from_str(MODULE_DEFS_JSON).unwrap_or(json!({"list":[]}));
-        let mut module_target_ids = HashMap::new();
-        if let Some(arr) = module_defs.get("list").and_then(|v| v.as_array()) {
-            for it in arr {
-                if let Some(id) = it.pointer("/definition/id").and_then(|v| v.as_str()) { module_target_ids.insert(id.to_string(), it.clone()); }
-            }
-        }
-        let module_targets: Value = serde_json::from_str(MODULE_TARGETS_JSON).unwrap_or(json!({}));
+        let specs_cell = LazyCell::new(parse_ec_specs);
+        let catalog_cell = LazyCell::new(parse_ec_catalog);
+        let modules_cell = LazyCell::new(parse_ec_modules);
+        let specs = LazyView::new(specs_cell.clone(), |d: &EcSpecsData| &d.specs);
+        let specs_by_type = LazyView::new(specs_cell.clone(), |d: &EcSpecsData| &d.specs_by_type);
+        let detectors = LazyView::new(specs_cell.clone(), |d: &EcSpecsData| &d.detectors);
+        let actions_types = LazyView::new(specs_cell.clone(), |d: &EcSpecsData| &d.actions_types);
+        let actions_types_by_id = LazyView::new(specs_cell, |d: &EcSpecsData| &d.actions_types_by_id);
+        let catalog = LazyView::new(catalog_cell.clone(), |d: &EcCatalogData| &d.catalog);
+        let common_vars = LazyView::new(catalog_cell.clone(), |d: &EcCatalogData| &d.common_vars);
+        let common_required = LazyView::new(catalog_cell.clone(), |d: &EcCatalogData| &d.common_required);
+        let sample_ids = LazyView::new(catalog_cell, |d: &EcCatalogData| &d.sample_ids);
+        let module_defs = LazyView::new(modules_cell.clone(), |d: &EcModulesData| &d.module_defs);
+        let module_target_ids = LazyView::new(modules_cell.clone(), |d: &EcModulesData| &d.module_target_ids);
+        let module_targets = LazyView::new(modules_cell, |d: &EcModulesData| &d.module_targets);
         let path = data_dir.join("lucky_eventcenter.lkcf");
-        let mut state = Self::fresh_state(&specs);
+        let mut state = Self::fresh_state();
         if let Ok(raw) = std::fs::read(&path) {
             if let Ok(loaded) = serde_json::from_slice::<Value>(&raw) {
                 if loaded.get("ConVer").is_some() {
@@ -248,10 +297,10 @@ impl EventCenterManager {
         mgr
     }
 
-    fn fresh_state(specs: &[Value]) -> Value {
+    fn fresh_state() -> Value {
         let mut procs = Map::new();
-        for sp in specs {
-            let t = sp.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        for t in EVENT_TYPES {
+            let t = *t;
             if t.is_empty() { continue; }
             let mode = if t == "ingress.safe_entry_probe" { "record" } else { "disabled" };
             procs.insert(t.to_string(), json!({"eventType": t, "mode": mode}));
@@ -315,11 +364,10 @@ impl EventCenterManager {
         if st.get("MaxStorageBytes").and_then(ec_i64).unwrap_or(0) == 0 { st["MaxStorageBytes"] = json!(4194304i64); }
         if st.get("MaxMemoryBytes").and_then(ec_i64).unwrap_or(0) == 0 { st["MaxMemoryBytes"] = json!(4194304i64); }
         if !st.get("Processors").map(|v| v.is_object()).unwrap_or(false) { st["Processors"] = json!({}); }
-        for sp in &self.specs {
-            if let Some(t) = sp.get("type").and_then(|v| v.as_str()) {
-                if !st.pointer(&format!("/Processors/{}", t.replace('~', "~0").replace('/', "~1"))).is_some() {
-                    st["Processors"][t] = json!({"eventType": t, "mode": "disabled"});
-                }
+        for t in EVENT_TYPES {
+            let t = *t;
+            if !st.pointer(&format!("/Processors/{}", t.replace('~', "~0").replace('/', "~1"))).is_some() {
+                st["Processors"][t] = json!({"eventType": t, "mode": "disabled"});
             }
         }
         if st.get("Prefix").and_then(|v| v.as_str()).unwrap_or("").is_empty() { st["Prefix"] = json!(messagechannels::random_hex(8)); }
@@ -429,7 +477,7 @@ impl EventCenterManager {
     }
     pub fn default_processors_state(&self, st: &Value) -> bool {
         let procs = match st.get("Processors").and_then(|v| v.as_object()) { Some(p) => p, None => return false };
-        for sp in &self.specs {
+        for sp in self.specs.iter() {
             let t = sp.get("type").and_then(|v| v.as_str()).unwrap_or("");
             let expected = if t == "ingress.safe_entry_probe" { "record" } else { "disabled" };
             let Some(pr) = procs.get(t) else { return false; };
@@ -578,7 +626,7 @@ impl EventCenterManager {
     }
     pub fn overview_dto(&self, st: &Value) -> Value {
         let mut enabled_proc = 0;
-        for sp in &self.specs {
+        for sp in self.specs.iter() {
             let t = sp.get("type").and_then(|v| v.as_str()).unwrap_or("");
             let pr = st.pointer(&format!("/Processors/{}", t.replace('~', "~0").replace('/', "~1")));
             let mode = pr.and_then(|p| p.get("mode")).and_then(|v| v.as_str()).unwrap_or("");

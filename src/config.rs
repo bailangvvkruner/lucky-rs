@@ -73,7 +73,12 @@ impl RootConfig {
     }
     pub fn admin_password_hash(&self) -> (String, String) {
         let salt = self.value.pointer("/admin/salt").and_then(|v| v.as_str()).unwrap_or("lucky-rs").to_string();
-        let hash = self.value.pointer("/admin/passwordHash").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let mut hash = self.value.pointer("/admin/passwordHash").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if hash.is_empty() || hash == "********" {
+            if let Some(b) = self.base().get("AdminPassword").and_then(|v| v.as_str()) {
+                if !b.is_empty() && b != "********" { hash = b.to_string(); }
+            }
+        }
         (salt, hash)
     }
 }
@@ -87,12 +92,68 @@ pub fn hash_password(password: &str, salt: &str) -> String {
 }
 
 pub fn make_admin(password: &str) -> Value {
+    make_admin_account("lucky", password)
+}
+
+pub fn make_admin_account(account: &str, password: &str) -> Value {
     let hash = crate::bcrypt::hash_password_bcrypt(password);
     json!({
-        "account": "lucky",
+        "account": account,
         "salt": "",
         "passwordHash": hash,
     })
+}
+
+fn looks_like_password_hash(s: &str) -> bool {
+    s.starts_with("$2a$") || s.starts_with("$2b$") || s.starts_with("$2y$") || (s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+fn sync_admin_into_root(value: &mut Value) {
+    let account = value
+        .pointer("/admin/account")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| value.pointer("/base/AdminAccount").and_then(|v| v.as_str()).filter(|s| !s.is_empty()))
+        .unwrap_or("lucky")
+        .to_string();
+    let mut hash = value
+        .pointer("/admin/passwordHash")
+        .and_then(|v| v.as_str())
+        .filter(|s| looks_like_password_hash(s))
+        .map(|s| s.to_string())
+        .or_else(|| value.pointer("/base/AdminPassword").and_then(|v| v.as_str()).filter(|s| looks_like_password_hash(s)).map(|s| s.to_string()))
+        .unwrap_or_default();
+    if hash.is_empty() {
+        let pw = std::env::var("LUCKY_ADMIN_PASSWORD").unwrap_or_else(|_| "lucky".into());
+        hash = crate::bcrypt::hash_password_bcrypt(&pw);
+    }
+    if let Some(root) = value.as_object_mut() {
+        root.insert("admin".into(), json!({"account": account, "salt": "", "passwordHash": hash}));
+        let base = root.entry("base".to_string()).or_insert_with(|| json!({}));
+        if let Some(bo) = base.as_object_mut() {
+            bo.insert("AdminAccount".into(), json!(account));
+            bo.insert("AdminPassword".into(), json!(hash));
+        }
+    }
+}
+
+fn apply_base_lkcf(root: &mut Value, base_lkcf: Value) {
+    let Some(obj) = base_lkcf.as_object() else { return };
+    let root_obj = root.as_object_mut().unwrap();
+    let base = root_obj.entry("base".to_string()).or_insert_with(|| json!({}));
+    if let Some(bo) = base.as_object_mut() {
+        for (k, v) in obj { bo.insert(k.clone(), v.clone()); }
+    }
+    let account = obj.get("AdminAccount").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string());
+    let hash = obj.get("AdminPassword").and_then(|v| v.as_str()).filter(|s| looks_like_password_hash(s)).map(|s| s.to_string());
+    if let Some(root_obj) = root.as_object_mut() {
+        let admin = root_obj.entry("admin".to_string()).or_insert_with(|| json!({}));
+        if let Some(ao) = admin.as_object_mut() {
+            if let Some(acc) = account { ao.insert("account".into(), json!(acc)); ao.insert("salt".into(), json!("")); }
+            if let Some(h) = hash { ao.insert("passwordHash".into(), json!(h)); }
+        }
+    }
+    sync_admin_into_root(root);
 }
 
 /// Normalize the admin SafeURL prefix (leading slash, no trailing slash).
@@ -109,7 +170,14 @@ fn default_root() -> Value {
     let root = v.as_object_mut().unwrap();
     root.entry("base".to_string()).or_insert_with(|| json!({}));
     let password = std::env::var("LUCKY_ADMIN_PASSWORD").unwrap_or_else(|_| "lucky".into());
-    root.insert("admin".into(), make_admin(&password));
+    let account = std::env::var("LUCKY_ADMIN_ACCOUNT").unwrap_or_else(|_| "lucky".into());
+    let admin = make_admin_account(&account, &password);
+    let admin_hash = admin.get("passwordHash").cloned().unwrap_or(Value::Null);
+    root.insert("admin".into(), admin);
+    if let Some(bo) = root.get_mut("base").and_then(|v| v.as_object_mut()) {
+        bo.insert("AdminAccount".into(), json!(account));
+        bo.insert("AdminPassword".into(), admin_hash);
+    }
     root.insert("hiddenModules".into(), Value::Null);
     root.insert("webservice".into(), json!({
         "rules": [],
@@ -268,12 +336,38 @@ impl ConfigManager {
         if let Some(parent) = path.parent() {
             tokio::fs::create_dir_all(parent).await.ok();
         }
-        let root = if path.exists() {
+        let had_json = path.exists();
+        let mut root = if had_json {
             let data = tokio::fs::read_to_string(&path).await.context("read config")?;
             serde_json::from_str::<Value>(&data).context("parse config")?
         } else {
             default_root()
         };
+        let admin_account = root.get("admin").and_then(|a| a.get("account")).and_then(|v| v.as_str()).map(|s| s.to_string());
+        let admin_hash = root.get("admin").and_then(|a| a.get("passwordHash")).and_then(|v| v.as_str()).filter(|s| looks_like_password_hash(s)).map(|s| s.to_string());
+        if let Some(bo) = root.get_mut("base").and_then(|v| v.as_object_mut()) {
+            if !bo.get("AdminAccount").and_then(|v| v.as_str()).map(|s| !s.is_empty() && s != "********").unwrap_or(false) {
+                bo.insert("AdminAccount".into(), json!(admin_account.unwrap_or_else(|| "lucky".into())));
+            }
+            if !bo.get("AdminPassword").and_then(|v| v.as_str()).map(looks_like_password_hash).unwrap_or(false) {
+                if let Some(h) = admin_hash { bo.insert("AdminPassword".into(), json!(h)); }
+            }
+        }
+        sync_admin_into_root(&mut root);
+        let lkcf_path = path.with_file_name("lucky_base.lkcf");
+        let mut loaded_lkcf = None;
+        if let Ok(raw) = tokio::fs::read(&lkcf_path).await {
+            if let Ok(plain) = crate::ssl::decode_lkcf(&raw) {
+                if let Ok(v) = serde_json::from_slice::<Value>(&plain) {
+                    if v.is_object() { loaded_lkcf = Some(v); }
+                }
+            }
+        }
+        if let Some(base_lkcf) = loaded_lkcf {
+            apply_base_lkcf(&mut root, base_lkcf);
+        } else {
+            sync_admin_into_root(&mut root);
+        }
         let normalized = normalize_root(root);
         let cfg = RootConfig { value: normalized, revision: 2 };
         let cm = Arc::new(Self {
@@ -284,7 +378,7 @@ impl ConfigManager {
             changed_tx: broadcast::channel(64).0,
             watcher: PLMutex::new(None),
         });
-        if !path.exists() {
+        if !had_json || lkcf_path.exists() {
             cm.persist(&cm.current.load().value).await.context("initial config write")?;
         }
         cm.start_watcher()?;
@@ -364,7 +458,9 @@ impl ConfigManager {
     }
 
     async fn persist(&self, value: &Value) -> Result<()> {
-        let bytes = serde_json::to_vec_pretty(value)?;
+        let mut synced = value.clone();
+        sync_admin_into_root(&mut synced);
+        let bytes = serde_json::to_vec_pretty(&synced)?;
         let tmp = self.path.with_extension(format!("tmp.{}", std::process::id()));
         {
             use tokio::io::AsyncWriteExt;
@@ -374,7 +470,7 @@ impl ConfigManager {
         }
         tokio::fs::rename(&tmp, &self.path).await?;
         // Also maintain the official base LKCF snapshot for compatibility/export checks.
-        if let Some(base) = value.get("base") {
+        if let Some(base) = synced.get("base") {
             if let Ok(plain) = serde_json::to_vec(base) {
                 if let Ok(enc) = crate::ssl::encode_lkcf(&plain) {
                     let lkcf_path = self.path.with_file_name("lucky_base.lkcf");
@@ -382,7 +478,7 @@ impl ConfigManager {
                 }
             }
         }
-        self.persist_reverseproxy_lkcf(value);
+        self.persist_reverseproxy_lkcf(&synced);
     Ok(())
     }
 
@@ -475,9 +571,31 @@ impl ConfigManager {
     }
 
     pub fn set_admin_password(value: &mut Value, password: &str) {
-        let admin = make_admin(password);
+        let account = value
+            .pointer("/admin/account")
+            .and_then(|v| v.as_str())
+            .or_else(|| value.pointer("/base/AdminAccount").and_then(|v| v.as_str()))
+            .filter(|s| !s.is_empty())
+            .unwrap_or("lucky")
+            .to_string();
+        let admin = make_admin_account(&account, password);
+        let hash = admin.get("passwordHash").and_then(|v| v.as_str()).unwrap_or("").to_string();
         if let Some(o) = value.as_object_mut() {
             o.insert("admin".into(), admin);
+            let base = o.entry("base".to_string()).or_insert_with(|| json!({}));
+            if let Some(bo) = base.as_object_mut() {
+                bo.insert("AdminAccount".into(), json!(account));
+                bo.insert("AdminPassword".into(), json!(hash));
+            }
+        }
+    }
+
+    pub fn set_admin_account(value: &mut Value, account: &str) {
+        if let Some(o) = value.as_object_mut() {
+            let admin = o.entry("admin".to_string()).or_insert_with(|| json!({}));
+            if let Some(ao) = admin.as_object_mut() { ao.insert("account".into(), json!(account)); }
+            let base = o.entry("base".to_string()).or_insert_with(|| json!({}));
+            if let Some(bo) = base.as_object_mut() { bo.insert("AdminAccount".into(), json!(account)); }
         }
     }
 }

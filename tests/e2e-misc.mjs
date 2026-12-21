@@ -885,7 +885,7 @@ try {
     r = await api('PUT', '/api/webservice/tipread', { token, body: {} });
     check('tipread empty version ret0', r.status === 200 && r.json?.ret === 0, r.text);
     r = await api('GET', '/api/webservice/tipinfo', { token });
-    check('tipinfo still needShow after version 0', r.json?.needShow === true, r.text);
+    check('tipinfo needShow false after empty tipread', r.json?.needShow === false, r.text);
     r = await api('PUT', '/api/webservice/tipread', { token, body: { version: 2 } });
     check('tipread version 2', r.status === 200 && r.json?.ret === 0, r.text);
     r = await api('GET', '/api/webservice/tipinfo', { token });
@@ -899,7 +899,7 @@ try {
       ['PUT', '/api/webservice/openapi/webservice/update'],
     ]) {
       r = await api(m, p, { token, body: m === 'PUT' ? {} : undefined });
-      check(`removed route ${m} ${p} plain 404`, r.status === 404 && r.text === 'Are you ok？', `${r.status} ${r.text.slice(0, 80)}`);
+      check(`removed route ${m} ${p} explicit JSON 404`, r.status === 404 && r.json?.code === 'unsupported', `${r.status} ${r.text.slice(0, 80)}`);
     }
 
     // logs / lastlogs / missing rule routes
@@ -1163,9 +1163,9 @@ try {
     r = await api('GET', '/api/webservice/statistics/storage/thresholds', { token });
     check('statistics storage thresholds invalid cap', r.status === 200 && r.json?.ret === 1 && r.json?.msg === 'invalid statistics storage capacity', r.text);
     r = await api('GET', '/api/webservice/statistics/storage/thresholds?maxStorageBytes=1048576', { token });
-    check('statistics storage thresholds invalid official param', r.status === 200 && r.json?.ret === 1 && r.json?.msg === 'invalid statistics storage capacity', r.text);
+    check('statistics storage thresholds official param valid', r.status === 200 && r.json?.ret === 0 && r.json?.thresholds?.limitBytes === 1048576, r.text);
     r = await api('GET', '/api/webservice/statistics/storage/thresholds?limitBytes=1048576', { token });
-    check('statistics storage thresholds unavailable', r.status === 200 && r.json?.ret === 1 && r.json?.msg === 'statistics storage thresholds unavailable', r.text);
+    check('statistics storage thresholds valid while statistics disabled', r.status === 200 && r.json?.ret === 0 && r.json?.thresholds?.limitBytes === 1048576, r.text);
     for (const p of [
       '/api/webservice/statistics/ip-access-logs',
       '/api/webservice/statistics/log-search',

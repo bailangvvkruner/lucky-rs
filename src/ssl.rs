@@ -21,7 +21,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
 const DEFAULT_ACME_NAMESERVERS: &str = "doh@doh.pub\ndefault\ndoh@223.5.5.5\ndoh@1.1.1.1";
-const DEFAULT_ACME_EMAIL: &str = "b4ifjrtl@acme.lucky666.cn";
+const DEFAULT_ACME_EMAIL: &str = "nyrwqcbo@acme.lucky666.cn";
 const FRESH_REVISION: &str = "09e4859d8770d86d7c298e3fbcaf290176d7cf3765440b46af2982367971067e";
 const ACME_LETSENCRYPT: &str = "https://acme-v02.api.letsencrypt.org/directory";
 
