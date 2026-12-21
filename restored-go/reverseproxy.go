@@ -126,7 +126,9 @@ type reverseproxyManager struct {
 	cgiInstances         []map[string]any
 
 	logsList        []map[string]any
-	accessLogs      map[string][]map[string]any // ruleKey + "\x00" + subKey
+	accessLogs      map[string]*rpAccessLogRing // ruleKey + "\x00" + subKey
+	logTimeSec      int64
+	logTimeStr      string
 	backendErrs     map[string][]map[string]any
 	ruleMessages    map[string]string
 	stats           map[string]map[string]any // ruleKey -> default/sub stats maps
@@ -168,7 +170,7 @@ func newReverseproxyManager(dataDir string, ssl *sslManager, logs *LogBuffer) *r
 		rules:        []map[string]any{},
 		groups:       []map[string]any{},
 		logsList:     []map[string]any{},
-		accessLogs:   map[string][]map[string]any{},
+		accessLogs:   map[string]*rpAccessLogRing{},
 		backendErrs:  map[string][]map[string]any{},
 		ruleMessages: map[string]string{},
 		stats:        map[string]map[string]any{},
@@ -1410,4 +1412,101 @@ func (m *reverseproxyManager) handleManagerLogs(w http.ResponseWriter, r *http.R
 	resp := rpPaginateLogs(all, page, pageSize)
 	m.mu.Unlock()
 	rpWriteJSON(w, resp)
+}
+
+// rpAccessLogRing keeps the most recent 1000 access-log entries per key.
+// Entries are reused in place to avoid allocating a map on every request.
+type rpAccessLogRing struct {
+	entries []map[string]any
+	head    int
+}
+
+const rpAccessLogCap = 1000
+
+func (r *rpAccessLogRing) slot() map[string]any {
+	if len(r.entries) < rpAccessLogCap {
+		m := make(map[string]any, 16)
+		r.entries = append(r.entries, m)
+		return m
+	}
+	m := r.entries[r.head]
+	r.head++
+	if r.head >= len(r.entries) {
+		r.head = 0
+	}
+	return m
+}
+
+// ordered returns entries oldest to newest; maps alias ring storage and must
+// only be read while holding reverseproxyManager.mu.
+func (r *rpAccessLogRing) ordered() []map[string]any {
+	n := len(r.entries)
+	if n == 0 {
+		return nil
+	}
+	out := make([]map[string]any, n)
+	for i := 0; i < n; i++ {
+		out[i] = r.entries[(r.head+i)%n]
+	}
+	return out
+}
+
+func rpCloneLogMaps(in []map[string]any) []map[string]any {
+	if len(in) == 0 {
+		return in
+	}
+	out := make([]map[string]any, len(in))
+	for i, src := range in {
+		dst := make(map[string]any, len(src))
+		for k, v := range src {
+			dst[k] = v
+		}
+		out[i] = dst
+	}
+	return out
+}
+
+func rpCloneLogMap(src map[string]any) map[string]any {
+	dst := make(map[string]any, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
+}
+
+func (m *reverseproxyManager) logTimeLocked(now time.Time) string {
+	sec := now.Unix()
+	if m.logTimeSec != sec || m.logTimeStr == "" {
+		m.logTimeSec = sec
+		m.logTimeStr = now.In(appLocation).Format("2006/01/02 15:04:05")
+	}
+	return m.logTimeStr
+}
+
+func (m *reverseproxyManager) accessLogSlotLocked(key string) map[string]any {
+	ring := m.accessLogs[key]
+	if ring == nil {
+		ring = &rpAccessLogRing{}
+		m.accessLogs[key] = ring
+	}
+	return ring.slot()
+}
+
+func (m *reverseproxyManager) appendAccessLogLocked(key string, logTime, method, uri, path, host, ip string, status int, bytesIn, bytesOut, durationMS int64, ua, referer, target, errMsg string) {
+	entry := m.accessLogSlotLocked(key)
+	entry["LogTime"] = logTime
+	entry["Method"] = method
+	entry["URL"] = uri
+	entry["Path"] = path
+	entry["Host"] = host
+	entry["IP"] = ip
+	entry["StatusCode"] = status
+	entry["Status"] = status
+	entry["BytesIn"] = bytesIn
+	entry["BytesOut"] = bytesOut
+	entry["DurationMS"] = durationMS
+	entry["UserAgent"] = ua
+	entry["Referer"] = referer
+	entry["Target"] = target
+	entry["Error"] = errMsg
 }

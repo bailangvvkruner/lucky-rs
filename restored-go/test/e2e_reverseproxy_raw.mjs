@@ -95,6 +95,7 @@ const adminPort = await freePort();
 const adminHttpsPort = await freePort();
 const proxyPort = await freePort();
 const badProxyPort = await freePort();
+const logProxyPort = await freePort();
 let serverProc = null, serverLog = '';
 const BASE = `http://127.0.0.1:${adminPort}`;
 function startServer() {
@@ -300,6 +301,34 @@ try {
   await waitPort(badProxyPort);
   p = await proxyRequest({ port: badProxyPort, path: '/fail' });
   check('raw backend 502 error page', p.status === 502 && p.text.includes('502') && p.headers['cache-control'] === 'no-store', `${p.status} ${p.text.slice(0, 120)}`);
+
+  // Raw engine statistics + access-log ring (1000-entry cap, in-place reuse).
+  const logRule = {
+    ...ruleBody,
+    RuleName: 'Raw Log Rule',
+    ListenPort: logProxyPort,
+    DisableStatistics: false,
+    DefaultProxy: { ...ruleBody.DefaultProxy, Locations: [`http://127.0.0.1:${upPort}/base?t=1`], EnableAccessLog: true },
+  };
+  r = await req('POST', '/api/webservice/rules', { token, body: logRule });
+  check('create raw log rule', r.json?.ret === 0 && r.json.rule?.RuleKey?.length === 16, r.text.slice(0, 200));
+  const logRuleKey = r.json.rule.RuleKey;
+  await waitPort(logProxyPort);
+  const logAgent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  let logOK = true;
+  for (let i = 0; i < 1005; i++) {
+    const q = await proxyRequest({ port: logProxyPort, path: `/echo?n=${i}`, agent: logAgent });
+    if (q.status !== 200) { logOK = false; break; }
+  }
+  logAgent.destroy();
+  check('raw log rule 1005 requests', logOK);
+  r = await req('GET', `/api/webservice/${logRuleKey}/${logRuleKey}/logs?page=1&pageSize=10`, { token });
+  check('raw access log cap and newest first', r.json?.ret === 0 && r.json.total === 1000 && r.json.logs?.length === 10 && r.json.logs[0]?.URL === '/echo?n=1004' && r.json.logs[0]?.Path === '/echo' && r.json.logs[0]?.Method === 'GET' && r.json.logs[0]?.StatusCode === 200 && typeof r.json.logs[0]?.LogTime === 'string', r.text.slice(0, 400));
+  r = await req('GET', `/api/webservice/${logRuleKey}/${logRuleKey}/lastlogs`, { token });
+  check('raw lastlogs newest first', r.json?.ret === 0 && Array.isArray(r.json.lastLogs) && r.json.lastLogs.length === 10 && r.json.lastLogs[0]?.URL === '/echo?n=1004', r.text.slice(0, 300));
+  r = await req('GET', '/api/webservice/rules', { token });
+  const rawStats = r.json?.statistics?.[logRuleKey];
+  check('raw stats counters updated', rawStats?.TrafficOut > 0 && rawStats?.TrafficIn > 0 && rawStats?.DefaultProxy?.TrafficOut > 0 && rawStats?.DefaultProxy?.TrafficIn > 0, JSON.stringify(rawStats || {}).slice(0, 300));
 
   // Concurrent raw requests.
   const results = await Promise.all(Array.from({ length: 12 }, (_, i) => proxyRequest({ port: proxyPort, path: `/echo?i=${i}` })));

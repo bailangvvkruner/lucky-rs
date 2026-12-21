@@ -247,6 +247,46 @@ func rpRawIsHopName(name []byte) bool {
 	return false
 }
 
+func rpRawConnectionTokens(list []byte) (closeTok, kaTok, upgradeTok, custom bool) {
+	for len(list) > 0 {
+		part := list
+		if i := bytes.IndexByte(list, ','); i >= 0 {
+			part = list[:i]
+			list = list[i+1:]
+		} else {
+			list = nil
+		}
+		for len(part) > 0 && (part[0] == ' ' || part[0] == '\t') {
+			part = part[1:]
+		}
+		for len(part) > 0 && (part[len(part)-1] == ' ' || part[len(part)-1] == '\t') {
+			part = part[:len(part)-1]
+		}
+		if len(part) == 0 {
+			continue
+		}
+		switch len(part) {
+		case 5:
+			if rpBytesEqualFold(part, "close") {
+				closeTok = true
+				continue
+			}
+		case 7:
+			if rpBytesEqualFold(part, "upgrade") {
+				upgradeTok = true
+				continue
+			}
+		case 10:
+			if rpBytesEqualFold(part, "keep-alive") {
+				kaTok = true
+				continue
+			}
+		}
+		custom = true
+	}
+	return
+}
+
 func rpRawTokenListContains(list []byte, token string) bool {
 	for len(list) > 0 {
 		part := list
@@ -314,7 +354,13 @@ func rpRawParseHeaderBlock(block []byte, spans []rpRawHeaderSpan) ([]byte, []rpR
 			return first, spans, errRawBadRequest
 		}
 		name := content[:colon]
-		value := bytes.Trim(content[colon+1:], " \t")
+		value := content[colon+1:]
+		for len(value) > 0 && (value[0] == ' ' || value[0] == '\t') {
+			value = value[1:]
+		}
+		for len(value) > 0 && (value[len(value)-1] == ' ' || value[len(value)-1] == '\t') {
+			value = value[:len(value)-1]
+		}
 		spans = append(spans, rpRawHeaderSpan{name: name, value: value, line: rawLine})
 		pos = lineEnd
 	}
@@ -463,7 +509,6 @@ func neededGrow(n int) int {
 func rpRawReadResponseHeader(conn net.Conn, buf []byte, timeout time.Duration) (header, pending, newBuf []byte, err error) {
 	if timeout > 0 {
 		_ = conn.SetReadDeadline(time.Now().Add(timeout))
-		defer conn.SetReadDeadline(time.Time{})
 	}
 	if len(buf) < 8192 {
 		buf = make([]byte, 8192)
@@ -508,6 +553,7 @@ type rpRawClientState struct {
 	respStatus int
 	respBytes  int64
 	reqBuf     []byte
+	respBuf    []byte
 	outBuf     []byte
 	copyBuf    []byte
 	spans      []rpRawHeaderSpan
@@ -571,11 +617,16 @@ func (st *rpRawClientState) handleClient(c net.Conn) {
 			st.clientIP = addr
 		}
 	}
+	reqCount := 0
 	for {
 		if st.s.closed.Load() {
 			return
 		}
-		_ = c.SetReadDeadline(time.Now().Add(120 * time.Second))
+		reqCount++
+		refreshDeadline := reqCount == 1 || reqCount&127 == 0
+		if refreshDeadline {
+			_ = c.SetReadDeadline(time.Now().Add(120 * time.Second))
+		}
 		reqBuf, err := st.readRequestHeader()
 		if err != nil {
 			if err == errRawHeaderTooLarge {
@@ -585,7 +636,9 @@ func (st *rpRawClientState) handleClient(c net.Conn) {
 			}
 			return
 		}
-		_ = c.SetReadDeadline(time.Time{})
+		if refreshDeadline {
+			_ = c.SetReadDeadline(time.Time{})
+		}
 		if !st.handleRequest(reqBuf) {
 			return
 		}
@@ -627,17 +680,37 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 		return false
 	}
 
-	connVal := rpRawHeaderValue(spans, "Connection")
-	closeToken := rpRawTokenListContains(connVal, "close")
-	kaToken := rpRawTokenListContains(connVal, "keep-alive")
-	upgradeToken := rpRawTokenListContains(connVal, "upgrade")
+	var connVal, hostVal, originVal, uaVal, refererVal, upgradeVal, expectVal []byte
+	for i := range spans {
+		h := &spans[i]
+		switch len(h.name) {
+		case 4:
+			if hostVal == nil && rpBytesEqualFold(h.name, "host") {
+				hostVal = h.value
+			}
+		case 6:
+			if originVal == nil && rpBytesEqualFold(h.name, "origin") {
+				originVal = h.value
+			} else if expectVal == nil && rpBytesEqualFold(h.name, "expect") {
+				expectVal = h.value
+			}
+		case 7:
+			if upgradeVal == nil && rpBytesEqualFold(h.name, "upgrade") {
+				upgradeVal = h.value
+			} else if refererVal == nil && rpBytesEqualFold(h.name, "referer") {
+				refererVal = h.value
+			}
+		case 10:
+			if connVal == nil && rpBytesEqualFold(h.name, "connection") {
+				connVal = h.value
+			} else if uaVal == nil && rpBytesEqualFold(h.name, "user-agent") {
+				uaVal = h.value
+			}
+		}
+	}
+	closeToken, kaToken, upgradeToken, connCustom := rpRawConnectionTokens(connVal)
 	clientKeepAlive := (http11 && !closeToken) || (http10 && kaToken && !closeToken)
 	methodHead := len(method) == 4 && string(method) == "HEAD"
-	hostVal := rpRawHeaderValue(spans, "Host")
-	originVal := rpRawHeaderValue(spans, "Origin")
-	uaVal := rpRawHeaderValue(spans, "User-Agent")
-	refererVal := rpRawHeaderValue(spans, "Referer")
-	upgradeVal := rpRawHeaderValue(spans, "Upgrade")
 	isUpgrade := len(upgradeVal) > 0 && (upgradeToken || !http11)
 
 	path, query, ok := rpRawSplitTarget(rawTarget)
@@ -654,7 +727,6 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 	}
 
 	// Expect handling: satisfy 100-continue locally and strip it, otherwise 417.
-	expectVal := rpRawHeaderValue(spans, "Expect")
 	expect100 := false
 	if len(expectVal) > 0 {
 		if rpRawTokenListContains(expectVal, "100-continue") {
@@ -782,7 +854,7 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 		if rpRawIsHopName(name) {
 			continue
 		}
-		if len(connVal) > 0 && rpRawTokenListContainsFold(connVal, name) {
+		if connCustom && rpRawTokenListContainsFold(connVal, name) {
 			continue
 		}
 		if rpBytesEqualFold(name, "Lucky-Webauth-Internal-Bridge") {
@@ -807,7 +879,8 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 	}
 	if !bridgeKeySkipped {
 		out = append(out, "Lucky-Webauth-Internal-Bridge: "...)
-		out = append(out, rpNextBridge()...)
+		out = append(out, rpBridgePrefix...)
+		out = strconv.AppendUint(out, rpBridgeSeq.Add(1), 36)
 		out = append(out, crlfBytes...)
 	}
 	if skipRemote && !remoteKeyAction {
@@ -911,40 +984,38 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 			}
 		}
 
-		bufPtr := rpRawRespBufPool.Get().(*[]byte)
-		buf := *bufPtr
+		buf := st.respBuf
+		if len(buf) < 8192 {
+			buf = make([]byte, 8192)
+		}
 		var hdr, pending, newBuf []byte
 		for {
 			hdr, pending, newBuf, err = rpRawReadResponseHeader(bc.conn, buf, s.headerTimeout)
 			if err != nil {
 				break
 			}
-			code, _, okCode := rpRawStatusCode(hdr[:bytes.Index(hdr, crlfBytes)])
-			if !okCode {
-				err = errRawBadRequest
-				break
-			}
-			if code >= 100 && code < 200 && code != 101 {
-				// Skip interim 1xx responses (100-continue was handled locally).
-				if len(pending) > 0 {
-					err = errRawBadRequest
-					break
+			if sp := bytes.IndexByte(hdr, ' '); sp >= 0 && sp+3 < len(hdr) {
+				c0, c1, c2 := hdr[sp+1], hdr[sp+2], hdr[sp+3]
+				if c0 >= '1' && c0 <= '1' && c1 >= '0' && c1 <= '9' && c2 >= '0' && c2 <= '9' {
+					code := int(c0-'0')*100 + int(c1-'0')*10 + int(c2-'0')
+					if code >= 100 && code < 200 && code != 101 {
+						// Skip interim 1xx responses (100-continue was handled locally).
+						if len(pending) > 0 || newBuf == nil {
+							err = errRawBadRequest
+							break
+						}
+						buf = newBuf[:cap(newBuf)]
+						continue
+					}
 				}
-				buf = newBuf[:cap(newBuf)]
-				continue
 			}
 			break
 		}
 		if newBuf != nil {
 			buf = newBuf
 		}
+		st.respBuf = buf
 		if err != nil {
-			// Restore pooled buffer if unchanged size class.
-			if cap(buf) <= 256<<10 {
-				b := buf[:cap(buf)]
-				*bufPtr = b
-				rpRawRespBufPool.Put(bufPtr)
-			}
 			_ = bc.conn.Close()
 			if canRetry && reused && attempt == 0 {
 				continue
@@ -961,12 +1032,6 @@ func (st *rpRawClientState) handleRequest(reqBuf []byte) bool {
 		}
 
 		keep, reusable := st.handleBackendResponse(bc, hdr, pending, methodHead, http10, clientKeepAlive, originVal, reqPathStr, proxy, f, rt)
-		// return response read buffer to pool
-		if cap(buf) <= 256<<10 {
-			b := buf[:cap(buf)]
-			*bufPtr = b
-			rpRawRespBufPool.Put(bufPtr)
-		}
 		s.putBackendConn(bc, reusable)
 		if statsNeeded {
 			m.recordRawProxyResult(s.ruleKey, proxy, st.respStatus, bytesIn, st.respBytes, target.raw, "", time.Since(start), method, path, query, hostVal, st.clientIP, uaVal, refererVal)
@@ -1180,35 +1245,42 @@ func (st *rpRawClientState) handleBackendResponse(bc *rpRawBackendConn, hdr, pen
 	}
 	st.respStatus = code
 	st.respBytes = 0
-	respConn := rpRawHeaderValue(spans, "Connection")
-	respClose := rpRawTokenListContains(respConn, "close")
-	respKA := rpRawTokenListContains(respConn, "keep-alive")
-	backendWillClose := respClose || (bytes.HasPrefix(first, http10Bytes) && !respKA)
+	var respConn []byte
 	chunked := false
-	for _, h := range spans {
-		if rpBytesEqualFold(h.name, "Transfer-Encoding") && rpRawTokenListContains(h.value, "chunked") {
-			chunked = true
-		}
-	}
 	var hasCL bool
 	var cl int64
-	for _, h := range spans {
-		if rpBytesEqualFold(h.name, "Content-Length") {
-			n, ok := rpRawParseUint(h.value)
-			if !ok {
-				st.respStatus = http.StatusBadGateway
-				st.s.m.writeRawErrorResponse(st.conn, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, "", st.clientIP, true)
-				return false, false
+	for i := range spans {
+		h := &spans[i]
+		switch len(h.name) {
+		case 10:
+			if respConn == nil && rpBytesEqualFold(h.name, "connection") {
+				respConn = h.value
 			}
-			if hasCL && n != cl {
-				st.respStatus = http.StatusBadGateway
-				st.s.m.writeRawErrorResponse(st.conn, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, "", st.clientIP, true)
-				return false, false
+		case 14:
+			if rpBytesEqualFold(h.name, "content-length") {
+				n, ok := rpRawParseUint(h.value)
+				if !ok {
+					st.respStatus = http.StatusBadGateway
+					st.s.m.writeRawErrorResponse(st.conn, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, "", st.clientIP, true)
+					return false, false
+				}
+				if hasCL && n != cl {
+					st.respStatus = http.StatusBadGateway
+					st.s.m.writeRawErrorResponse(st.conn, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, "", st.clientIP, true)
+					return false, false
+				}
+				hasCL = true
+				cl = n
 			}
-			hasCL = true
-			cl = n
+		case 17:
+			if rpBytesEqualFold(h.name, "transfer-encoding") && rpRawTokenListContains(h.value, "chunked") {
+				chunked = true
+			}
 		}
 	}
+	respClose, respKA, respUpgrade, respConnCustom := rpRawConnectionTokens(respConn)
+	_ = respUpgrade
+	backendWillClose := respClose || (bytes.HasPrefix(first, http10Bytes) && !respKA)
 	if code == 101 {
 		// Unexpected upgrade response on a normal request; close both.
 		st.respStatus = http.StatusBadGateway
@@ -1236,7 +1308,7 @@ func (st *rpRawClientState) handleBackendResponse(bc *rpRawBackendConn, hdr, pen
 		if rpRawIsHopName(name) {
 			continue
 		}
-		if len(respConn) > 0 && rpRawTokenListContainsFold(respConn, name) {
+		if respConnCustom && rpRawTokenListContainsFold(respConn, name) {
 			continue
 		}
 		if chunked && rpBytesEqualFold(name, "Content-Length") {
@@ -1272,6 +1344,7 @@ func (st *rpRawClientState) handleBackendResponse(bc *rpRawBackendConn, hdr, pen
 		out = append(out, "Connection: keep-alive\r\n"...)
 	}
 	out = append(out, crlfBytes...)
+	st.outBuf = out
 
 	if noBody {
 		if err := rpRawWriteAll(st.conn, out); err != nil {
@@ -1328,6 +1401,7 @@ func (st *rpRawClientState) handleBackendResponse(bc *rpRawBackendConn, hdr, pen
 				return false, false
 			}
 		}
+		st.outBuf = out
 		if err := rpRawWriteAll(st.conn, out); err != nil {
 			return false, false
 		}
@@ -1337,6 +1411,7 @@ func (st *rpRawClientState) handleBackendResponse(bc *rpRawBackendConn, hdr, pen
 	if take > 0 {
 		out = append(out, pending[:take]...)
 	}
+	st.outBuf = out
 	if err := rpRawWriteAll(st.conn, out); err != nil {
 		return false, false
 	}
@@ -1698,45 +1773,43 @@ func (m *reverseproxyManager) recordRawProxyResult(ruleKey string, proxy *rpProx
 	if proxy == nil {
 		return
 	}
-	now := time.Now().In(appLocation)
+	needLog := proxy.EnableAccessLog
+	needTime := needLog || errMsg != ""
+	var now time.Time
+	if needTime {
+		now = time.Now()
+	}
+	var methodStr, uriStr, pathStr, hostStr, uaStr, refererStr string
+	if needLog {
+		pathStr = string(path)
+		uriStr = pathStr
+		if len(query) > 0 {
+			uriStr += "?" + string(query)
+		}
+		methodStr = string(method)
+		hostStr = string(host)
+		uaStr = string(ua)
+		refererStr = string(referer)
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.recordProxyStatsLocked(ruleKey, proxy, status, bytesIn, bytesOut)
-	if proxy.EnableAccessLog {
+	var logTime string
+	if needTime {
+		logTime = m.logTimeLocked(now)
+	}
+	if needLog {
 		key := rpLogKey(ruleKey, proxy.Key)
-		pathStr := string(path)
-		uri := pathStr
-		if len(query) > 0 {
-			uri += "?" + string(query)
-		}
-		entry := map[string]any{
-			"LogTime":    now.Format("2006/01/02 15:04:05"),
-			"Method":     string(method),
-			"URL":        uri,
-			"Path":       pathStr,
-			"Host":       string(host),
-			"IP":         ip,
-			"StatusCode": status,
-			"Status":     status,
-			"BytesIn":    bytesIn,
-			"BytesOut":   bytesOut,
-			"DurationMS": duration.Milliseconds(),
-			"UserAgent":  string(ua),
-			"Referer":    string(referer),
-			"Target":     target,
-			"Error":      errMsg,
-		}
-		list := append(m.accessLogs[key], entry)
-		if len(list) > 1000 {
-			list = list[len(list)-1000:]
-		}
-		m.accessLogs[key] = list
+		m.appendAccessLogLocked(key, logTime, methodStr, uriStr, pathStr, hostStr, ip, status, bytesIn, bytesOut, duration.Milliseconds(), uaStr, refererStr, target, errMsg)
 	}
 	if errMsg != "" {
+		if !needLog {
+			pathStr = string(path)
+		}
 		key := rpLogKey(ruleKey, proxy.Key)
 		be := map[string]any{
-			"Time": now.Format("2006/01/02 15:04:05"), "Target": target,
-			"Path": string(path), "Error": errMsg, "StatusCode": status,
+			"Time": logTime, "Target": target,
+			"Path": pathStr, "Error": errMsg, "StatusCode": status,
 		}
 		list := append(m.backendErrs[key], be)
 		if len(list) > 20 {

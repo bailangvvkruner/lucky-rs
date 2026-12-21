@@ -1200,40 +1200,37 @@ func (m *reverseproxyManager) recordProxyResult(ruleKey string, proxy *rpProxyCo
 	if proxy == nil {
 		return
 	}
-	now := time.Now().In(appLocation)
+	needLog := proxy.EnableAccessLog
+	needTime := needLog || errMsg != ""
+	var now time.Time
+	var logTime, method, uri, path, host, ip, ua, referer string
+	if needTime {
+		now = time.Now()
+		path = r.URL.Path
+	}
+	if needLog {
+		method = r.Method
+		uri = r.URL.RequestURI()
+		host = r.Host
+		ip = rpClientIP(r)
+		ua = r.UserAgent()
+		referer = r.Referer()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.recordProxyStatsLocked(ruleKey, proxy, status, bytesIn, bytesOut)
-	if proxy.EnableAccessLog {
+	if needTime {
+		logTime = m.logTimeLocked(now)
+	}
+	if needLog {
 		key := rpLogKey(ruleKey, proxy.Key)
-		entry := map[string]any{
-			"LogTime":    now.Format("2006/01/02 15:04:05"),
-			"Method":     r.Method,
-			"URL":        r.URL.RequestURI(),
-			"Path":       r.URL.Path,
-			"Host":       r.Host,
-			"IP":         rpClientIP(r),
-			"StatusCode": status,
-			"Status":     status,
-			"BytesIn":    bytesIn,
-			"BytesOut":   bytesOut,
-			"DurationMS": duration.Milliseconds(),
-			"UserAgent":  r.UserAgent(),
-			"Referer":    r.Referer(),
-			"Target":     target,
-			"Error":      errMsg,
-		}
-		list := append(m.accessLogs[key], entry)
-		if len(list) > 1000 {
-			list = list[len(list)-1000:]
-		}
-		m.accessLogs[key] = list
+		m.appendAccessLogLocked(key, logTime, method, uri, path, host, ip, status, bytesIn, bytesOut, duration.Milliseconds(), ua, referer, target, errMsg)
 	}
 	if errMsg != "" {
 		key := rpLogKey(ruleKey, proxy.Key)
 		be := map[string]any{
-			"Time": now.Format("2006/01/02 15:04:05"), "Target": target,
-			"Path": r.URL.Path, "Error": errMsg, "StatusCode": status,
+			"Time": logTime, "Target": target,
+			"Path": path, "Error": errMsg, "StatusCode": status,
 		}
 		list := append(m.backendErrs[key], be)
 		if len(list) > 20 {

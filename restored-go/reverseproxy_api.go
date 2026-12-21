@@ -663,7 +663,10 @@ func (m *reverseproxyManager) handleSubLogs(w http.ResponseWriter, r *http.Reque
 		rpWriteJSON(w, map[string]any{"msg": "", "ret": 0})
 		return
 	}
-	all := m.accessLogs[rpLogKey(ruleKey, subKey)]
+	var all []map[string]any
+	if ring := m.accessLogs[rpLogKey(ruleKey, subKey)]; ring != nil {
+		all = rpCloneLogMaps(ring.ordered())
+	}
 	resp := rpPaginateLogs(all, page, pageSize)
 	m.mu.Unlock()
 	rpWriteJSON(w, resp)
@@ -686,7 +689,10 @@ func (m *reverseproxyManager) handleSubLastLogs(w http.ResponseWriter, r *http.R
 		rpWriteJSON(w, map[string]any{"msg": "ItemNotFoundForKey " + subKey, "ret": 12})
 		return
 	}
-	all := m.accessLogs[rpLogKey(ruleKey, subKey)]
+	var all []map[string]any
+	if ring := m.accessLogs[rpLogKey(ruleKey, subKey)]; ring != nil {
+		all = ring.ordered()
+	}
 	limit := 10
 	if rt := m.runtime; rt != nil {
 		if rule := rt.byKey[ruleKey]; rule != nil {
@@ -703,7 +709,7 @@ func (m *reverseproxyManager) handleSubLastLogs(w http.ResponseWriter, r *http.R
 		}
 		out = make([]any, 0, len(all)-start)
 		for i := len(all) - 1; i >= start; i-- {
-			out = append(out, all[i])
+			out = append(out, rpCloneLogMap(all[i]))
 		}
 	}
 	m.mu.Unlock()
@@ -780,9 +786,11 @@ func (m *reverseproxyManager) handleRuleAccessDetail(w http.ResponseWriter, r *h
 		if st, ok := sm[subKey].(map[string]any); ok {
 			conns = rpToInt64(st["Connections"])
 		}
-		for _, e := range m.accessLogs[rpLogKey(ruleKey, subKey)] {
-			if ip := stringField(e, "IP"); ip != "" {
-				ips[ip] = true
+		if ring := m.accessLogs[rpLogKey(ruleKey, subKey)]; ring != nil {
+			for _, e := range ring.ordered() {
+				if ip := stringField(e, "IP"); ip != "" {
+					ips[ip] = true
+				}
 			}
 		}
 	} else {
@@ -791,9 +799,9 @@ func (m *reverseproxyManager) handleRuleAccessDetail(w http.ResponseWriter, r *h
 				conns += rpToInt64(st["Connections"])
 			}
 		}
-		for k, logs := range m.accessLogs {
+		for k, ring := range m.accessLogs {
 			if strings.HasPrefix(k, ruleKey+"\x00") {
-				for _, e := range logs {
+				for _, e := range ring.ordered() {
 					if ip := stringField(e, "IP"); ip != "" {
 						ips[ip] = true
 					}
