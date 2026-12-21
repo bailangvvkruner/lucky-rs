@@ -2615,9 +2615,10 @@ pub async fn update_sub_rule_config(State(state): State<Arc<AppState>>, Path((ru
     let Some(rule_now) = ws_rule_exists(&cfg_now, &rule_key) else {
         return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
     };
-    if !ws_sub_exists(&rule_now, &sub_key) {
-        return ws_item_not_found(&sub_key, 12);
-    }
+    // PUT /webservice/{rule_key}/{sub_key}/config is create-or-update: the WASM
+    // and official editors both save newly added subrules with a fresh generated
+    // key through this endpoint, and the update closure below appends unknown
+    // subrules to ProxyList.
     let cur_sub = if sub_key == rule_key {
         rule_now.get("DefaultProxy").cloned().unwrap_or(Value::Null)
     } else {

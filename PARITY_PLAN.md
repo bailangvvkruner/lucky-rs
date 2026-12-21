@@ -712,14 +712,46 @@ clean.
       Route coverage report shows all official module routes either covered or
       explicitly documented.
 
-### T16. Official Vue console full UI acceptance
-- [ ] `/lucky/official/` login and all module pages/routes render with real
+### T16. Official Vue console full UI acceptance — complete
+- [x] `/lucky/official/` login and all module pages/routes render with real
       data from Rust backend, no console errors, no 4xx/5xx (except
-      intentionally documented).
+      intentionally documented). Expanded `tests/ui-official-e2e.mjs`:
+      **107 passed / 0 failed** across **37/37** route states (33 official Vue
+      router entries incl. login, root redirect, `#/systemfirewall` alias and
+      catch-all redirect, plus 4 query detail views), **18 interaction flows**
+      (protobuf status WS telemetry, settings save + reload persistence,
+      WebService rule create + reload, Cron create + reload, DDNS provider
+      catalog drawer, SSL/message-channel dialogs, portforward/STUN/WOL/
+      storage/securitygroups/ipdb/ipfilter/luckypanel add dialogs, logs/about,
+      logout + protected redirect, HTTPS login) and **52 JPEG screenshots
+      (2.33 MiB)** in `tests/parity/screenshots/` (default `UI_SHOTS`;
+      env/args configurable HTTP 19601, HTTPS 19602, CDP 9222; reports in
+      `tests/parity/UI_OFFICIAL_E2E.md` + `ui_official_e2e.json`). External
+      HTTPS is blocked in the browser; local HTTPS sidecar is verified including
+      official `sw.js`/`manifest.webmanifest`/`logo.svg` assets. Benign 4xx
+      allowlist documented in the harness (Docker socket/daemon, host firewall
+      capability, optional network-interface probes): **0 hits** on fresh Linux.
+      Backend fixes exposed by UI acceptance: official session base
+      URL/token persistence (`web/official.html`), gzip protobuf status WS
+      payload (`/lucky/api/status/ws`), official asset routes, TLS sidecar
+      (`LUCKY_HTTPS_LISTEN`), create-or-update subrule config
+      (`PUT /api/webservice/{rule_key}/{sub_key}/config`), and WASM-compat
+      `GET /api/ddns` task-list bridge. Shared CDP helpers extracted to
+      `scripts/parity-ui-helpers.mjs` (smoke refactored to reuse them).
 - [ ] Optionally expand Rust/Yew WASM console pages for modules that still
       only exist in `/lucky/official/`; default `/lucky/` remains pure Rust.
-- Acceptance: expanded `tests/ui-official-e2e.mjs` visits every route, captures
-  screenshots; `ui-e2e.mjs` green.
+      Deferred (optional): no module expansion in T16; existing WASM console
+      stays green via the two compatibility fixes above.
+- Acceptance: expanded `tests/ui-official-e2e.mjs` **107/0** (37 route
+      states, 18 flows, 52 screenshots / 2.33 MiB); official smoke
+      `scripts/parity-ui-smoke.mjs` **34/0**; WASM `tests/ui-e2e.mjs`
+      **49/0**; core `tests/e2e.mjs` **338/0** (Docker skipped via
+      `DOCKER_HOST=unix:///tmp/no-docker.sock`); affected parity snapshots
+      `ddns` **11/11** + `reverseproxy` **13/13** (**24/24 matched, 0 diffs**).
+      Residual gaps: `/lucky/api/status/module-overview` still returns an empty
+      modules list (status page renders live WS/host/resource/network/ingress
+      data); message-channel senders/event-center automation runtime remain
+      backend parity gaps; Docker has no official 3.10.0 Vue route.
 
 ### T17. Packaging, performance and release
 - [ ] Static musl x86_64 build, UPX artifact, optional ARM/MIPS OpenWRT

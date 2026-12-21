@@ -79,6 +79,18 @@ pub async fn tasklist(State(state): State<Arc<AppState>>) -> Response {
     resp(state.ddns.task_list_json())
 }
 
+// Pure-Rust WASM console compatibility: its overview and DDNS pages still read
+// the task list via GET /ddns (before the official /ddnstasklist migration) and
+// expect the legacy "list" field. Official clients use /ddnstasklist.
+pub async fn legacy_get_tasks(State(state): State<Arc<AppState>>) -> Response {
+    let mut v = state.ddns.task_list_json();
+    if let Some(o) = v.as_object_mut() {
+        let data = o.get("data").cloned().unwrap_or(Value::Null);
+        o.insert("list".into(), data);
+    }
+    resp(v)
+}
+
 pub async fn configure_get(State(state): State<Arc<AppState>>) -> Response {
     resp(state.ddns.config_json())
 }
