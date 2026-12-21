@@ -255,7 +255,9 @@ async function main() {
   r = await req('GET', '/api/webservice/statistics/storage/thresholds', { token });
   check('statistics thresholds invalid', r.json?.ret === 1 && r.json.msg === 'invalid statistics storage capacity');
   r = await req('GET', '/api/webservice/statistics/storage/thresholds?maxStorageBytes=1048576', { token });
-  check('statistics thresholds valid', r.json?.ret === 0 && r.json.thresholds?.limitBytes === 1048576 && r.json.thresholds?.warningBytes > 0 && r.json.thresholds?.reclaimBytes > 0, r.text.slice(0, 200));
+  check('statistics thresholds official maxStorageBytes invalid capacity', r.json?.ret === 1 && r.json.msg === 'invalid statistics storage capacity', r.text.slice(0, 200));
+  r = await req('GET', '/api/webservice/statistics/storage/thresholds?limitBytes=1048576', { token });
+  check('statistics thresholds official limitBytes unavailable disabled', r.json?.ret === 1 && r.json.msg === 'statistics storage thresholds unavailable', r.text.slice(0, 200));
   r = await req('POST', '/api/webservice/statistics/clear', { token, body: {} });
   check('statistics clear disabled ret0', r.json?.ret === 0);
 
