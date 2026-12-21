@@ -4450,7 +4450,7 @@ pub async fn rule_httpserver_logs(
 ) -> Response {
     let cfg = state.config.snapshot();
     let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
-        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
     };
     let rule_name = rule.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let mut filtered: Vec<Value> = ws_manager_log_values(&state, 500)
