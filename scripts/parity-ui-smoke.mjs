@@ -15,9 +15,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { sleep, freePort, waitUrl, connectCdp, stopServer } from './parity-ui-helpers.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -29,7 +29,6 @@ const REPORT_JSON = argVal('--report-json', process.env.UI_REPORT_JSON || path.j
 const ACCOUNT = process.env.LUCKY_UI_ACCOUNT || 'lucky';
 const PASSWORD = process.env.LUCKY_UI_PASSWORD || 'parity-ui-pass-123';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -37,23 +36,6 @@ function check(name, cond, extra = '') {
   if (cond) { passed++; console.log(`  ok  ${name}`); }
   else { failed++; failures.push(`${name}${extra ? ': ' + extra : ''}`); console.log(`FAIL  ${name}${extra ? ': ' + extra : ''}`); }
 }
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const s = net.createServer();
-    s.unref();
-    s.on('error', reject);
-    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
-  });
-}
-async function waitUrl(url, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try { const r = await fetch(url); if (r.status < 500) return true; } catch {}
-    await sleep(120);
-  }
-  return false;
-}
-
 // Official Vue console routes (hash mode). Covers all module pages registered
 // by the official 3.10.0 frontend router plus core status/settings/log/about
 // pages. Note: Docker has no route in the official 3.10.0 frontend router (the
@@ -92,120 +74,9 @@ const ROUTES = [
   ['#/directory', 'module-directory'],
 ];
 
-async function connectCdp() {
-  let tabs;
-  for (let i = 0; i < 60; i++) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`);
-      tabs = await r.json();
-      if (Array.isArray(tabs) && tabs.some(t => t.type === 'page')) break;
-    } catch {}
-    await sleep(250);
-  }
-  if (!tabs) throw new Error(`CDP not reachable on port ${CDP_PORT}`);
-  let page = tabs.find(t => t.type === 'page');
-  if (!page) {
-    const r = await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?about:blank`, { method: 'PUT' });
-    page = await r.json();
-  }
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP websocket error')); });
-  let id = 1;
-  const pending = new Map();
-  const consoleErrors = [];
-  const apiResponses = [];
-  const failedRequests = [];
-  const wsSend = (method, params = {}) => new Promise((resolve, reject) => {
-    const n = id++;
-    pending.set(n, { resolve, reject });
-    ws.send(JSON.stringify({ id: n, method, params }));
-  });
-  ws.onmessage = (ev) => {
-    let m;
-    try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.id) {
-      const p = pending.get(m.id);
-      if (p) {
-        pending.delete(m.id);
-        if (m.error) p.reject(new Error(JSON.stringify(m.error)));
-        else p.resolve(m.result);
-      }
-      return;
-    }
-    if (m.method === 'Runtime.exceptionThrown') {
-      const d = m.params.exceptionDetails;
-      consoleErrors.push('EXC: ' + (d?.exception?.description || d?.text || 'unknown'));
-    }
-    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
-      consoleErrors.push('CONSOLE: ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
-    }
-    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
-      consoleErrors.push('LOG: ' + m.params.entry.text + (m.params.entry.url ? ' @ ' + m.params.entry.url : ''));
-    }
-    if (m.method === 'Network.responseReceived') {
-      const r = m.params.response;
-      try {
-        const u = new URL(r.url);
-        if (u.pathname.includes('/api/')) apiResponses.push({ url: r.url, path: u.pathname, status: r.status, method: m.params.type });
-      } catch {}
-    }
-    if (m.method === 'Network.loadingFailed') {
-      failedRequests.push({ requestId: m.params.requestId, errorText: m.params.errorText, canceled: !!m.params.canceled });
-    }
-    if (m.method === 'Page.javascriptDialogOpening') {
-      wsSend('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
-    }
-  };
-  await wsSend('Page.enable');
-  await wsSend('Runtime.enable');
-  await wsSend('Log.enable');
-  await wsSend('Network.enable');
-  await wsSend('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  const evalJs = async (expression) => {
-    const r = await wsSend('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
-    if (r.exceptionDetails) throw new Error('eval failed: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text || ''));
-    return r.result?.value;
-  };
-  const waitFor = async (expr, label, timeout = 12000) => {
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-      try { if (await evalJs(expr)) return true; } catch {}
-      await sleep(150);
-    }
-    throw new Error(`waitFor timeout: ${label}`);
-  };
-  const nativeSet = async (selector, value) => {
-    const r = await evalJs(`(() => {
-      const el = document.querySelector(${JSON.stringify(selector)});
-      if (!el) return 'missing selector: ' + ${JSON.stringify(selector)};
-      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-      setter ? setter.call(el, ${JSON.stringify(value)}) : (el.value = ${JSON.stringify(value)});
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return 'ok';
-    })()`);
-    if (r !== 'ok') throw new Error(r);
-  };
-  const screenshot = async (name) => {
-    if (!SHOTS) return;
-    const r = await wsSend('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(SHOTS, name), Buffer.from(r.data, 'base64'));
-  };
-  return { ws, wsSend, evalJs, waitFor, nativeSet, screenshot, consoleErrors, apiResponses, failedRequests };
-}
-
 let serverProc = null;
 let serverRoot = null;
 const cleanups = [];
-async function stopServer() {
-  if (!serverProc || serverProc.exitCode !== null) return;
-  await new Promise((resolve) => {
-    const timer = setTimeout(() => { try { serverProc.kill('SIGKILL'); } catch {} }, 2500);
-    serverProc.once('exit', () => { clearTimeout(timer); resolve(); });
-    try { serverProc.kill('SIGTERM'); } catch { clearTimeout(timer); resolve(); }
-  });
-}
 async function startRustIfNeeded() {
   if (process.env.LUCKY_UI_URL) {
     const base = process.env.LUCKY_UI_URL.replace(/\/+$/, '');
@@ -238,7 +109,7 @@ async function startRustIfNeeded() {
   });
   serverProc.stdout.on('data', d => { log += d.toString(); });
   serverProc.stderr.on('data', d => { log += d.toString(); });
-  cleanups.push(async () => { await stopServer(); try { fs.rmSync(serverRoot, { recursive: true, force: true }); } catch {} });
+  cleanups.push(async () => { await stopServer(serverProc); try { fs.rmSync(serverRoot, { recursive: true, force: true }); } catch {} });
   const origin = `http://127.0.0.1:${port}`;
   if (!(await waitUrl(origin + '/LoginPageConfig', 20000))) throw new Error(`lucky-rs did not start on ${origin}: ${log.slice(0, 500)}`);
   return { origin, pageUrl: `${origin}/lucky/official/`, mode: 'spawned-lucky-rs' };
@@ -249,7 +120,7 @@ let serverInfo = null;
 let c = null;
 try {
   serverInfo = await startRustIfNeeded();
-  c = await connectCdp();
+  c = await connectCdp({ cdpPort: CDP_PORT, screenshotDir: SHOTS, screenshotFormat: 'png' });
   const { ws, wsSend, evalJs, waitFor, nativeSet, screenshot, consoleErrors, apiResponses } = c;
   const pageOrigin = new URL(serverInfo.pageUrl).origin;
 

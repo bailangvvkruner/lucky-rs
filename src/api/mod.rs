@@ -262,7 +262,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/webservice/{rule_key}/{sub_key}", get(webservice::get_sub_rule).delete(webservice::delete_sub_rule))
         // ---- ddns ----
         .route("/ddnstasklist", get(ddns::tasklist))
-        .route("/ddns", post(ddns::add).put(ddns::alter).delete(ddns::delete_task))
+        .route("/ddns", get(ddns::legacy_get_tasks).post(ddns::add).put(ddns::alter).delete(ddns::delete_task))
         .route("/ddns/task", any(ddns::legacy_task))
         .route("/ddns/task/{key}", get(ddns::query_task).delete(ddns::delete_task_path))
         .route("/ddns/configure", get(ddns::configure_get).put(ddns::configure_put).post(ddns::configure_put))
@@ -552,6 +552,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         // opt-in compatibility UI; /lucky/ keeps serving the Rust/Yew WASM console.
         .route("/lucky/official", get(official_html))
         .route("/lucky/official/", get(official_html))
+        .route("/lucky/official/sw.js", get(official_sw))
+        .route("/lucky/official/manifest.webmanifest", get(static_manifest))
+        .route("/lucky/official/logo.svg", get(official_logo))
         .route("/lucky/official/{*rest}", get(official_html))
         .route("/lucky/static/{*path}", get(static_asset))
         .route("/lucky/logo.svg", get(static_root_asset))
@@ -582,6 +585,14 @@ async fn index_html(State(state): State<Arc<AppState>>) -> Response {
 
 async fn official_html(State(state): State<Arc<AppState>>) -> Response {
     serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+}
+
+async fn official_sw(State(state): State<Arc<AppState>>) -> Response {
+    serve_cached_file(&state, state.web_dir.join("sw.js"), false).await
+}
+
+async fn official_logo(State(state): State<Arc<AppState>>) -> Response {
+    serve_cached_file(&state, state.web_dir.join("logo.svg"), false).await
 }
 
 async fn lucky_login_page_config_alias(State(state): State<Arc<AppState>>, uri: Uri) -> Response {

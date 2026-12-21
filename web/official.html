@@ -17,7 +17,7 @@
     <link rel="manifest" href="/lucky/manifest.webmanifest" />
     <title>Lucky</title>
     <script>/* __lucky_rs_official_base */
-try{var __raw=localStorage.getItem('lucky');var __o=__raw?JSON.parse(__raw):{};__o.currentBaseURL='/lucky/';localStorage.setItem('app_lucky_lucky',JSON.stringify(__o));localStorage.removeItem('lucky');}catch(e){}
+try{var __raw=localStorage.getItem('app_lucky_lucky')||localStorage.getItem('lucky');var __o=__raw?JSON.parse(__raw):{};var __base=(location.protocol==='https:'?'https://':'http://')+location.host+'/lucky/';if(__o.currentBaseURL!==__base){__o.currentBaseURL=__base;localStorage.setItem('app_lucky_lucky',JSON.stringify(__o));}localStorage.removeItem('lucky');}catch(e){}
 </script>
 <script type="module" crossorigin src="/lucky/static/js/lucky_main-DE1hSYYI.js"></script>
     <link rel="modulepreload" crossorigin href="/lucky/static/js/lucky_vendor-quasar-Cp5e3gQ8.js">

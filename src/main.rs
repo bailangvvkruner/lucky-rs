@@ -65,69 +65,28 @@ async fn main() -> anyhow::Result<()> {
         Err(_) => cfg_tls,
     };
 
-    // Bind with SO_REUSEADDR and dual-stack where applicable.
-    let domain = if addr.is_ipv6() { socket2::Domain::IPV6 } else { socket2::Domain::IPV4 };
-    let sock = socket2::Socket::new(domain, socket2::Type::STREAM, Some(socket2::Protocol::TCP))?;
-    sock.set_reuse_address(true)?;
-    if addr.is_ipv6() {
-        let _ = sock.set_only_v6(false);
-    }
-    sock.set_nonblocking(true)?;
-    sock.bind(&addr.into())?;
-    sock.listen(4096)?;
-    let listener = TcpListener::from_std(sock.into())?;
+    let listener = bind_admin_listener(addr)?;
     state.logs.info("system", format!("Lucky RS 3.10.0 admin web listening on {} (tls={tls_enabled})", addr));
 
-    if tls_enabled {
-        let (cert_pem, key_pem) = load_or_generate_admin_cert(&data_dir)?;
-        let certs: Vec<rustls::pki_types::CertificateDer<'static>> =
-            rustls_pemfile::certs(&mut cert_pem.as_bytes()).collect::<Result<Vec<_>, _>>()?;
-        let key = rustls_pemfile::private_key(&mut key_pem.as_bytes())?.ok_or_else(|| anyhow::anyhow!("invalid TLS private key"))?;
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let mut server_cfg = rustls::ServerConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()?
-            .with_no_client_auth()
-            .with_single_cert(certs, key)?;
-        server_cfg.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
-        let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(server_cfg));
-        loop {
-            tokio::select! {
-                _ = shutdown_signal() => break,
-                res = listener.accept() => {
-                    let (stream, peer) = match res { Ok(v) => v, Err(_) => continue };
-                    let acceptor = acceptor.clone();
-                    let app = app.clone();
-                    let state_conn = state.clone();
-                    tokio::spawn(async move {
-                        let _ = stream.set_nodelay(true);
-                        match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream)).await {
-                            Ok(Ok(tls_stream)) => {
-                                let io = hyper_util::rt::TokioIo::new(tls_stream);
-                                let svc = hyper::service::service_fn(move |mut req: hyper::Request<hyper::body::Incoming>| {
-                                    normalize_trailing_slash(&mut req);
-                                    let mut req = req.map(axum::body::Body::new);
-                                    req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
-                                    let app = app.clone();
-                                    let state = state_conn.clone();
-                                    async move {
-                                        use tower::ServiceExt;
-                                        if let Some(resp) = apply_safe_url(&state, &mut req) {
-                                            return Ok::<_, std::convert::Infallible>(resp);
-                                        }
-                                        let resp = app.oneshot(req).await.unwrap();
-                                        Ok::<_, std::convert::Infallible>(resp)
-                                    }
-                                });
-                                let _ = hyper_util::server::conn::auto::Builder::new(hyper_util::rt::TokioExecutor::new())
-                                    .serve_connection_with_upgrades(io, svc)
-                                    .await;
-                            }
-                            _ => {}
-                        }
-                    });
-                }
-            }
+    if let Some(https_addr_str) = std::env::var("LUCKY_HTTPS_LISTEN").ok().filter(|v| !v.trim().is_empty()) {
+        let mut https_addr_str = https_addr_str.trim().to_string();
+        if !https_addr_str.contains(':') {
+            https_addr_str = format!("0.0.0.0:{https_addr_str}");
         }
+        let https_addr: SocketAddr = https_addr_str.parse().with_context(|| format!("invalid HTTPS listen address {https_addr_str}"))?;
+        let https_listener = bind_admin_listener(https_addr)?;
+        let https_acceptor = make_tls_acceptor(&data_dir)?;
+        state.logs.info("system", format!("Lucky RS 3.10.0 admin web listening on {} (tls=true, https sidecar)", https_addr));
+        let app_tls = app.clone();
+        let state_tls = state.clone();
+        tokio::spawn(async move {
+            serve_tls_listener(https_listener, https_acceptor, app_tls, state_tls).await;
+        });
+    }
+
+    if tls_enabled {
+        let acceptor = make_tls_acceptor(&data_dir)?;
+        serve_tls_listener(listener, acceptor, app, state.clone()).await;
     } else {
         loop {
             tokio::select! {
@@ -164,6 +123,74 @@ async fn main() -> anyhow::Result<()> {
     }
     state.logs.info("system", "shutting down");
     Ok(())
+}
+
+fn bind_admin_listener(addr: SocketAddr) -> anyhow::Result<TcpListener> {
+    let domain = if addr.is_ipv6() { socket2::Domain::IPV6 } else { socket2::Domain::IPV4 };
+    let sock = socket2::Socket::new(domain, socket2::Type::STREAM, Some(socket2::Protocol::TCP))?;
+    sock.set_reuse_address(true)?;
+    if addr.is_ipv6() {
+        let _ = sock.set_only_v6(false);
+    }
+    sock.set_nonblocking(true)?;
+    sock.bind(&addr.into())?;
+    sock.listen(4096)?;
+    Ok(TcpListener::from_std(sock.into())?)
+}
+
+fn make_tls_acceptor(data_dir: &std::path::Path) -> anyhow::Result<tokio_rustls::TlsAcceptor> {
+    let (cert_pem, key_pem) = load_or_generate_admin_cert(data_dir)?;
+    let certs: Vec<rustls::pki_types::CertificateDer<'static>> =
+        rustls_pemfile::certs(&mut cert_pem.as_bytes()).collect::<Result<Vec<_>, _>>()?;
+    let key = rustls_pemfile::private_key(&mut key_pem.as_bytes())?.ok_or_else(|| anyhow::anyhow!("invalid TLS private key"))?;
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let mut server_cfg = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()?
+        .with_no_client_auth()
+        .with_single_cert(certs, key)?;
+    server_cfg.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    Ok(tokio_rustls::TlsAcceptor::from(Arc::new(server_cfg)))
+}
+
+async fn serve_tls_listener(listener: TcpListener, acceptor: tokio_rustls::TlsAcceptor, app: axum::Router, state: Arc<AppState>) {
+    loop {
+        tokio::select! {
+            _ = shutdown_signal() => break,
+            res = listener.accept() => {
+                let (stream, peer) = match res { Ok(v) => v, Err(_) => continue };
+                let acceptor = acceptor.clone();
+                let app = app.clone();
+                let state_conn = state.clone();
+                tokio::spawn(async move {
+                    let _ = stream.set_nodelay(true);
+                    match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream)).await {
+                        Ok(Ok(tls_stream)) => {
+                            let io = hyper_util::rt::TokioIo::new(tls_stream);
+                            let svc = hyper::service::service_fn(move |mut req: hyper::Request<hyper::body::Incoming>| {
+                                normalize_trailing_slash(&mut req);
+                                let mut req = req.map(axum::body::Body::new);
+                                req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
+                                let app = app.clone();
+                                let state = state_conn.clone();
+                                async move {
+                                    use tower::ServiceExt;
+                                    if let Some(resp) = apply_safe_url(&state, &mut req) {
+                                        return Ok::<_, std::convert::Infallible>(resp);
+                                    }
+                                    let resp = app.oneshot(req).await.unwrap();
+                                    Ok::<_, std::convert::Infallible>(resp)
+                                }
+                            });
+                            let _ = hyper_util::server::conn::auto::Builder::new(hyper_util::rt::TokioExecutor::new())
+                                .serve_connection_with_upgrades(io, svc)
+                                .await;
+                        }
+                        _ => {}
+                    }
+                });
+            }
+        }
+    }
 }
 
 fn apply_safe_url<B>(state: &Arc<AppState>, req: &mut hyper::Request<B>) -> Option<axum::response::Response> {

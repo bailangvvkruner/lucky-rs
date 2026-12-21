@@ -1009,24 +1009,54 @@ async function main() {
   r = await req('POST', '/lucky/api/webservice/user-agent-filter/check', { token, body: { userAgent: 'Mozilla BadBot/1.0' } });
   check('ua filter check blocks', r.json?.ret === 0 && r.json?.blocked === true);
 
-  // status ws binary gzip
+  // status ws binary gzip protobuf (official Vue console schema)
   try {
+    const decodeStatusPb = (buf) => {
+      let pos = 0;
+      const varint = () => { let v = 0n, shift = 0n; for (;;) { const b = buf[pos++]; v |= BigInt(b & 0x7f) << shift; if (!(b & 0x80)) return v; shift += 7n; } };
+      const out = {};
+      while (pos < buf.length) {
+        const key = Number(varint());
+        const field = key >>> 3, wire = key & 7;
+        if (wire === 0) {
+          const v = varint();
+          if (field === 1) out.ok = v !== 0n;
+          else if (field === 3) out.totleMem = Number(v);
+          else if (field === 4) out.usedMem = Number(v);
+          else if (field === 7) out.goroutine = Number(v);
+          else if (field === 8) out.processUsedMem = Number(v);
+          else if (field === 13) out.handleCount = Number(v);
+        } else if (wire === 5) {
+          const v = buf.readFloatLE(pos); pos += 4;
+          if (field === 5) out.usedCpu = v;
+          else if (field === 6) out.currentProcessUsedCpu = v;
+        } else if (wire === 2) {
+          const len = Number(varint());
+          const bytes = buf.subarray(pos, pos + len); pos += len;
+          if (field === 16) out.runTime = bytes.toString('utf8');
+          else if (field === 17) out.queryTime = bytes.toString('utf8');
+          else if (field === 50) out.history = (out.history || 0) + 1;
+        } else if (wire === 1) {
+          pos += 8;
+        } else break;
+      }
+      return out;
+    };
     const wsData = await new Promise((resolve, reject) => {
       const url = `ws://127.0.0.1:${PORT}/lucky/api/status/ws?Lucky-Admin-Token=${token}`;
       const ws = new WebSocket(url);
       ws.binaryType = 'arraybuffer';
       ws.onmessage = ev => {
         try {
-          const buf = Buffer.from(ev.data);
-          const json = JSON.parse(zlib.gunzipSync(buf).toString());
+          const buf = zlib.gunzipSync(Buffer.from(ev.data));
           ws.close();
-          resolve(json);
+          resolve(decodeStatusPb(buf));
         } catch (e) { reject(e); }
       };
       ws.onerror = () => reject(new Error('ws error'));
       setTimeout(() => reject(new Error('ws timeout')), 3000);
     });
-    check('status websocket pushes gzip status', typeof wsData.totleMem === 'number' && typeof wsData.usedCPU === 'string');
+    check('status websocket pushes gzip protobuf status', wsData.ok === true && typeof wsData.totleMem === 'number' && wsData.totleMem > 0 && typeof wsData.usedCpu === 'number' && wsData.history >= 1, JSON.stringify(wsData));
   } catch (e) { check('status websocket pushes gzip status', false, e.message); }
 
   // 20b. trailing-slash normalization, extra SPA aliases and admin helpers
