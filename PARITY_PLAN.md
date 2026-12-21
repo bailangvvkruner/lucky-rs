@@ -753,12 +753,71 @@ clean.
       data); message-channel senders/event-center automation runtime remain
       backend parity gaps; Docker has no official 3.10.0 Vue route.
 
-### T17. Packaging, performance and release
-- [ ] Static musl x86_64 build, UPX artifact, optional ARM/MIPS OpenWRT
-      cross-builds; HTTP/1.1 + HTTP/3 + io_uring benchmarks after feature
-      completion; Docker runtime image; final full E2E and README sync.
-- Acceptance: all E2E suites 0 failed against release `.raw` and UPX binary;
-  benchmark table recorded; image/artifacts checksummed; pushed to GitHub.
+### T17. Packaging, performance and release — local release complete (push & env-blocked items noted)
+- [x] Static musl x86_64 build + UPX artifact:
+      `dist/lucky-rs-linux-x86_64-musl.raw` **32,314,624 bytes** (~30.8 MiB,
+      SHA-256 `f01ee3cbce75ae1616e6d873b8c96b9b509608dce6b9b86f40f8151b1cb44d22`);
+      UPX 5.3.1 `--best --lzma` `dist/lucky-rs-linux-x86_64-musl`
+      **8,904,140 bytes** (8.5 MiB, 27.55% of raw, ~72.5% smaller, SHA-256
+      `5b1646660de34c767736a3a7716846c825a72db226c40e9c9d50ec284f73c6a2`,
+      `upx -t` OK). Raw ELF is fully static (no `PT_INTERP`), and LogsCenter
+      + compressed LKCF zstd now use the statically linked `zstd` crate
+      (commit `aa5f163`) so there is no `libzstd.so.1` runtime dependency on
+      OpenWRT/musl. Rebuilt `dist/h3_client` (2,501,472 bytes, SHA-256
+      `06b30688816bae4cfe45162391763e3c3c9e39b59da5c6609efe899e1f90b69f`)
+      and `dist/h3_bench` (2,547,872 bytes, SHA-256
+      `0dbc9699195e191b5c97f1761d9bf1240fb22aeca8a25beba2dc61dd00a77e9f`).
+      Startup spawn-to-first-admin-200 (fresh data dir, median of 3):
+      **757 ms raw**, **1,690 ms UPX**.
+- [ ] ARM/MIPS OpenWRT cross-builds (optional): not built in this workspace
+      (x86_64 build host/toolchain); `scripts/build-openwrt.sh` accepts
+      `TARGET` and Zig is present for cross C linking when a target sysroot is
+      supplied.
+- [x] HTTP/1.1 + HTTP/3 benchmarks after feature completion, final static raw
+      artifact, 2 vCPU / ~8.2 GiB container, loopback, Tokio/epoll data plane
+      (seccomp blocks io_uring):
+      - HTTP/1.1 (`tests/bench.mjs`, 64 keep-alive conns, 5 s):
+        `/lucky/manifest.webmanifest` **32,523 req, 0 err, 6,502 rps**
+        (p50 8.22 ms, p99 31.48 ms);
+        `/lucky/` **32,578 req, 0 err, 6,512 rps** (p50 8.20 ms, p99 27.60 ms).
+      - HTTP/3 (`examples/h3_bench`, 16 QUIC conns, 2 s):
+        textoutput **33,046 req, 0 err, 16,517 rps**;
+        fileServer 8 KiB **17,002 req, 0 err, 8,497 rps** (139.28 MB in 2.00 s,
+        ~69.6 MB/s); reverseproxy **8,800 req, 0 err, 4,396 rps** (local
+        Node.js HTTP/1.1 upstream/client-bound).
+- [ ] io_uring benchmark: not executable in this workspace container because
+      seccomp blocks `io_uring_setup`; `LUCKY_IO_URING=1` probe/fallback was
+      verified and the monoio data plane lives in `src/proxy/uring.rs`.
+      Benchmark/run it on a host or sibling container with
+      `--security-opt seccomp=unconfined` and `kernel.io_uring_disabled=0`.
+- [ ] Docker runtime image: not built in this workspace because the host Docker
+      daemon is stale after a host crash (the stale socket must not be touched).
+      `Dockerfile` + `scripts/docker-build.sh`/`docker-e2e.sh` (including UPX
+      `dist/` export and UPX disable switch) remain for daemon-enabled hosts;
+      the final static artifact was built directly with `scripts/build-openwrt.sh`
+      + UPX and verified natively. Earlier Docker distro matrix (alpine:3.20 +
+      ubuntu 20.04/22.04/24.04 + debian 12/13-slim) passed on the static layout.
+- [x] All 18 E2E suites **0 failed** against both the final `.raw` and the UPX
+      binary: core 338, ssl 161, ftpserver 136, webdav 174, iconlib 51, misc 404,
+      storage 172, cron 195, l4wol 199 (UPX standalone re-run after a known
+      batch `ERR:ECONNRESET` flake; raw 199), ddns 414, logscenter 320 (static
+      zstd fix validated on musl), webterminal 174, ipfilter 304, protection 502,
+      webservice 360, auth-advanced 234, message-event 461, http3 30. Browser UI
+      on final raw: WASM UI **49/0**, official Vue UI E2E **107/0** (37 route
+      states, 18 flows, 52 screenshots), official smoke **34/0**. Parity
+      snapshot on final raw: **159/162 matched, 3 diffs, 0 official errors,
+      0 rust errors** (remaining diffs are environment-specific core
+      netinterfaces/HWAddr and logscenter in-memory record count 42 vs 43).
+- [x] README sync: sizes/checksums/startup, benchmark table, `LUCKY_HTTPS_LISTEN`,
+      static zstd note, T16 UI rows, T17 release state, Docker/io_uring
+      limitations.
+- [ ] Push to GitHub: blocked pending credentials — `/tmp/gh_token` and
+      `/tmp/gh_askpass.sh` were cleared by the host restart. All commits are
+      local on `main`; once credentials are re-provisioned run
+      `git push origin main` and upload `dist/` artifacts as release assets.
+- Acceptance: local acceptance met except items explicitly blocked by the
+      workspace environment (Docker daemon, io_uring seccomp, GitHub
+      credentials) and optional ARM/MIPS cross-builds.
 
 ## Current baseline (after T0.2)
 
