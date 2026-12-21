@@ -842,3 +842,13 @@ clean.
   IngressProtection/SecurityGroups runtime enforcement, StorageManagement,
   WOL/PortForward/WebTerminal full official shapes, and many `generic_ok`
   compatibility routes.
+
+
+## Final Rust ↔ restored-go parity and release acceptance (update)
+
+- **Behavioural parity harness**: restored-go's own 26 suites were run unmodified against the final static musl Rust binary (`dist/lucky-rs-linux-x86_64-musl.raw`): **26/26 suites rc=0, 3,953 passed, 0 failed**:
+  core 49, cron 113, ddns 364, eventcenter 356, ftpserver 113, g25 183, iconlib 51, ingressprotection 169, ipdb 155, ipfilter 247, logscenter 306, luckyid 134, luckypanel 269, messagechannels 147, nativepasskey 166, portforward 70, reverseproxy 194, reverseproxy_raw 26, securitygroups 175, ssl 65, storage 59, stun 69, thirdparty 194, webdav 83, webterminal 150, wol 46.
+- **Rust's own 18 E2E suites** were reconciled to the restored-go contract where they conflicted (Local timezone / cron baseline removed / group error codes / AliyunPan auth_check contract / statistics thresholds + unsupported JSON 404s / PF UDP goroutine default 1024 / webterminal defaults 20,60 / SSL ACME email / ingress endpoints 31 / official Vue default at root and WASM shell at `/lucky/wasm/`): all suites 0 failed (core 345, ssl 161, etc.).
+- **Frontend**: `web/static/` official assets hash-compared with official 3.10.0 site: 370/370 identical, 0 content diffs (Rust additionally keeps 3 WASM files for the optional Yew console). Default `/` and `/lucky/` serve the official Vue SPA; root smoke 34/0, official Vue E2E 107/0.
+- **Memory**: final musl raw idle **23,828 kB (~23.3 MiB)** RSS (anon 6,952 kB, file 16,876 kB); UPX **25,440 kB (~24.8 MiB)**; earlier stale pre-lazy musl artifact was ~44.8 MiB. Official ~103.4 MiB, restored-go ~29 MiB.
+- **Release artifacts**: musl raw 32,736,704 B sha256 `4b614b1b38e3c03e79c19384bebfe2f2134934bc22a4b60f966886eab6a48b15`; UPX 8,997,556 B sha256 `de5d68873794ceaf6c6391d3f6ad2326fa81257c29d9239f2354972aa3ab9965`; ready-to-serve ~649 ms raw / ~1,962 ms UPX.
