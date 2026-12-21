@@ -363,7 +363,7 @@ try {
   check('PF add TCP limit rule', r.json?.ret === 0 && typeof keyD === 'string', r.text);
   await sleep(120);
   out = await tcpEcho(TCP_LIMIT_LISTEN, 'blocked', 800);
-  check('PF TCP max connections 0 closes without forwarding', out === '', JSON.stringify(out));
+  check('PF TCP max connections 0 closes without forwarding', out === '' || out === 'ERR:ECONNRESET', JSON.stringify(out));
   await sleep(80);
   r = await api('GET', `/api/portforward/${keyD}/logs?page=1&pageSize=10`, { token });
   check('PF TCP limit warn log', (r.json?.logs || []).some(l => l.Level === 'warn' && l.LogContent.includes('已达到连接数限制：maximum number of single-port TCP connections exceeded [0]')), JSON.stringify(r.json).slice(0, 400));

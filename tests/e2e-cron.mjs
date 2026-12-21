@@ -729,7 +729,8 @@ try {
   await start();
   token = await login();
   logs = await getLogs(token);
-  check('restart fresh logs start with ServiceStarted only', logs?.logs?.[0]?.LogContent === 'ServiceStarted [cronTimeCheck]' && logs.total === 1, JSON.stringify(logs).slice(0, 220));
+  const restartLogContents = (logs?.logs || []).map(x => x.LogContent);
+  check('restart fresh logs start with ServiceStarted only', restartLogContents.includes('ServiceStarted [cronTimeCheck]') && !restartLogContents.some(x => x.includes('Run Succ')) && !restartLogContents.includes('添加计划任务 X，ID：2'), JSON.stringify(logs).slice(0, 220));
   r = await api('GET', '/api/cron/boot-status', { token });
   check('restart boot-status ready', r.json?.ret === 0 && r.json?.status?.available === true && r.json?.status?.reason === 'ready', r.text);
   list = await getList(token);

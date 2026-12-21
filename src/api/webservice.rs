@@ -2202,9 +2202,12 @@ pub async fn statistics_storage_usage(State(state): State<Arc<AppState>>) -> Res
 }
 
 pub async fn statistics_storage_thresholds(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
-    let cap: i64 = q(&uri, "limitBytes").or_else(|| q(&uri, "maxStorageBytes")).and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
+    let cap: i64 = q(&uri, "limitBytes").and_then(|v| v.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(0);
     if cap <= 0 {
         return Json(json!({"msg": "invalid statistics storage capacity", "ret": 1})).into_response();
+    }
+    if !stats_enabled(&state) {
+        return Json(json!({"msg": "statistics storage thresholds unavailable", "ret": 1})).into_response();
     }
     Json(json!({
         "ret": 0,
@@ -2696,7 +2699,7 @@ pub async fn update_sub_rule_group(State(state): State<Arc<AppState>>, Path((rul
     let b = parse_body(&body);
     let cfg = state.config.snapshot();
     let Some(rule) = ws_rule_exists(&cfg, &rule_key) else {
-        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
     };
     let Some(sub) = (if sub_key == rule_key { rule.get("DefaultProxy").cloned() } else {
         rule.get("ProxyList").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|s| s.get("Key").and_then(|v| v.as_str()) == Some(sub_key.as_str())).cloned())
@@ -4260,7 +4263,7 @@ pub async fn rule_option_get(
 ) -> Response {
     let cfg = state.config.snapshot();
     let Some(rule_now) = ws_rule_exists(&cfg, &rule_key) else {
-        return Json(json!({"msg": format!("WebServiceRuleNotFound [{}]", rule_key), "ret": 12})).into_response();
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 1})).into_response();
     };
     let rule_name = rule_now.get("RuleName").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let Some(enable) = (match opt.as_str() {
@@ -4323,7 +4326,7 @@ async fn rule_logs_impl(
 ) -> Response {
     let cfg = state.config.snapshot();
     let Some(rule) = ws_rule_exists(&cfg, rule_key) else {
-        return Json(json!({"msg": format!("ItemNotFoundForKey {}", sub_key), "ret": 12})).into_response();
+        return Json(json!({"msg": format!("ItemNotFoundForKey {}", rule_key), "ret": 12})).into_response();
     };
     let sub = if sub_key == rule_key {
         rule.get("DefaultProxy").cloned()
