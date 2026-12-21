@@ -375,8 +375,10 @@ concurrency 32, 3 s × 3 runs median. restored-go had 0 errors on all paths.
 | `/static/css/...css` (316 KB) | 715 | 7,140 (9.99×, 2.26 GB/s) | 613 | 2,654 (4.33×) |
 | `/api/status` (auth) | 3,255 | 20,421 (6.27×) | 3,051 | 17,849 (5.85×) |
 
-\* official `/` reported connection errors under the Go load client (68,488
-HTTP / 43,065 HTTPS over 3 runs); other official paths had 0 errors.
+\* official `/` reported errors under the Go load client (68,488 HTTP /
+43,065 HTTPS over 3 runs); a status-counting raw client later showed official
+returns **HTTP 429 rate-limit responses** under high request rates (not TCP
+connection resets). Other official paths had 0 errors.
 
 Changes:
 - `statusws.go`: shared 250 ms cached `/proc` metrics snapshot
@@ -392,5 +394,57 @@ Changes:
   fallback; larger files keep kernel `sendfile` via `http.ServeFile`).
 - Profiling artifacts and comparison viewer: `bench/index.html` + SVG/PNG flame
   graphs (before/after `/api/status`, before static CSS).
-- Regression: all 25 restored-go e2e suites pass with 0 failed
-  (core 49/0, g25 183/0, cron 113/0, ddns 364/0, ...); `go test ./...` pass.
+- Regression: all 26 restored-go e2e suites pass with 0 failed
+  (including new `e2e_reverseproxy_raw.mjs` 26/0; `e2e_reverseproxy.mjs`
+  194/0); `go test ./...` pass.
+
+### Reverse proxy engine (raw HTTP/1.1 + splice zero-copy)
+
+Additional optimization layered on the fast path (commit `2febff9`):
+- `reverseproxy_raw.go`: for plain HTTP single-target rules without TLS,
+  subrules, Basic Auth, WebAuth or UA filters, a hand-written HTTP/1.1 proxy
+  bypasses `net/http.Server` and `httputil.ReverseProxy`:
+  - compiled target + header actions, pooled backend connections, coalesced
+    request headers/small bodies (≤16 KiB) in one write, buffered small
+    responses (≤32 KiB) in one client write;
+  - kernel zero-copy via Linux `splice(2)` (`TCPConn.ReadFrom` with
+    `io.LimitReader`) for response bodies >32 KiB (backend→client) and large
+    upload bodies (client→backend);
+  - chunked request/response relay, `Expect: 100-continue` handled locally,
+    Upgrade/WebSocket tunnel, CORS, IP/proto/bridge headers, 502 error page,
+    keep-alive, compressed/conditional paths fall back to net/http fast path;
+  - statistics + access log supported (1000-entry ring, maps reused in place,
+    per-second timestamp cache); single-pass header extraction, batched
+    client/backend deadlines, per-connection response buffer reuse.
+- Fallback remains the optimized `net/http` fast path (compiled targets +
+  shared pooled transport) for TLS/HTTPS upstreams/subrules/auth/UA filters.
+
+Measured on 2 vCPU container, loopback, local Go raw backend (375 B JSON /
+256 KiB `/big`), minimal raw HTTP/1.1 client `bench/rpbench.go` c=32, 3 s × 3
+median (restored-go 0 errors):
+
+| Path / mode | rps | p50 / p99 ms | throughput |
+|---|---:|---:|---:|
+| `/` stats+accesslog off | 35,889 | 0.85 / 2.09 | 13.4 MB/s |
+| `/` default (stats+accesslog on) | 31,162 | 0.97 / 2.51 | 11.6 MB/s |
+| `/big` 256 KiB off | 7,175 | 4.22 / 9.91 | 1,880.8 MB/s |
+| `/big` 256 KiB default | 7,009 | 4.32 / 10.03 | 1,837.5 MB/s |
+| direct backend `/` / `/big` ceiling | 92,669 / 10,646 | 0.25 / 2.04, 2.65 / 8.75 | 34.7 MB/s, 2,791.0 MB/s |
+| standard h1bench `/` default / off | 19,263 / 21,029 | — | client CPU-bound |
+
+- Official binary comparison (fresh process, same rule/backend): under the raw
+  client official returns **HTTP 429** rate-limit storms for small responses
+  (936–2,389 successful 200 rps plus 11,606–29,531 429s per 2 s); `h1bench`
+  3 s = 3,070 / 2,428 successful rps with 15,322 / 13,811 non-2xx errors.
+  Official `/big` (below its rate threshold) = 1,795–2,388 rps / 470.5–626.1
+  MB/s. Earlier `bench/index.html` wording "connection errors" corrected:
+  these are HTTP 429 responses, not TCP resets.
+- Progression: h1bench baseline ~6.5k rps (/big 2.87k / ~750 MB/s) → fast path
+  10.9k (/big 3.1k) → raw 21k (/big 5.5k / 1.45 GB/s) → final rawbench 35.9k
+  (/big 1.88 GB/s). CPU profile at saturation: ~74% syscalls (write ~57%),
+  ~26% user; client+proxy+backend share 2 vCPUs.
+- Artifacts/docs: `bench/index.html` (reverse-proxy section), `bench/rpbench.go`
+  (reproducible raw client), `restored-go/test/e2e_reverseproxy_raw.mjs`
+  **26/0** (covers raw GET/POST/chunked/splice/Upgrade/502/keepalive/log ring
+  wrap 1005 requests/stats/concurrency), full restored-go batch **26 suites 0
+  failed**; `go test ./...` pass.

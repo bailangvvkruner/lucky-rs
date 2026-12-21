@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>restored-go CPU Flame Graphs &amp; Benchmark</title>
 <style>body{font-family:system-ui,sans-serif;margin:24px;background:#111;color:#eee}h1{font-size:20px}h2{font-size:16px;margin-top:28px}img{max-width:100%;border:1px solid #444;background:#f7f7f7}p{color:#bbb;max-width:1400px;font-size:13px;line-height:1.55}a{color:#6cf}table{border-collapse:collapse;font-size:13px;margin:10px 0}td,th{border:1px solid #444;padding:4px 10px;text-align:right}td:first-child,th:first-child{text-align:left}code{background:#222;padding:1px 5px;border-radius:3px}</style></head><body>
 <h1>restored-go 性能优化 &amp; CPU 火焰图</h1>
-<p>环境：Debian 12 容器，2 vCPU，loopback。客户端：Go HTTP/1.1 keep-alive <code>/tmp/h1bench</code>，concurrency 32，duration 3s × 3 轮取中位数。restored-go 全部 0 error；官方原版 <code>/</code> 在该客户端下存在连接错误（HTTP 3 轮共 68,488、HTTPS 3 轮共 43,065），其余路径 0 error。两套服务使用相同官方 Vue 静态资源目录 <code>/workspace/lucky-official/site</code>。</p>
+<p>环境：Debian 12 容器，2 vCPU，loopback。客户端：Go HTTP/1.1 keep-alive <code>/tmp/h1bench</code>，concurrency 32，duration 3s × 3 轮取中位数。restored-go 全部 0 error；官方原版 <code>/</code> 在该客户端下出现大量错误（HTTP 3 轮共 68,488、HTTPS 3 轮共 43,065）——后续状态计数客户端确认官方在高请求速率下返回 <b>HTTP 429 限流响应</b>，并非 TCP 连接断开；其余路径 0 error。两套服务使用相同官方 Vue 静态资源目录 <code>/workspace/lucky-official/site</code>。</p>
 <table>
 <tr><th>协议 / 路径</th><th>官方原版中位 rps</th><th>restored-go 中位 rps</th><th>倍率</th><th>restored p50/p99 (ms)</th><th>restored 吞吐</th></tr>
 <tr><td>HTTP /version</td><td>12,740</td><td>22,454</td><td>1.76×</td><td>1.25 / 4.78</td><td>1.7 MB/s</td></tr>
@@ -20,6 +20,25 @@
 <li><b>JWT 校验缓存</b>：<code>auth.go</code> 缓存已通过 HS256 验签 + claims 解析的 token 直到 exp（<code>sync.Map</code>）；<code>revokeToken</code>/<code>revokeAllTokens</code> 同步失效。旧剖面中 <code>validateToken</code> 占 20.1% cum（<code>sha256.blockGeneric</code> 等）。</li>
 <li><b>静态资源混合策略</b>：≤64 KiB 的小文件（如 8.7 KB 的 <code>index.html</code>）走内存缓存（2s 重验证、总量上限 16 MiB、Range/条件请求回退 <code>http.ServeFile</code>）；更大的资源（316 KB CSS、JS 等）继续走内核零拷贝 <code>sendfile</code>。实测把所有静态文件都塞进内存缓存时 CSS 反而从 7,140 降到 6,743 rps，因此保留混合策略。</li>
 <li><b>预编码固定响应</b>：<code>/version</code>、<code>/lucky/version</code> 直接写预分配字节，避免每请求 map + json 编码。</li>
+</ul>
+<h2>反向代理优化（raw HTTP/1.1 引擎 + splice 零拷贝）</h2>
+<p>规则为普通明文 HTTP 单目标反向代理（<code>DefaultProxy</code>，无子规则、无 BasicAuth/WebAuth/UA 过滤；TLS、认证、子规则等复杂规则仍走优化后的 <code>net/http</code> fast path）。负载客户端：仓库内极小原始 HTTP/1.1 keep-alive 客户端 <code>bench/rpbench.go</code>（绕过 <code>net/http</code> 客户端开销；同时给出标准 <code>/tmp/h1bench</code> 结果以作对照），concurrency 32，时长 3s × 3 轮取中位数，后端为本地 Go raw HTTP 服务（375 B JSON，<code>/big</code> 为 256 KiB 二进制）。直接访问后端（无代理）为上限参考。</p>
+<table>
+<tr><th>路径 / 模式</th><th>rps</th><th>p50 / p99 (ms)</th><th>吞吐</th><th>说明</th></tr>
+<tr><td>/（无统计/无访问日志）</td><td>35,889</td><td>0.85 / 2.09</td><td>13.4 MB/s</td><td>raw 引擎，0 error</td></tr>
+<tr><td>/（默认：统计 + 访问日志开启）</td><td>31,162</td><td>0.97 / 2.51</td><td>11.6 MB/s</td><td>raw 引擎，0 error</td></tr>
+<tr><td>/big 256 KiB（无统计/无日志）</td><td>7,175</td><td>4.22 / 9.91</td><td>1,880.8 MB/s</td><td>响应体 splice 零拷贝，0 error</td></tr>
+<tr><td>/big 256 KiB（默认统计+日志）</td><td>7,009</td><td>4.32 / 10.03</td><td>1,837.5 MB/s</td><td>响应体 splice 零拷贝，0 error</td></tr>
+<tr><td>直连后端 /（上限参考）</td><td>92,669</td><td>0.25 / 2.04</td><td>34.7 MB/s</td><td>无代理，2 syscalls/req</td></tr>
+<tr><td>直连后端 /big（上限参考）</td><td>10,646</td><td>2.65 / 8.75</td><td>2,791.0 MB/s</td><td>无代理</td></tr>
+<tr><td>/ 标准 Go 客户端 h1bench（默认 / 无统计）</td><td>19,263 / 21,029</td><td>—</td><td>—</td><td>h1bench 自身 CPU 受限（约 20k rps 封顶）</td></tr>
+</table>
+<p>官方原版同规则同后端对照（新进程，2s，<code>bench/rpbench.go</code> 状态计数）：小响应高并发下官方持续返回 <b>HTTP 429</b>，2s 内成功 200 仅 936–2,389 rps，同时产生 11,606–29,531 个 429（总请求 8,186–15,696 rps）；<code>h1bench</code> 3s 得到 3,070 / 2,428 个成功请求与 15,322 / 13,811 个非 2xx 错误。官方 <code>/big</code>（请求速率低于其限流阈值）为 1,795–2,388 rps / 470.5–626.1 MB/s。因此官方在饱和压测下无法作为干净的上限对照；restored-go 无 429/连接错误。</p>
+<ul style="color:#bbb;max-width:1400px;font-size:13px;line-height:1.6">
+<li><b>raw HTTP/1.1 引擎</b>（<code>reverseproxy_raw.go</code>）：绕过 <code>net/http.Server</code> 与 <code>httputil.ReverseProxy</code>，预编译目标/请求头动作，按客户端连接复用单条后端连接（<code>channel</code> 连接池），请求头与小请求体（≤16 KiB）合并为一次后端写，小响应体（≤32 KiB）合并为一次客户端写；支持 keep-alive、分块请求/响应、<code>Expect: 100-continue</code>、Upgrade/WebSocket 隧道、CORS、IP/Proto/Bridge 头、自定义头动作、502 错误页、统计与访问日志（1000 条环形复用）。</li>
+<li><b>内核零拷贝 splice</b>：大响应体（&gt;32 KiB）与大于缓冲的大请求体通过 <code>TCPConn.ReadFrom(io.LimitReader(...))</code> 走 Linux <code>splice(2)</code>（后端↔客户端 socket 间不经过用户态拷贝）；小响应仍走合并写，避免小包 splice 的管道 syscall 开销。</li>
+<li><b>热路径瘦身</b>：连接读超时改为每 128 个请求批量刷新、单连接复用响应缓冲、保存响应输出缓冲避免每请求 <code>growslice</code>、单遍解析所需请求/响应头、<code>Connection</code> token 单遍判定、直接 append bridge token 避免字符串分配、访问日志环形复用 map + 秒级时间字符串缓存、统计/日志统一在原有 manager 锁内更新。CPU 剖面中 syscall 占 ~74%（<code>write</code> 约 57%），用户态已压到 ~26%；2 个共享 vCPU 上客户端+代理+后端共同竞争 CPU。</li>
+<li><b>对比进展</b>：旧路径 h1bench 约 6.5k rps（/big 2.87k，约 750 MB/s）→ fast path 10.9k → raw 引擎 21k（/big 5.5k / 1.45 GB/s）→ 最终 rawbench 35.9k rps，/big 7.18k / 1.88 GB/s；E2E 覆盖见 <code>test/e2e_reverseproxy_raw.mjs</code>（26/0，含 1005 请求日志环回绕与统计计数）。</li>
 </ul>
 <h2>优化后 /api/status CPU 火焰图（20,536 rps, c=64, 10s, 总采样 8.48s）</h2>
 <p>热点已转到 <code>net/http</code> 读写与 syscall：<code>Server.ServeHTTP</code> 仅 11.7% CPU，<code>Syscall6</code> 30.1% flat；旧热点 <code>g25State.snapshot</code> / <code>os.ReadFile</code> / <code>validateToken</code> 全部消失。</p>
