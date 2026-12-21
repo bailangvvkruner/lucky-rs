@@ -1,5 +1,5 @@
 //! LogsCenter on-disk NDJSON segment store, LKCF-compatible manifest/catalog
-//! metadata, zstd compression (via system libzstd) and ZIP helpers.
+//! metadata, zstd compression (statically linked zstd crate) and ZIP helpers.
 use chrono::{Local, SecondsFormat, TimeZone};
 use flate2::read::DeflateDecoder;
 use flate2::write::DeflateEncoder;
@@ -9,13 +9,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::ffi::CString;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
-use std::os::raw::{c_int, c_void};
 use std::path::{Component, Path, PathBuf};
-use std::sync::OnceLock;
 
 pub const MAX_SCAN_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -893,137 +890,14 @@ pub fn write_manifest(dir: &str, man: &mut Manifest) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------- zstd via system libzstd (dlopen, no extra crate) ----------------
-#[repr(C)]
-struct ZstdInBuffer {
-    src: *const c_void,
-    size: usize,
-    pos: usize,
-}
-#[repr(C)]
-struct ZstdOutBuffer {
-    dst: *mut c_void,
-    size: usize,
-    pos: usize,
-}
-type ZstdCompressFn = unsafe extern "C" fn(*mut c_void, usize, *const c_void, usize, c_int) -> usize;
-type ZstdCompressBoundFn = unsafe extern "C" fn(usize) -> usize;
-type ZstdIsErrorFn = unsafe extern "C" fn(usize) -> u32;
-type ZstdGetFrameContentSizeFn = unsafe extern "C" fn(*const c_void, usize) -> u64;
-type ZstdDecompressFn = unsafe extern "C" fn(*mut c_void, usize, *const c_void, usize) -> usize;
-type ZstdCreateDStreamFn = unsafe extern "C" fn() -> *mut c_void;
-type ZstdInitDStreamFn = unsafe extern "C" fn(*mut c_void) -> usize;
-type ZstdDecompressStreamFn = unsafe extern "C" fn(*mut c_void, *mut ZstdOutBuffer, *mut ZstdInBuffer) -> usize;
-type ZstdFreeDStreamFn = unsafe extern "C" fn(*mut c_void) -> usize;
-
-struct ZstdLib {
-    _handle: *mut c_void,
-    compress: ZstdCompressFn,
-    compress_bound: ZstdCompressBoundFn,
-    is_error: ZstdIsErrorFn,
-    get_frame_content_size: ZstdGetFrameContentSizeFn,
-    decompress: ZstdDecompressFn,
-    create_dstream: ZstdCreateDStreamFn,
-    init_dstream: ZstdInitDStreamFn,
-    decompress_stream: ZstdDecompressStreamFn,
-    free_dstream: ZstdFreeDStreamFn,
-}
-unsafe impl Send for ZstdLib {}
-unsafe impl Sync for ZstdLib {}
-
-static ZSTD_LIB: OnceLock<Option<ZstdLib>> = OnceLock::new();
-
-fn load_zstd() -> Option<&'static ZstdLib> {
-    ZSTD_LIB
-        .get_or_init(|| unsafe {
-            let handle = libc::dlopen(b"libzstd.so.1\0".as_ptr() as *const i8, libc::RTLD_NOW);
-            if handle.is_null() {
-                return None;
-            }
-            macro_rules! sym {
-                ($name:literal, $ty:ty) => {{
-                    let c = CString::new($name).ok()?;
-                    let p = libc::dlsym(handle, c.as_ptr());
-                    if p.is_null() {
-                        return None;
-                    }
-                    std::mem::transmute::<*mut c_void, $ty>(p)
-                }};
-            }
-            Some(ZstdLib {
-                _handle: handle,
-                compress: sym!("ZSTD_compress", ZstdCompressFn),
-                compress_bound: sym!("ZSTD_compressBound", ZstdCompressBoundFn),
-                is_error: sym!("ZSTD_isError", ZstdIsErrorFn),
-                get_frame_content_size: sym!("ZSTD_getFrameContentSize", ZstdGetFrameContentSizeFn),
-                decompress: sym!("ZSTD_decompress", ZstdDecompressFn),
-                create_dstream: sym!("ZSTD_createDStream", ZstdCreateDStreamFn),
-                init_dstream: sym!("ZSTD_initDStream", ZstdInitDStreamFn),
-                decompress_stream: sym!("ZSTD_decompressStream", ZstdDecompressStreamFn),
-                free_dstream: sym!("ZSTD_freeDStream", ZstdFreeDStreamFn),
-            })
-        })
-        .as_ref()
-}
-
+// ---------------- zstd (statically linked zstd crate, works on musl/OpenWrt) ----------------
 pub fn zstd_compress(data: &[u8]) -> Result<Vec<u8>, String> {
-    let lib = load_zstd().ok_or_else(|| "libzstd unavailable".to_string())?;
-    unsafe {
-        let bound = (lib.compress_bound)(data.len());
-        let mut out = vec![0u8; bound.max(1)];
-        let n = (lib.compress)(out.as_mut_ptr() as *mut c_void, out.len(), data.as_ptr() as *const c_void, data.len(), 3);
-        if (lib.is_error)(n) != 0 {
-            return Err("zstd compress failed".into());
-        }
-        out.truncate(n);
-        Ok(out)
-    }
+    zstd::bulk::compress(data, 3).map_err(|e| format!("zstd compress failed: {e}"))
 }
 
 pub fn zstd_decompress(data: &[u8]) -> Result<Vec<u8>, String> {
-    let lib = load_zstd().ok_or_else(|| "libzstd unavailable".to_string())?;
-    unsafe {
-        let fcs = (lib.get_frame_content_size)(data.as_ptr() as *const c_void, data.len());
-        if fcs != u64::MAX && fcs != u64::MAX - 1 {
-            let size = fcs as usize;
-            let mut out = vec![0u8; size.max(1)];
-            let n = (lib.decompress)(out.as_mut_ptr() as *mut c_void, size, data.as_ptr() as *const c_void, data.len());
-            if (lib.is_error)(n) != 0 {
-                return Err("zstd decompress failed".into());
-            }
-            out.truncate(n);
-            return Ok(out);
-        }
-        let ds = (lib.create_dstream)();
-        if ds.is_null() {
-            return Err("zstd dstream create failed".into());
-        }
-        let init = (lib.init_dstream)(ds);
-        if (lib.is_error)(init) != 0 {
-            (lib.free_dstream)(ds);
-            return Err("zstd init failed".into());
-        }
-        let mut out = Vec::new();
-        let mut inb = ZstdInBuffer { src: data.as_ptr() as *const c_void, size: data.len(), pos: 0 };
-        let mut chunk = vec![0u8; 65536];
-        loop {
-            let mut outb = ZstdOutBuffer { dst: chunk.as_mut_ptr() as *mut c_void, size: chunk.len(), pos: 0 };
-            let rc = (lib.decompress_stream)(ds, &mut outb, &mut inb);
-            if (lib.is_error)(rc) != 0 {
-                (lib.free_dstream)(ds);
-                return Err("zstd stream decompress failed".into());
-            }
-            out.extend_from_slice(&chunk[..outb.pos]);
-            if rc == 0 && inb.pos >= inb.size {
-                break;
-            }
-            if outb.pos == 0 && inb.pos == inb.size {
-                break;
-            }
-        }
-        (lib.free_dstream)(ds);
-        Ok(out)
-    }
+    zstd::stream::decode_all(std::io::Cursor::new(data))
+        .map_err(|e| format!("zstd decompress failed: {e}"))
 }
 
 pub fn read_records_file(path: &str, compressed: bool) -> Result<Vec<Record>, String> {

@@ -77,60 +77,7 @@ fn lkcf_header_valid(h: &[u8]) -> bool {
 }
 
 fn zstd_decompress_via_system(data: &[u8]) -> Result<Vec<u8>, String> {
-    #[cfg(unix)]
-    {
-        use std::ffi::{c_char, c_int, c_void, CString};
-        unsafe extern "C" {
-            fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
-            fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-        }
-        let lib_name = CString::new("libzstd.so.1").unwrap();
-        let lib = unsafe { dlopen(lib_name.as_ptr(), 1) };
-        if lib.is_null() {
-            return Err("libzstd unavailable".into());
-        }
-        let get_size_sym = CString::new("ZSTD_getFrameContentSize").unwrap();
-        let decomp_sym = CString::new("ZSTD_decompress").unwrap();
-        let is_err_sym = CString::new("ZSTD_isError").unwrap();
-        let get_size: extern "C" fn(*const c_void, usize) -> u64 = unsafe {
-            std::mem::transmute(dlsym(lib, get_size_sym.as_ptr()))
-        };
-        let decompress: extern "C" fn(*mut c_void, usize, *const c_void, usize) -> usize = unsafe {
-            std::mem::transmute(dlsym(lib, decomp_sym.as_ptr()))
-        };
-        let is_error: extern "C" fn(usize) -> u32 = unsafe {
-            std::mem::transmute(dlsym(lib, is_err_sym.as_ptr()))
-        };
-        let src = data.as_ptr() as *const c_void;
-        let size = get_size(src, data.len());
-        let mut cap: usize = if size == u64::MAX || size == u64::MAX - 1 || size > (256u64 << 20) {
-            4usize << 20
-        } else {
-            size as usize
-        };
-        if cap == 0 {
-            cap = 64 << 10;
-        }
-        loop {
-            let mut out = vec![0u8; cap];
-            let n = decompress(out.as_mut_ptr() as *mut c_void, cap, src, data.len());
-            if is_error(n) != 0 {
-                // Retry with a larger buffer once or twice for unknown-size frames.
-                if size == u64::MAX && cap < (64usize << 20) {
-                    cap *= 4;
-                    continue;
-                }
-                return Err("zstd decompress failed".into());
-            }
-            out.truncate(n);
-            return Ok(out);
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = data;
-        Err("zstd unsupported".into())
-    }
+    zstd::stream::decode_all(std::io::Cursor::new(data)).map_err(|_| "zstd decompress failed".into())
 }
 
 pub fn encode_lkcf(plain: &[u8]) -> Result<Vec<u8>, String> {
