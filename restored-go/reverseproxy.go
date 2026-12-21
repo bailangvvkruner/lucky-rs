@@ -101,6 +101,7 @@ type rpListener struct {
 	enableTLS bool
 	ln        net.Listener
 	srv       *http.Server
+	raw       *rpRawServer
 }
 
 type reverseproxyManager struct {
@@ -214,11 +215,14 @@ func (m *reverseproxyManager) close() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for k, l := range m.listeners {
+		if l.raw != nil {
+			_ = l.raw.Close()
+		}
 		if l.srv != nil {
-			l.srv.Close()
+			_ = l.srv.Close()
 		}
 		if l.ln != nil {
-			l.ln.Close()
+			_ = l.ln.Close()
 		}
 		delete(m.listeners, k)
 	}

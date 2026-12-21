@@ -55,6 +55,9 @@ func (m *reverseproxyManager) reconcileListenersLocked() {
 			continue
 		}
 		sig := fmt.Sprintf("%s|%s|%d|%v|%d", rule.Network, rule.ListenIP, rule.ListenPort, rule.EnableTLS, rule.TLSMinVersion)
+		if !rule.EnableTLS && m.rpRawEligible(m.runtime.byKey[rule.Key]) {
+			sig = "raw|" + sig + "|" + rpRuleVersion(raw)
+		}
 		desired[rule.Key] = &rpListener{
 			ruleKey: rule.Key, sig: sig, port: rule.ListenPort, network: rule.Network,
 			listenIP: rule.ListenIP, enableTLS: rule.EnableTLS,
@@ -65,6 +68,9 @@ func (m *reverseproxyManager) reconcileListenersLocked() {
 		des, ok := desired[key]
 		if ok && des.sig == cur.sig {
 			continue
+		}
+		if cur.raw != nil {
+			_ = cur.raw.Close()
 		}
 		if cur.srv != nil {
 			_ = cur.srv.Close()
@@ -93,7 +99,10 @@ func (m *reverseproxyManager) reconcileListenersLocked() {
 			continue
 		}
 		ruleRaw := m.rules[idx]
-		rule := rpBuildRuleConfig(ruleRaw)
+		rule := m.runtime.byKey[key]
+		if rule == nil {
+			rule = rpBuildRuleConfig(ruleRaw)
+		}
 		netw, addr := rpListenNetwork(rule)
 		ln, err := net.Listen(netw, addr)
 		if err != nil {
@@ -107,19 +116,30 @@ func (m *reverseproxyManager) reconcileListenersLocked() {
 			tlsCfg := m.rpTLSConfig(rule)
 			actual = tls.NewListener(ln, tlsCfg)
 		}
-		srv := &http.Server{
-			Handler:           http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { m.handleProxyRequest(w, r, key) }),
-			ReadHeaderTimeout: 30 * time.Second,
+		var srv *http.Server
+		var rawSrv *rpRawServer
+		if !rule.EnableTLS && m.rpRawEligible(rule) {
+			rawSrv = newRPRawServer(m, rule, ln)
+		} else {
+			srv = &http.Server{
+				Handler:           http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { m.handleProxyRequest(w, r, key) }),
+				ReadHeaderTimeout: 30 * time.Second,
+			}
 		}
 		l := &rpListener{
 			ruleKey: key, sig: des.sig, port: rule.ListenPort, network: rule.Network,
-			listenIP: rule.ListenIP, enableTLS: rule.EnableTLS, ln: actual, srv: srv,
+			listenIP: rule.ListenIP, enableTLS: rule.EnableTLS, ln: actual, srv: srv, raw: rawSrv,
 		}
 		m.listeners[key] = l
 		delete(m.ruleMessages, key)
 		m.addLogLocked("info", fmt.Sprintf("Web 服务主规则 %s 的 %s 服务已启动：%s :%d", rule.Name, rpProtoName(rule.EnableTLS), rpDisplayNetwork(rule.Network), rule.ListenPort))
 		go func(l *rpListener, ruleName string, proto string, netName string) {
-			err := l.srv.Serve(l.ln)
+			var err error
+			if l.raw != nil {
+				err = l.raw.Serve()
+			} else {
+				err = l.srv.Serve(l.ln)
+			}
 			if err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
 				m.mu.Lock()
 				m.addLogLocked("error", fmt.Sprintf("Web 服务主规则 %s 的 %s 服务异常停止：%s :%d：%v", ruleName, proto, netName, l.port, err))
@@ -1129,6 +1149,53 @@ func rpStatAdd(entry map[string]any, key string, delta int64) {
 	entry[key] = cur + delta
 }
 
+func (m *reverseproxyManager) recordProxyStatsLocked(ruleKey string, proxy *rpProxyConfig, status int, bytesIn, bytesOut int64) {
+	if proxy == nil {
+		return
+	}
+	idx := m.findRuleLocked(ruleKey)
+	if idx < 0 {
+		return
+	}
+	rule := m.rules[idx]
+	if boolField(rule, "DisableStatistics") {
+		return
+	}
+	sm := rpEnsureRuleStatsLocked(m, rule)
+	rpStatAdd(sm, "TrafficIn", bytesIn)
+	rpStatAdd(sm, "TrafficOut", bytesOut)
+	var entry map[string]any
+	if proxy.Key == ruleKey {
+		entry, _ = sm["DefaultProxy"].(map[string]any)
+	} else if pl, ok := sm["ProxyList"].(map[string]any); ok {
+		entry, _ = pl[proxy.Key].(map[string]any)
+		if entry == nil {
+			entry = rpNewStatEntry()
+			pl[proxy.Key] = entry
+		}
+	}
+	if entry != nil {
+		rpStatAdd(entry, "TrafficIn", bytesIn)
+		rpStatAdd(entry, "TrafficOut", bytesOut)
+	}
+	rpStatAdd(m.globalStats, "requests", 1)
+	rpStatAdd(m.globalStats, "bytesIn", bytesIn)
+	rpStatAdd(m.globalStats, "bytesOut", bytesOut)
+	switch {
+	case status >= 500:
+		rpStatAdd(m.globalStats, "status5xx", 1)
+	case status >= 400:
+		rpStatAdd(m.globalStats, "status4xx", 1)
+	case status >= 300:
+		rpStatAdd(m.globalStats, "status3xx", 1)
+	case status >= 200:
+		rpStatAdd(m.globalStats, "status2xx", 1)
+	}
+	if status >= 400 {
+		rpStatAdd(m.globalStats, "errors", 1)
+	}
+}
+
 func (m *reverseproxyManager) recordProxyResult(ruleKey string, proxy *rpProxyConfig, r *http.Request, status int, bytesIn, bytesOut int64, target, errMsg string, duration time.Duration) {
 	if proxy == nil {
 		return
@@ -1136,45 +1203,7 @@ func (m *reverseproxyManager) recordProxyResult(ruleKey string, proxy *rpProxyCo
 	now := time.Now().In(appLocation)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	idx := m.findRuleLocked(ruleKey)
-	if idx >= 0 {
-		rule := m.rules[idx]
-		if !boolField(rule, "DisableStatistics") {
-			sm := rpEnsureRuleStatsLocked(m, rule)
-			rpStatAdd(sm, "TrafficIn", bytesIn)
-			rpStatAdd(sm, "TrafficOut", bytesOut)
-			var entry map[string]any
-			if proxy.Key == ruleKey {
-				entry, _ = sm["DefaultProxy"].(map[string]any)
-			} else if pl, ok := sm["ProxyList"].(map[string]any); ok {
-				entry, _ = pl[proxy.Key].(map[string]any)
-				if entry == nil {
-					entry = rpNewStatEntry()
-					pl[proxy.Key] = entry
-				}
-			}
-			if entry != nil {
-				rpStatAdd(entry, "TrafficIn", bytesIn)
-				rpStatAdd(entry, "TrafficOut", bytesOut)
-			}
-			rpStatAdd(m.globalStats, "requests", 1)
-			rpStatAdd(m.globalStats, "bytesIn", bytesIn)
-			rpStatAdd(m.globalStats, "bytesOut", bytesOut)
-			switch {
-			case status >= 500:
-				rpStatAdd(m.globalStats, "status5xx", 1)
-			case status >= 400:
-				rpStatAdd(m.globalStats, "status4xx", 1)
-			case status >= 300:
-				rpStatAdd(m.globalStats, "status3xx", 1)
-			case status >= 200:
-				rpStatAdd(m.globalStats, "status2xx", 1)
-			}
-			if status >= 400 {
-				rpStatAdd(m.globalStats, "errors", 1)
-			}
-		}
-	}
+	m.recordProxyStatsLocked(ruleKey, proxy, status, bytesIn, bytesOut)
 	if proxy.EnableAccessLog {
 		key := rpLogKey(ruleKey, proxy.Key)
 		entry := map[string]any{

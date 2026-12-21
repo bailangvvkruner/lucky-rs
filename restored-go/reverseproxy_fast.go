@@ -15,11 +15,12 @@ import (
 
 // rpTarget is a pre-parsed immutable upstream target.
 type rpTarget struct {
-	raw      string
-	scheme   string
-	host     string
-	path     string
-	rawQuery string
+	raw       string
+	scheme    string
+	host      string
+	path      string
+	rawQuery  string
+	rawPrefix string
 }
 
 type rpPoolNode struct {
@@ -58,7 +59,11 @@ func rpBuildFastTarget(raw string) (*rpTarget, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &rpTarget{raw: raw, scheme: u.Scheme, host: u.Host, path: u.Path, rawQuery: u.RawQuery}, nil
+	esc := u.EscapedPath()
+	if esc == "/" {
+		esc = ""
+	}
+	return &rpTarget{raw: raw, scheme: u.Scheme, host: u.Host, path: u.Path, rawQuery: u.RawQuery, rawPrefix: strings.TrimSuffix(esc, "/")}, nil
 }
 
 func rpCanonicalHeaderKey(k string) string {
