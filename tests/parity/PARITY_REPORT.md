@@ -6,9 +6,9 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 
 ## Summary
 
-- Endpoints compared: **1**
-- Exact structural/value matches: **1**
-- Endpoints with differences: **0**
+- Endpoints compared: **162**
+- Exact structural/value matches: **159**
+- Endpoints with differences: **3**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **0**
 
@@ -16,9 +16,47 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 
 | Module | Endpoints | Matched | Diff | Official errors | Rust errors |
 |---|---:|---:|---:|---:|---:|
+| core | 21 | 19 | 2 | 0 | 0 |
+| ddns | 11 | 11 | 0 | 0 | 0 |
+| reverseproxy | 13 | 13 | 0 | 0 | 0 |
+| cron | 7 | 7 | 0 | 0 | 0 |
+| ssl | 7 | 7 | 0 | 0 | 0 |
+| stun | 2 | 2 | 0 | 0 | 0 |
+| ftpserver | 3 | 3 | 0 | 0 | 0 |
+| webdav | 2 | 2 | 0 | 0 | 0 |
+| storage | 6 | 6 | 0 | 0 | 0 |
+| webterminal | 7 | 7 | 0 | 0 | 0 |
+| wol | 4 | 4 | 0 | 0 | 0 |
+| iconlib | 2 | 2 | 0 | 0 | 0 |
+| ipdb | 5 | 5 | 0 | 0 | 0 |
+| portforward | 4 | 4 | 0 | 0 | 0 |
+| ipfilter | 11 | 11 | 0 | 0 | 0 |
+| ingressprotection | 7 | 7 | 0 | 0 | 0 |
+| securitygroups | 6 | 6 | 0 | 0 | 0 |
+| luckyid | 6 | 6 | 0 | 0 | 0 |
+| messagechannels | 8 | 8 | 0 | 0 | 0 |
+| eventcenter | 15 | 15 | 0 | 0 | 0 |
+| logscenter | 5 | 4 | 1 | 0 | 0 |
+| nativepasskey | 4 | 4 | 0 | 0 | 0 |
+| thirdPartyAuthManager | 3 | 3 | 0 | 0 | 0 |
+| luckypanel | 2 | 2 | 0 | 0 | 0 |
 | firewall | 1 | 1 | 0 | 0 | 0 |
 
 ## Differences
 
 Detailed diffs are capped at 12 entries per endpoint here; full details are in `tests/parity/parity_report.json`.
+
+### core
+
+- `/api/baseconfigure` official=200 rust=200, 3 diff(s)
+  - `netinterfaces` array-length official=5 rust=4
+  - `netinterfaces[3].addrs` array-length official=2 rust=1
+  - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
+- `/api/netinterfaces` official=200 rust=200, 1 diff(s)
+  - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
+
+### logscenter
+
+- `/api/logscenter/stats` official=200 rust=200, 1 diff(s)
+  - `stats.memoryRecords` value official=42 rust=43
 
