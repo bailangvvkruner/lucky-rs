@@ -1045,6 +1045,121 @@ pub async fn status_ws(ws: WebSocketUpgrade, State(state): State<Arc<AppState>>)
     ws.on_upgrade(move |socket| status_ws_loop(socket, state))
 }
 
+fn pb_varint(out: &mut Vec<u8>, mut v: u64) {
+    while v >= 0x80 {
+        out.push((v as u8 & 0x7f) | 0x80);
+        v >>= 7;
+    }
+    out.push(v as u8);
+}
+
+fn pb_key(out: &mut Vec<u8>, field: u32, wire: u32) {
+    pb_varint(out, ((field as u64) << 3) | wire as u64);
+}
+
+fn pb_u64(out: &mut Vec<u8>, field: u32, v: u64) {
+    pb_key(out, field, 0);
+    pb_varint(out, v);
+}
+
+fn pb_bool(out: &mut Vec<u8>, field: u32, v: bool) {
+    pb_u64(out, field, if v { 1 } else { 0 });
+}
+
+fn pb_float(out: &mut Vec<u8>, field: u32, v: f32) {
+    pb_key(out, field, 5);
+    out.extend_from_slice(&v.to_le_bytes());
+}
+
+fn pb_bytes(out: &mut Vec<u8>, field: u32, data: &[u8]) {
+    pb_key(out, field, 2);
+    pb_varint(out, data.len() as u64);
+    out.extend_from_slice(data);
+}
+
+fn pb_string(out: &mut Vec<u8>, field: u32, s: &str) {
+    pb_bytes(out, field, s.as_bytes());
+}
+
+fn parse_percent(v: Option<&Value>) -> f32 {
+    let s = v.and_then(|x| x.as_str()).unwrap_or("0");
+    s.trim().trim_end_matches('%').trim().parse::<f32>().unwrap_or(0.0)
+}
+
+fn parse_mb_bytes(v: Option<&Value>) -> u64 {
+    match v {
+        Some(Value::Number(n)) => n.as_u64().unwrap_or(0),
+        Some(Value::String(s)) => {
+            let t = s.trim();
+            let num = t.trim_end_matches("MB").trim_end_matches("mb").trim();
+            num.parse::<f64>().map(|n| (n * 1024.0 * 1024.0) as u64).unwrap_or(0)
+        }
+        _ => 0,
+    }
+}
+
+fn parse_u64_value(v: Option<&Value>) -> u64 {
+    match v {
+        Some(Value::Number(n)) => n.as_u64().unwrap_or(0),
+        Some(Value::String(s)) => s.trim().parse::<u64>().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+fn status_protobuf_payload(d: &Value) -> Vec<u8> {
+    let total_mem = d.get("totleMem").and_then(|v| v.as_u64()).unwrap_or(0);
+    let used_mem = d.get("usedMem").and_then(|v| v.as_u64()).unwrap_or(0);
+    let used_cpu = parse_percent(d.get("usedCPU"));
+    let proc_cpu = parse_percent(d.get("currentProcessUsedCPU"));
+    let goroutine = parse_u64_value(d.get("goroutine"));
+    let proc_mem = parse_mb_bytes(d.get("processUsedMem"));
+    let heap_inuse = parse_mb_bytes(d.get("HeapInuse"));
+    let handle_count = d.get("handleCount").and_then(|v| v.as_u64()).unwrap_or(0);
+    let num_gc = d.get("NumGC").and_then(|v| v.as_u64()).unwrap_or(0);
+    let net_in = d.get("netin").and_then(|v| v.as_u64()).unwrap_or(0);
+    let net_out = d.get("netout").and_then(|v| v.as_u64()).unwrap_or(0);
+    let net_in_speed = d.get("lastNetInSpeed").and_then(|v| v.as_u64()).unwrap_or(0);
+    let net_out_speed = d.get("lastNetOutSpeed").and_then(|v| v.as_u64()).unwrap_or(0);
+    let run_time = d.get("runTime").and_then(|v| v.as_str()).unwrap_or("");
+    let query_time = d.get("queryTime").and_then(|v| v.as_str()).unwrap_or("");
+
+    let mut out = Vec::with_capacity(256);
+    pb_bool(&mut out, 1, true);
+    pb_u64(&mut out, 3, total_mem);
+    pb_u64(&mut out, 4, used_mem);
+    pb_float(&mut out, 5, used_cpu);
+    pb_float(&mut out, 6, proc_cpu);
+    pb_u64(&mut out, 7, goroutine);
+    pb_u64(&mut out, 8, proc_mem);
+    pb_u64(&mut out, 9, net_in);
+    pb_u64(&mut out, 10, net_out);
+    pb_u64(&mut out, 11, net_in_speed);
+    pb_u64(&mut out, 12, net_out_speed);
+    pb_u64(&mut out, 13, handle_count);
+    pb_u64(&mut out, 14, num_gc);
+    pb_u64(&mut out, 15, heap_inuse);
+    pb_string(&mut out, 16, run_time);
+    pb_string(&mut out, 17, query_time);
+
+    let mut sample = Vec::with_capacity(96);
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    pb_u64(&mut sample, 1, now_secs);
+    pb_float(&mut sample, 2, used_cpu);
+    pb_float(&mut sample, 3, proc_cpu);
+    pb_u64(&mut sample, 4, total_mem);
+    pb_u64(&mut sample, 5, used_mem);
+    pb_u64(&mut sample, 6, net_in);
+    pb_u64(&mut sample, 7, net_out);
+    pb_u64(&mut sample, 8, net_in_speed);
+    pb_u64(&mut sample, 9, net_out_speed);
+    pb_u64(&mut sample, 10, proc_mem);
+    pb_bytes(&mut out, 50, &sample);
+    out
+}
+
 async fn status_ws_loop(mut socket: WebSocket, state: Arc<AppState>) {
     use futures_util::{SinkExt, StreamExt};
     let mut tick = tokio::time::interval(Duration::from_secs(1));
@@ -1054,27 +1169,9 @@ async fn status_ws_loop(mut socket: WebSocket, state: Arc<AppState>) {
             _ = tick.tick() => {
                 let s = state.status.status();
                 let d = s.get("data").cloned().unwrap_or_else(|| json!({}));
-                let payload = json!({
-                    "totleMem": d.get("totleMem").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "usedMem": d.get("usedMem").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "swap": 0,
-                    "usedCpu": d.get("usedCPU").and_then(|v| v.as_str()).unwrap_or("0%"),
-                    "usedCPU": d.get("usedCPU").and_then(|v| v.as_str()).unwrap_or("0%"),
-                    "currentProcessUsedCpu": d.get("currentProcessUsedCPU").and_then(|v| v.as_str()).unwrap_or("0%"),
-                    "processUsedMem": d.get("processUsedMem").and_then(|v| v.as_str()).unwrap_or("0"),
-                    "goroutine": d.get("goroutine").and_then(|v| v.as_str()).unwrap_or("0"),
-                    "handleCount": d.get("handleCount").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "numGc": d.get("NumGC").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "heapInuse": d.get("HeapInuse").and_then(|v| v.as_str()).unwrap_or("0"),
-                    "runTime": d.get("runTime").and_then(|v| v.as_str()).unwrap_or(""),
-                    "queryTime": d.get("queryTime").and_then(|v| v.as_str()).unwrap_or(""),
-                    "lastNetInSpeed": d.get("lastNetInSpeed").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "lastNetOutSpeed": d.get("lastNetOutSpeed").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "netin": d.get("netin").and_then(|v| v.as_u64()).unwrap_or(0),
-                    "netout": d.get("netout").and_then(|v| v.as_u64()).unwrap_or(0),
-                });
+                let payload = status_protobuf_payload(&d);
                 let mut enc = GzEncoder::new(Vec::new(), Compression::fast());
-                if enc.write_all(payload.to_string().as_bytes()).is_ok() {
+                if enc.write_all(&payload).is_ok() {
                     if let Ok(gz) = enc.finish() {
                         if socket.send(Message::Binary(gz.into())).await.is_err() {
                             break;

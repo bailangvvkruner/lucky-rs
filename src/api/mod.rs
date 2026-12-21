@@ -553,6 +553,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/lucky/official", get(official_html))
         .route("/lucky/official/", get(official_html))
         .route("/lucky/official/{*rest}", get(official_html))
+        .route("/lucky/official/sw.js", get(official_sw))
         .route("/lucky/static/{*path}", get(static_asset))
         .route("/lucky/logo.svg", get(static_root_asset))
         .route("/lucky/manifest.webmanifest", get(static_manifest))
@@ -582,6 +583,10 @@ async fn index_html(State(state): State<Arc<AppState>>) -> Response {
 
 async fn official_html(State(state): State<Arc<AppState>>) -> Response {
     serve_cached_file(&state, state.web_dir.join("official.html"), true).await
+}
+
+async fn official_sw(State(state): State<Arc<AppState>>) -> Response {
+    serve_cached_file(&state, state.web_dir.join("sw.js"), false).await
 }
 
 async fn lucky_login_page_config_alias(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
