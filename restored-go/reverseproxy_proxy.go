@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"crypto/rand"
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
@@ -234,32 +233,34 @@ func (m *reverseproxyManager) pickSSLCertificate(sni string) *tls.Certificate {
 // ---------- request routing ----------
 
 func (m *reverseproxyManager) handleProxyRequest(w http.ResponseWriter, r *http.Request, ruleKey string) {
-	m.mu.Lock()
-	rt := m.runtime
+	rt := m.runtimePtr.Load()
 	if rt == nil {
+		m.mu.Lock()
+		rt = m.runtime
 		m.mu.Unlock()
+	}
+	if rt == nil {
 		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	rule := rt.byKey[ruleKey]
 	if rule == nil || !rule.Enable {
-		m.mu.Unlock()
 		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	proxy, prefix := rpSelectProxy(rule, r)
 	if proxy == nil {
-		m.mu.Unlock()
 		m.writeErrorResponse(w, rt, "", http.StatusNotFound, r.URL.Path, rpClientIP(r), false, false)
 		return
 	}
-	m.mu.Unlock()
 
 	clientIP := rpClientIP(r)
 	// Global and per-proxy User-Agent filtering.
-	if blocked, ok := rpUABlocked(rt.globalUA, r.UserAgent()); ok && blocked {
-		m.writeErrorResponse(w, rt, proxy.ErrorResponseGroup, http.StatusForbidden, r.URL.Path, clientIP, false, false)
-		return
+	if rt.globalUAHasFilter {
+		if blocked, ok := rpUABlocked(rt.globalUA, r.UserAgent()); ok && blocked {
+			m.writeErrorResponse(w, rt, proxy.ErrorResponseGroup, http.StatusForbidden, r.URL.Path, clientIP, false, false)
+			return
+		}
 	}
 	if len(proxy.UserAgentfilter) > 0 || len(proxy.UserAgentRegex) > 0 {
 		mode := proxy.SafeUserAgentMode
@@ -310,6 +311,42 @@ func (m *reverseproxyManager) handleProxyRequest(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// Fast path: ordinary HTTP/1.1 requests on rules with compiled targets use
+	// direct RoundTrip and avoid httputil.ReverseProxy per-request construction.
+	if proxy.fast != nil && proxy.fast.ready {
+		target, err := rpPickProxyTargetFast(proxy, clientIP)
+		if err != nil {
+			m.writeErrorResponse(w, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, r.URL.Path, clientIP, false, false)
+			m.recordProxyResult(ruleKey, proxy, r, http.StatusBadGateway, 0, 0, "", err.Error(), 0)
+			return
+		}
+		if rpNeedsLegacyProxy(r) {
+			targetURL := &url.URL{Scheme: target.scheme, Host: target.host, Path: target.path, RawQuery: target.rawQuery}
+			m.serveProxyLegacy(w, r, rt, ruleKey, proxy, prefix, target.raw, targetURL, clientIP)
+			return
+		}
+		statsNeeded := !rule.DisableStatistics || proxy.EnableAccessLog
+		var start time.Time
+		if statsNeeded {
+			start = time.Now()
+		}
+		status, bytesOut, pErr := m.serveProxyFast(w, r, proxy, prefix, target, clientIP)
+		if pErr != nil {
+			m.writeErrorResponse(w, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, r.URL.Path, clientIP, false, false)
+			errMsg := pErr.Error()
+			if statsNeeded {
+				m.recordProxyResult(ruleKey, proxy, r, http.StatusBadGateway, rpRequestBytesIn(r), bytesOut, target.raw, errMsg, time.Since(start))
+			} else {
+				m.recordProxyResult(ruleKey, proxy, r, http.StatusBadGateway, 0, 0, target.raw, errMsg, 0)
+			}
+			return
+		}
+		if statsNeeded {
+			m.recordProxyResult(ruleKey, proxy, r, status, rpRequestBytesIn(r), bytesOut, target.raw, "", time.Since(start))
+		}
+		return
+	}
+
 	targetStr, err := m.pickTarget(ruleKey, proxy, clientIP)
 	if err != nil {
 		m.writeErrorResponse(w, rt, proxy.ErrorResponseGroup, http.StatusBadGateway, r.URL.Path, clientIP, false, false)
@@ -322,7 +359,10 @@ func (m *reverseproxyManager) handleProxyRequest(w http.ResponseWriter, r *http.
 		m.recordProxyResult(ruleKey, proxy, r, http.StatusBadGateway, 0, 0, targetStr, err.Error(), 0)
 		return
 	}
+	m.serveProxyLegacy(w, r, rt, ruleKey, proxy, prefix, targetStr, target, clientIP)
+}
 
+func (m *reverseproxyManager) serveProxyLegacy(w http.ResponseWriter, r *http.Request, rt *rpRuntime, ruleKey string, proxy *rpProxyConfig, prefix string, targetStr string, target *url.URL, clientIP string) {
 	start := time.Now()
 	origHost := r.Host
 	origPath := r.URL.Path
@@ -331,7 +371,12 @@ func (m *reverseproxyManager) handleProxyRequest(w http.ResponseWriter, r *http.
 	forwardPath := rpStripPathPrefix(origPath, prefix)
 	rec := &rpResponseWriter{ResponseWriter: w}
 	var proxyErr error
-	transport := m.getTransport(proxy)
+	var transport *http.Transport
+	if proxy.fast != nil && proxy.fast.transport != nil {
+		transport = proxy.fast.transport
+	} else {
+		transport = m.getTransport(proxy)
+	}
 	isTLS := r.TLS != nil
 
 	rp := &httputil.ReverseProxy{
@@ -436,19 +481,21 @@ func (m *reverseproxyManager) handleProxyRequest(w http.ResponseWriter, r *http.
 }
 
 func rpRandomBridge() string {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "lucky-webauth-bridge"
-	}
-	return base64.RawURLEncoding.EncodeToString(b)
+	return rpNextBridge()
 }
 
 func rpClientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil {
-		return host
+	addr := strings.TrimSpace(r.RemoteAddr)
+	if len(addr) > 0 {
+		if addr[0] == '[' {
+			if i := strings.IndexByte(addr, ']'); i > 1 {
+				return addr[1:i]
+			}
+		} else if i := strings.LastIndexByte(addr, ':'); i > 0 {
+			return addr[:i]
+		}
 	}
-	return strings.TrimSpace(r.RemoteAddr)
+	return addr
 }
 
 func rpHostOnly(hostport string) string {
@@ -686,11 +733,13 @@ func (m *reverseproxyManager) getTransport(proxy *rpProxyConfig) *http.Transport
 			KeepAlive: 30 * time.Second,
 		}).DialContext,
 		ForceAttemptHTTP2:     false,
-		MaxIdleConns:          100,
-		MaxIdleConnsPerHost:   16,
-		IdleConnTimeout:       90 * time.Second,
+		MaxIdleConns:          2048,
+		MaxIdleConnsPerHost:   512,
+		MaxConnsPerHost:       0,
+		IdleConnTimeout:       120 * time.Second,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
+		DisableCompression:    true,
 		DisableKeepAlives:     proxy.DisableLongConn,
 		TLSClientConfig: &tls.Config{
 			InsecureSkipVerify: proxy.InsecureSkipVerify, //nolint:gosec

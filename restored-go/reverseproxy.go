@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -61,6 +62,7 @@ type rpProxyConfig struct {
 	ErrorResponseGroup    string
 	HttpClientTimeout     float64
 	Other                 map[string]any
+	fast                  *rpProxyFast
 }
 
 type rpRuleConfig struct {
@@ -81,12 +83,13 @@ type rpRuleConfig struct {
 }
 
 type rpRuntime struct {
-	rules      []*rpRuleConfig
-	byKey      map[string]*rpRuleConfig
-	proxyByKey map[string]map[string]*rpProxyConfig
-	errConfig  map[string]any
-	globalUA   map[string]any
-	settings   map[string]any
+	rules             []*rpRuleConfig
+	byKey             map[string]*rpRuleConfig
+	proxyByKey        map[string]map[string]*rpProxyConfig
+	errConfig         map[string]any
+	globalUA          map[string]any
+	settings          map[string]any
+	globalUAHasFilter bool
 }
 
 type rpListener struct {
@@ -132,8 +135,9 @@ type reverseproxyManager struct {
 	discoveryJob    map[string]any
 	g25TipRead      bool
 
-	listeners map[string]*rpListener
-	runtime   *rpRuntime
+	listeners  map[string]*rpListener
+	runtime    *rpRuntime
+	runtimePtr atomic.Pointer[rpRuntime]
 
 	rrMu        sync.Mutex
 	rrCounters  map[string]uint64
@@ -691,20 +695,24 @@ func (m *reverseproxyManager) rebuildRuntimeLocked() {
 		globalUA:   cloneMapMap(m.globalUA),
 		settings:   deepCopyMap(m.settings),
 	}
+	rt.globalUAHasFilter = rpUAFilterHasRules(rt.globalUA)
 	for _, raw := range m.rules {
 		rule := rpBuildRuleConfig(raw)
 		rt.rules = append(rt.rules, rule)
 		rt.byKey[rule.Key] = rule
 		pm := map[string]*rpProxyConfig{}
 		if rule.DefaultProxy != nil {
+			m.compileRPProxy(rule.DefaultProxy)
 			pm[rule.Key] = rule.DefaultProxy
 		}
 		for _, s := range rule.SubRules {
+			m.compileRPProxy(s)
 			pm[s.Key] = s
 		}
 		rt.proxyByKey[rule.Key] = pm
 	}
 	m.runtime = rt
+	m.runtimePtr.Store(rt)
 }
 
 func rpBuildRuleConfig(raw map[string]any) *rpRuleConfig {
