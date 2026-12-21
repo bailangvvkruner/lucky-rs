@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>restored-go CPU Flame Graphs &amp; Benchmark</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;background:#111;color:#eee}h1{font-size:20px}h2{font-size:16px;margin-top:28px}img{max-width:100%;border:1px solid #444;background:#f7f7f7}p{color:#bbb;max-width:1400px;font-size:13px;line-height:1.55}a{color:#6cf}table{border-collapse:collapse;font-size:13px;margin:10px 0}td,th{border:1px solid #444;padding:4px 10px;text-align:right}td:first-child,th:first-child{text-align:left}code{background:#222;padding:1px 5px;border-radius:3px}</style></head><body>
+<h1>restored-go 性能优化 &amp; CPU 火焰图</h1>
+<p>环境：Debian 12 容器，2 vCPU，loopback。客户端：Go HTTP/1.1 keep-alive <code>/tmp/h1bench</code>，concurrency 32，duration 3s × 3 轮取中位数。restored-go 全部 0 error；官方原版 <code>/</code> 在该客户端下存在连接错误（HTTP 3 轮共 68,488、HTTPS 3 轮共 43,065），其余路径 0 error。两套服务使用相同官方 Vue 静态资源目录 <code>/workspace/lucky-official/site</code>。</p>
+<table>
+<tr><th>协议 / 路径</th><th>官方原版中位 rps</th><th>restored-go 中位 rps</th><th>倍率</th><th>restored p50/p99 (ms)</th><th>restored 吞吐</th></tr>
+<tr><td>HTTP /version</td><td>12,740</td><td>22,454</td><td>1.76×</td><td>1.25 / 4.78</td><td>1.7 MB/s</td></tr>
+<tr><td>HTTP /</td><td>2,494</td><td>17,920</td><td>7.19×</td><td>1.58 / 5.78</td><td>157.1 MB/s</td></tr>
+<tr><td>HTTP /static/css/...css (316 KB)</td><td>715</td><td>7,140</td><td>9.99×</td><td>3.96 / 12.86</td><td>2,257.6 MB/s</td></tr>
+<tr><td>HTTP /api/status (auth)</td><td>3,255</td><td>20,421</td><td>6.27×</td><td>1.37 / 5.20</td><td>10.5 MB/s</td></tr>
+<tr><td>HTTPS /version</td><td>11,180</td><td>19,359</td><td>1.73×</td><td>1.44 / 5.32</td><td>1.5 MB/s</td></tr>
+<tr><td>HTTPS /</td><td>2,546</td><td>14,527</td><td>5.71×</td><td>1.91 / 7.23</td><td>127.4 MB/s</td></tr>
+<tr><td>HTTPS /static/css/...css (316 KB)</td><td>613</td><td>2,654</td><td>4.33×</td><td>10.95 / 35.27</td><td>839.1 MB/s</td></tr>
+<tr><td>HTTPS /api/status (auth)</td><td>3,051</td><td>17,849</td><td>5.85×</td><td>1.57 / 5.76</td><td>9.2 MB/s</td></tr>
+</table>
+<h2>做了什么</h2>
+<ul style="color:#bbb;max-width:1400px;font-size:13px;line-height:1.6">
+<li><b>/proc 指标缓存</b>：<code>statusws.go</code> 中新增 250ms TTL 的共享 <code>procMetricsSnapshot</code>；此前每个 <code>/api/status</code> 请求都会 <code>os.ReadFile</code>/<code>os.ReadDir</code> 重读 <code>/proc/meminfo</code>、<code>/proc/stat</code>、<code>/proc/net/dev</code>、<code>/proc/self/status</code> 并调用 <code>runtime.ReadMemStats</code>，占旧剖面 46.4% cum（<code>Syscall6</code> flat 33.2%）。<code>/api/execgc</code> 会主动失效缓存。</li>
+<li><b>status overview 响应缓存</b>：<code>g25_core.go</code> 预序列化 JSON，原子指针 + 250ms 双检查缓存；<code>g25SystemBootTime()</code> 改为 <code>sync.Once</code>；<code>runTime</code> 由 sampler 起始时间计算，避免每请求重读。</li>
+<li><b>JWT 校验缓存</b>：<code>auth.go</code> 缓存已通过 HS256 验签 + claims 解析的 token 直到 exp（<code>sync.Map</code>）；<code>revokeToken</code>/<code>revokeAllTokens</code> 同步失效。旧剖面中 <code>validateToken</code> 占 20.1% cum（<code>sha256.blockGeneric</code> 等）。</li>
+<li><b>静态资源混合策略</b>：≤64 KiB 的小文件（如 8.7 KB 的 <code>index.html</code>）走内存缓存（2s 重验证、总量上限 16 MiB、Range/条件请求回退 <code>http.ServeFile</code>）；更大的资源（316 KB CSS、JS 等）继续走内核零拷贝 <code>sendfile</code>。实测把所有静态文件都塞进内存缓存时 CSS 反而从 7,140 降到 6,743 rps，因此保留混合策略。</li>
+<li><b>预编码固定响应</b>：<code>/version</code>、<code>/lucky/version</code> 直接写预分配字节，避免每请求 map + json 编码。</li>
+</ul>
+<h2>优化后 /api/status CPU 火焰图（20,536 rps, c=64, 10s, 总采样 8.48s）</h2>
+<p>热点已转到 <code>net/http</code> 读写与 syscall：<code>Server.ServeHTTP</code> 仅 11.7% CPU，<code>Syscall6</code> 30.1% flat；旧热点 <code>g25State.snapshot</code> / <code>os.ReadFile</code> / <code>validateToken</code> 全部消失。</p>
+<a href="restored-go-api-status-optimized-cpu-flamegraph.svg">SVG</a> · <a href="restored-go-api-status-optimized-cpu-flamegraph.png">PNG</a><br>
+<img src="restored-go-api-status-optimized-cpu-flamegraph.png" alt="optimized API status CPU flamegraph">
+<h2>优化前 /api/status 火焰图（2,137 rps, 10s, 总采样 11.76s）</h2>
+<p>旧热点：<code>handleStatusOverview</code> 65.8%，<code>g25State.snapshot</code> 47.3%，<code>sysMetricsSampler.snapshot</code> 46.4%，<code>os.ReadFile</code> 29.9%，GC 12.6%。</p>
+<a href="restored-go-api-status-cpu-flamegraph.svg">SVG</a> · <a href="restored-go-api-status-cpu-flamegraph.png">PNG</a><br>
+<img src="restored-go-api-status-cpu-flamegraph.png" alt="before API status CPU flamegraph">
+<h2>优化前静态 CSS 火焰图（profiling 下 2,151 rps, 总采样 5.62s）</h2>
+<p>旧路径：<code>serveStatic</code> 66.3%，<code>net/http.ServeFile</code>/<code>serveContent</code> + sendfile/io.Copy；大文件保持这条零拷贝路径。</p>
+<a href="restored-go-static-css-cpu-flamegraph.svg">SVG</a> · <a href="restored-go-static-css-cpu-flamegraph.png">PNG</a><br>
+<img src="restored-go-static-css-cpu-flamegraph.png" alt="before static CPU flamegraph">
+</body></html>

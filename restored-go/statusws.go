@@ -281,18 +281,98 @@ func boolToUint(b bool) uint64 {
 // ---- metrics collection ----
 
 type sysMetricsSampler struct {
-	startTime  time.Time
-	lastTotal  uint64
-	lastIdle   uint64
-	lastAt     time.Time
-	history    []statusSample
-	lastCPU    float32
-	lastNetIn  uint64
-	lastNetOut uint64
+	startTime time.Time
+	history   []statusSample
 }
 
 func newSysMetricsSampler() *sysMetricsSampler {
 	return &sysMetricsSampler{startTime: time.Now()}
+}
+
+// procMetricsSnapshot is the shared cached /proc-derived gauge snapshot. High
+// frequency admin status polling and each status WebSocket connection reuse the
+// same readings instead of re-reading /proc and calling runtime.ReadMemStats on
+// every request. 250ms keeps the UI live while removing almost all syscalls/GC.
+type procMetricsSnapshot struct {
+	totalMem    uint64
+	usedMem     uint64
+	sysCPU      float32
+	netIn       uint64
+	netOut      uint64
+	netInSpeed  uint64
+	netOutSpeed uint64
+	procMem     uint64
+	handleCount uint64
+	numGC       uint64
+	numForcedGC uint32
+	heapInuse   uint64
+}
+
+const procMetricsTTL = 250 * time.Millisecond
+
+var procMetricsCache struct {
+	mu             sync.Mutex
+	valid          bool
+	at             time.Time
+	lastTotalTicks uint64
+	lastIdleTicks  uint64
+	lastNetIn      uint64
+	lastNetOut     uint64
+	data           procMetricsSnapshot
+}
+
+func getProcMetrics(now time.Time) procMetricsSnapshot {
+	c := &procMetricsCache
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.valid && now.Sub(c.at) < procMetricsTTL {
+		return c.data
+	}
+	total, used := readMemInfo()
+	totalTicks, idleTicks := readCPUTicks()
+	var sysCPU float32
+	if c.valid && totalTicks > c.lastTotalTicks && idleTicks >= c.lastIdleTicks {
+		dt := totalTicks - c.lastTotalTicks
+		di := idleTicks - c.lastIdleTicks
+		if di > dt {
+			di = dt
+		}
+		usedTicks := dt - di
+		sysCPU = float32(float64(usedTicks) / float64(dt) * 100.0)
+	}
+	c.lastTotalTicks, c.lastIdleTicks = totalTicks, idleTicks
+	netIn, netOut := readNetDev()
+	var inSpeed, outSpeed uint64
+	if c.valid {
+		if netIn >= c.lastNetIn {
+			inSpeed = netIn - c.lastNetIn
+		}
+		if netOut >= c.lastNetOut {
+			outSpeed = netOut - c.lastNetOut
+		}
+	}
+	c.lastNetIn, c.lastNetOut = netIn, netOut
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	procMem := readSelfRSS()
+	if procMem == 0 {
+		procMem = ms.Sys
+	}
+	c.data = procMetricsSnapshot{
+		totalMem: total, usedMem: used, sysCPU: sysCPU,
+		netIn: netIn, netOut: netOut, netInSpeed: inSpeed, netOutSpeed: outSpeed,
+		procMem: procMem, handleCount: countOpenFDs(),
+		numGC: uint64(ms.NumGC), numForcedGC: ms.NumForcedGC, heapInuse: ms.HeapInuse,
+	}
+	c.at = now
+	c.valid = true
+	return c.data
+}
+
+func invalidateProcMetricsCache() {
+	procMetricsCache.mu.Lock()
+	procMetricsCache.valid = false
+	procMetricsCache.mu.Unlock()
 }
 
 func readMemInfo() (total, available uint64) {
@@ -389,52 +469,18 @@ func countOpenFDs() uint64 {
 
 func (s *sysMetricsSampler) snapshot() statusSnapshot {
 	now := time.Now()
-	total, used := readMemInfo()
-	totalTicks, idleTicks := readCPUTicks()
-	var sysCPU float32
-	if !s.lastAt.IsZero() {
-		dt := totalTicks - s.lastTotal
-		di := idleTicks - s.lastIdle
-		if dt > 0 {
-			usedTicks := uint64(0)
-			if dt > di {
-				usedTicks = dt - di
-			}
-			sysCPU = float32(float64(usedTicks) / float64(dt) * 100.0)
-			if dt > 0 {
-				// Official sends CPU values in gopsutil-style ticks; frontend converts with *8/1e6.
-				// Keep a sane 0..100 value for display.
-				sysCPU = float32(float64(usedTicks) / float64(dt) * 100.0)
-			}
-		}
-	}
-	s.lastTotal, s.lastIdle, s.lastAt = totalTicks, idleTicks, now
-	s.lastCPU = sysCPU
-	netIn, netOut := readNetDev()
-	var inSpeed, outSpeed uint64
-	if s.lastNetIn != 0 || s.lastNetOut != 0 {
-		inSpeed = netIn - s.lastNetIn
-		outSpeed = netOut - s.lastNetOut
-	}
-	s.lastNetIn, s.lastNetOut = netIn, netOut
-
-	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
-	procMem := readSelfRSS()
-	if procMem == 0 {
-		procMem = ms.Sys
-	}
+	m := getProcMetrics(now)
 	sample := statusSample{
 		Time:           now.Unix(),
-		SystemCPU:      sysCPU,
+		SystemCPU:      m.sysCPU,
 		ProcessCPU:     0,
-		TotalMem:       total,
-		UsedMem:        used,
-		NetInTransfer:  netIn,
-		NetOutTransfer: netOut,
-		NetInSpeed:     inSpeed,
-		NetOutSpeed:    outSpeed,
-		ProcessUsedMem: procMem,
+		TotalMem:       m.totalMem,
+		UsedMem:        m.usedMem,
+		NetInTransfer:  m.netIn,
+		NetOutTransfer: m.netOut,
+		NetInSpeed:     m.netInSpeed,
+		NetOutSpeed:    m.netOutSpeed,
+		ProcessUsedMem: m.procMem,
 	}
 	s.history = append(s.history, sample)
 	if len(s.history) > 120 {
@@ -442,20 +488,20 @@ func (s *sysMetricsSampler) snapshot() statusSnapshot {
 	}
 	return statusSnapshot{
 		OK:             true,
-		TotalMem:       total,
-		UsedMem:        used,
-		UsedCPU:        sysCPU,
+		TotalMem:       m.totalMem,
+		UsedMem:        m.usedMem,
+		UsedCPU:        m.sysCPU,
 		ProcessCPU:     0,
 		Goroutines:     uint64(runtime.NumGoroutine()),
-		ProcessUsedMem: procMem,
-		NetIn:          netIn,
-		NetOut:         netOut,
-		NetInSpeed:     inSpeed,
-		NetOutSpeed:    outSpeed,
-		HandleCount:    countOpenFDs(),
-		NumGC:          uint64(ms.NumGC),
-		NumForcedGC:    ms.NumForcedGC,
-		HeapInuse:      ms.HeapInuse,
+		ProcessUsedMem: m.procMem,
+		NetIn:          m.netIn,
+		NetOut:         m.netOut,
+		NetInSpeed:     m.netInSpeed,
+		NetOutSpeed:    m.netOutSpeed,
+		HandleCount:    m.handleCount,
+		NumGC:          m.numGC,
+		NumForcedGC:    m.numForcedGC,
+		HeapInuse:      m.heapInuse,
 		RunTime:        time.Since(s.startTime).Truncate(time.Second).String(),
 		QueryTime:      now.Format("2006-01-02 15:04:05"),
 		SwapState:      "inactive",

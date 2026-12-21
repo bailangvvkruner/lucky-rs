@@ -1,0 +1,884 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="552" viewBox="0 0 1600 552">
+<rect width="100%" height="100%" fill="#f7f7f7"/>
+<text x="18" y="23" font-family="ui-sans-serif,system-ui,sans-serif" font-size="17" font-weight="700" fill="#111">restored-go CPU flame graph — /api/status OPTIMIZED (authenticated, HTTP/1.1)</text>
+<text x="18" y="43" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" fill="#444">concurrency 64, 10 s pprof window, 246,477 requests (~20,536 rps), cached /proc metrics + cached overview JSON + cached JWT validation, Debian 12 container, 2 vCPU | total CPU samples: 8.48s | max depth: 25 | hover boxes for function + % + CPU time</text>
+<g><title>all — 100.0% (8.48s)</title><rect x="18.00" y="58" width="1563.40" height="16" fill="hsl(210,8%,78%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="70" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">all (8.48s)</text></g>
+<g><title>net/http.(*conn).serve — 84.7% (7.18s)</title><rect x="18.00" y="75" width="1323.64" height="16" fill="hsl(56,58%,66%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="87" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*conn).serve</text></g>
+<g><title>net/http.(*response).finishRequest — 37.7% (3.20s)</title><rect x="18.00" y="92" width="589.59" height="16" fill="hsl(144,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*response).finishRequest</text></g>
+<g><title>bufio.(*Writer).Flush — 35.5% (3.01s)</title><rect x="18.00" y="109" width="554.55" height="16" fill="hsl(29,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">bufio.(*Writer).Flush</text></g>
+<g><title>net/http.checkConnErrorWriter.Write — 24.5% (2.08s)</title><rect x="18.00" y="126" width="383.02" height="16" fill="hsl(260,58%,73%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.checkConnErrorWriter.Write</text></g>
+<g><title>net.(*conn).Write — 24.4% (2.07s)</title><rect x="18.00" y="143" width="381.18" height="16" fill="hsl(67,58%,70%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net.(*conn).Write</text></g>
+<g><title>net.(*netFD).Write — 24.4% (2.07s)</title><rect x="18.00" y="160" width="381.18" height="16" fill="hsl(258,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net.(*netFD).Write</text></g>
+<g><title>internal/poll.(*FD).Write — 24.4% (2.07s)</title><rect x="18.00" y="177" width="381.18" height="16" fill="hsl(221,58%,71%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal/poll.(*FD).Write</text></g>
+<g><title>internal/poll.ignoringEINTRIO — 24.1% (2.04s)</title><rect x="18.00" y="194" width="375.65" height="16" fill="hsl(250,58%,56%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal/poll.ignoringEINTRIO</text></g>
+<g><title>syscall.Write — 24.1% (2.04s)</title><rect x="18.00" y="211" width="375.65" height="16" fill="hsl(332,58%,52%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="223" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.Write</text></g>
+<g><title>syscall.write — 24.1% (2.04s)</title><rect x="18.00" y="228" width="375.65" height="16" fill="hsl(244,58%,52%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="240" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.write</text></g>
+<g><title>syscall.Syscall — 24.1% (2.04s)</title><rect x="18.00" y="245" width="375.65" height="16" fill="hsl(224,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="257" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.Syscall</text></g>
+<g><title>syscall.RawSyscall6 — 23.8% (2.02s)</title><rect x="18.00" y="262" width="371.96" height="16" fill="hsl(248,58%,58%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="274" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.RawSyscall6</text></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 23.8% (2.02s)</title><rect x="18.00" y="279" width="371.96" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="22.00" y="291" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal/runtime/syscall/linux.Syscall6</text></g>
+<g><title>runtime.entersyscall — 0.1% (10ms)</title><rect x="390.56" y="262" width="1.24" height="16" fill="hsl(321,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.reentersyscall — 0.1% (10ms)</title><rect x="390.56" y="279" width="1.24" height="16" fill="hsl(84,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).prepareWrite — 0.1% (10ms)</title><rect x="394.25" y="194" width="1.24" height="16" fill="hsl(220,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).prepare — 0.1% (10ms)</title><rect x="394.25" y="211" width="1.24" height="16" fill="hsl(355,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollReset — 0.1% (10ms)</title><rect x="394.25" y="228" width="1.24" height="16" fill="hsl(132,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*TCPConn).Write — 0.1% (10ms)</title><rect x="399.78" y="143" width="1.24" height="16" fill="hsl(320,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*chunkWriter).Write — 10.7% (910ms)</title><rect x="401.62" y="126" width="167.23" height="16" fill="hsl(32,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="405.62" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*chunkWriter).…</text></g>
+<g><title>net/http.(*chunkWriter).writeHeader — 10.5% (890ms)</title><rect x="401.62" y="143" width="163.55" height="16" fill="hsl(45,58%,69%)" stroke="#fff" stroke-width="0.5"/><text x="405.62" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*chunkWriter)…</text></g>
+<g><title>net/http.Header.WriteSubset — 4.2% (360ms)</title><rect x="401.62" y="160" width="65.80" height="16" fill="hsl(244,58%,59%)" stroke="#fff" stroke-width="0.5"/><text x="405.62" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http…</text></g>
+<g><title>net/http.Header.writeSubset — 4.2% (360ms)</title><rect x="401.62" y="177" width="65.80" height="16" fill="hsl(84,58%,63%)" stroke="#fff" stroke-width="0.5"/><text x="405.62" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http…</text></g>
+<g><title>strings.(*Replacer).Replace — 1.7% (140ms)</title><rect x="401.62" y="194" width="25.22" height="16" fill="hsl(43,58%,59%)" stroke="#fff" stroke-width="0.5"/><text x="405.62" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">st…</text></g>
+<g><title>strings.(*byteReplacer).Replace — 1.1% (90ms)</title><rect x="401.62" y="211" width="16.00" height="16" fill="hsl(163,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.asyncPreempt — 0.1% (10ms)</title><rect x="418.22" y="211" width="1.24" height="16" fill="hsl(97,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.sortedKeyValues — 1.5% (130ms)</title><rect x="427.44" y="194" width="23.38" height="16" fill="hsl(87,58%,57%)" stroke="#fff" stroke-width="0.5"/><text x="431.44" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">n…</text></g>
+<g><title>slices.SortFunc[go.shape.[]net/http.keyValues,go.shape.struct { net/http.key string; net/http.values []string }] — 0.9% (80ms)</title><rect x="427.44" y="211" width="14.15" height="16" fill="hsl(195,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>slices.pdqsortCmpFunc[go.shape.struct { net/http.key string; net/http.values []string }] — 0.9% (80ms)</title><rect x="427.44" y="228" width="14.15" height="16" fill="hsl(84,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>slices.insertionSortCmpFunc[go.shape.struct { net/http.key string; net/http.values []string }] — 0.8% (70ms)</title><rect x="427.44" y="245" width="12.31" height="16" fill="hsl(270,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.sortedKeyValues.func1 — 0.2% (20ms)</title><rect x="427.44" y="262" width="3.09" height="16" fill="hsl(206,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.Compare — 0.2% (20ms)</title><rect x="427.44" y="279" width="3.09" height="16" fill="hsl(177,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/bytealg.CompareString — 0.2% (20ms)</title><rect x="427.44" y="296" width="3.09" height="16" fill="hsl(50,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>cmpbody — 0.2% (20ms)</title><rect x="427.44" y="313" width="3.09" height="16" fill="hsl(264,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterNext — 0.1% (10ms)</title><rect x="442.20" y="211" width="1.24" height="16" fill="hsl(313,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).WriteString — 0.4% (30ms)</title><rect x="451.42" y="194" width="4.93" height="16" fill="hsl(241,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).Available — 0.1% (10ms)</title><rect x="451.42" y="211" width="1.24" height="16" fill="hsl(250,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="453.26" y="211" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.ValidHeaderFieldName — 0.1% (10ms)</title><rect x="456.95" y="194" width="1.24" height="16" fill="hsl(67,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Time.AppendFormat — 2.2% (190ms)</title><rect x="468.02" y="160" width="34.44" height="16" fill="hsl(321,58%,58%)" stroke="#fff" stroke-width="0.5"/><text x="472.02" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">tim…</text></g>
+<g><title>time.Time.appendFormat — 2.1% (180ms)</title><rect x="468.02" y="177" width="32.60" height="16" fill="hsl(233,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="472.02" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">tim…</text></g>
+<g><title>time.nextStdChunk — 0.4% (30ms)</title><rect x="468.02" y="194" width="4.93" height="16" fill="hsl(78,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Time.locabs — 0.2% (20ms)</title><rect x="473.55" y="194" width="3.09" height="16" fill="hsl(66,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.(*Location).get — 0.1% (10ms)</title><rect x="473.55" y="211" width="1.24" height="16" fill="hsl(161,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Month.String — 0.1% (10ms)</title><rect x="477.24" y="194" width="1.24" height="16" fill="hsl(88,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Weekday.String — 0.1% (10ms)</title><rect x="479.08" y="194" width="1.24" height="16" fill="hsl(8,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*chunkWriter).writeHeader.func1 — 0.7% (60ms)</title><rect x="503.06" y="160" width="10.47" height="16" fill="hsl(148,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Del — 0.7% (60ms)</title><rect x="503.06" y="177" width="10.47" height="16" fill="hsl(254,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Del — 0.7% (60ms)</title><rect x="503.06" y="194" width="10.47" height="16" fill="hsl(147,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.4% (30ms)</title><rect x="503.06" y="211" width="4.93" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.2% (20ms)</title><rect x="503.06" y="228" width="3.09" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapdelete_faststr — 0.4% (30ms)</title><rect x="508.59" y="211" width="4.93" height="16" fill="hsl(223,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).Used — 0.1% (10ms)</title><rect x="508.59" y="228" width="1.24" height="16" fill="hsl(294,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.writeStatusLine — 0.7% (60ms)</title><rect x="514.13" y="160" width="10.47" height="16" fill="hsl(241,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strconv.AppendInt — 0.5% (40ms)</title><rect x="514.13" y="177" width="6.78" height="16" fill="hsl(76,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.AppendInt — 0.5% (40ms)</title><rect x="514.13" y="194" width="6.78" height="16" fill="hsl(74,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.AppendUint — 0.5% (40ms)</title><rect x="514.13" y="211" width="6.78" height="16" fill="hsl(87,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.formatBase10 — 0.1% (10ms)</title><rect x="514.13" y="228" width="1.24" height="16" fill="hsl(50,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="515.97" y="228" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).WriteString — 0.1% (10ms)</title><rect x="521.50" y="177" width="1.24" height="16" fill="hsl(241,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.StatusText — 0.1% (10ms)</title><rect x="523.35" y="177" width="1.24" height="16" fill="hsl(123,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.4% (30ms)</title><rect x="525.19" y="160" width="4.93" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.4% (30ms)</title><rect x="525.19" y="177" width="4.93" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.2% (20ms)</title><rect x="525.19" y="194" width="3.09" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.2% (20ms)</title><rect x="525.19" y="211" width="3.09" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strconv.AppendInt — 0.4% (30ms)</title><rect x="530.73" y="160" width="4.93" height="16" fill="hsl(76,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.AppendInt — 0.4% (30ms)</title><rect x="530.73" y="177" width="4.93" height="16" fill="hsl(74,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.AppendUint — 0.2% (20ms)</title><rect x="530.73" y="194" width="3.09" height="16" fill="hsl(87,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/strconv.formatBase10 — 0.2% (20ms)</title><rect x="530.73" y="211" width="3.09" height="16" fill="hsl(50,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.extraHeader.Write — 0.2% (20ms)</title><rect x="536.26" y="160" width="3.09" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).Write — 0.1% (10ms)</title><rect x="536.26" y="177" width="1.24" height="16" fill="hsl(128,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Get — 0.2% (20ms)</title><rect x="539.95" y="160" width="3.09" height="16" fill="hsl(265,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Get — 0.2% (20ms)</title><rect x="539.95" y="177" width="3.09" height="16" fill="hsl(158,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.2% (20ms)</title><rect x="539.95" y="194" width="3.09" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.2% (20ms)</title><rect x="539.95" y="211" width="3.09" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.has — 0.2% (20ms)</title><rect x="543.64" y="160" width="3.09" height="16" fill="hsl(173,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.2% (20ms)</title><rect x="543.64" y="177" width="3.09" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.2% (20ms)</title><rect x="543.64" y="194" width="3.09" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="543.64" y="211" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterStart — 0.2% (20ms)</title><rect x="547.33" y="160" width="3.09" height="16" fill="hsl(276,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Init — 0.2% (20ms)</title><rect x="547.33" y="177" width="3.09" height="16" fill="hsl(269,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.rand — 0.2% (20ms)</title><rect x="547.33" y="194" width="3.09" height="16" fill="hsl(35,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.rand — 0.1% (10ms)</title><rect x="547.33" y="211" width="1.24" height="16" fill="hsl(251,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Now — 0.2% (20ms)</title><rect x="551.01" y="160" width="3.09" height="16" fill="hsl(245,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.runtimeNow — 0.2% (20ms)</title><rect x="551.01" y="177" width="3.09" height="16" fill="hsl(295,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.bodyAllowedForStatus — 0.1% (10ms)</title><rect x="554.70" y="160" width="1.24" height="16" fill="hsl(185,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.get — 0.1% (10ms)</title><rect x="556.55" y="160" width="1.24" height="16" fill="hsl(57,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="556.55" y="177" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).Write — 0.1% (10ms)</title><rect x="565.77" y="143" width="1.24" height="16" fill="hsl(128,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="565.77" y="160" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).abortPendingRead — 1.8% (150ms)</title><rect x="573.15" y="109" width="27.07" height="16" fill="hsl(151,58%,73%)" stroke="#fff" stroke-width="0.5"/><text x="577.15" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>net.(*conn).SetReadDeadline — 1.1% (90ms)</title><rect x="573.15" y="126" width="16.00" height="16" fill="hsl(300,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*netFD).SetReadDeadline — 1.1% (90ms)</title><rect x="573.15" y="143" width="16.00" height="16" fill="hsl(171,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).SetReadDeadline — 1.1% (90ms)</title><rect x="573.15" y="160" width="16.00" height="16" fill="hsl(302,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.setDeadlineImpl — 1.1% (90ms)</title><rect x="573.15" y="177" width="16.00" height="16" fill="hsl(181,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollSetDeadline — 0.7% (60ms)</title><rect x="573.15" y="194" width="10.47" height="16" fill="hsl(135,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock — 0.2% (20ms)</title><rect x="573.15" y="211" width="3.09" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlockWithRank — 0.2% (20ms)</title><rect x="573.15" y="228" width="3.09" height="16" fill="hsl(316,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock2 — 0.2% (20ms)</title><rect x="573.15" y="245" width="3.09" height="16" fill="hsl(200,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mLockProfile).store — 0.1% (10ms)</title><rect x="573.15" y="262" width="1.24" height="16" fill="hsl(179,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pollDesc).publishInfo — 0.1% (10ms)</title><rect x="576.83" y="211" width="1.24" height="16" fill="hsl(264,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.netpollgoready — 0.1% (10ms)</title><rect x="578.68" y="211" width="1.24" height="16" fill="hsl(77,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.goready — 0.1% (10ms)</title><rect x="578.68" y="228" width="1.24" height="16" fill="hsl(293,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="578.68" y="245" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>_.goready.func1 — 0.1% (10ms)</title><rect x="578.68" y="262" width="1.24" height="16" fill="hsl(3,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.ready — 0.1% (10ms)</title><rect x="578.68" y="279" width="1.24" height="16" fill="hsl(5,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.casgstatus — 0.1% (10ms)</title><rect x="578.68" y="296" width="1.24" height="16" fill="hsl(226,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.netpollunblock — 0.1% (10ms)</title><rect x="580.52" y="211" width="1.24" height="16" fill="hsl(302,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Until — 0.2% (20ms)</title><rect x="584.21" y="194" width="3.09" height="16" fill="hsl(341,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Time.Sub — 0.1% (10ms)</title><rect x="584.21" y="211" width="1.24" height="16" fill="hsl(16,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Time.Equal — 0.1% (10ms)</title><rect x="584.21" y="228" width="1.24" height="16" fill="hsl(20,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Cond).Wait — 0.7% (60ms)</title><rect x="589.75" y="126" width="10.47" height="16" fill="hsl(17,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.runtime_notifyListWait — 0.7% (60ms)</title><rect x="589.75" y="143" width="10.47" height="16" fill="hsl(310,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.acquireSudog — 0.2% (20ms)</title><rect x="589.75" y="160" width="3.09" height="16" fill="hsl(58,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock — 0.1% (10ms)</title><rect x="589.75" y="177" width="1.24" height="16" fill="hsl(225,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="589.75" y="194" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="589.75" y="211" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.releaseSudog — 0.2% (20ms)</title><rect x="593.43" y="160" width="3.09" height="16" fill="hsl(73,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="597.12" y="160" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="597.12" y="177" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.putBufioWriter — 0.2% (20ms)</title><rect x="600.81" y="109" width="3.09" height="16" fill="hsl(233,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Pool).Put — 0.1% (10ms)</title><rect x="600.81" y="126" width="1.24" height="16" fill="hsl(353,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*conn).readRequest — 19.6% (1.66s)</title><rect x="608.19" y="92" width="305.56" height="16" fill="hsl(58,58%,57%)" stroke="#fff" stroke-width="0.5"/><text x="612.19" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*conn).readRequest</text></g>
+<g><title>net/http.readRequestLimit — 15.6% (1.32s)</title><rect x="608.19" y="109" width="242.85" height="16" fill="hsl(22,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="612.19" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.readRequestLimit</text></g>
+<g><title>net/textproto.readMIMEHeader — 9.0% (760ms)</title><rect x="608.19" y="126" width="139.57" height="16" fill="hsl(124,58%,53%)" stroke="#fff" stroke-width="0.5"/><text x="612.19" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/textproto.readM…</text></g>
+<g><title>net/textproto.canonicalMIMEHeaderKey — 1.7% (140ms)</title><rect x="608.19" y="143" width="25.22" height="16" fill="hsl(39,58%,72%)" stroke="#fff" stroke-width="0.5"/><text x="612.19" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>runtime.mapaccess1_faststr — 1.1% (90ms)</title><rect x="608.19" y="160" width="16.00" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 1.1% (90ms)</title><rect x="608.19" y="177" width="16.00" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.4% (30ms)</title><rect x="608.19" y="194" width="4.93" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.ctrlGroup.matchH2 — 0.1% (10ms)</title><rect x="613.72" y="194" width="1.24" height="16" fill="hsl(103,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.5% (40ms)</title><rect x="624.79" y="160" width="6.78" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderValueByte — 1.7% (140ms)</title><rect x="634.01" y="143" width="25.22" height="16" fill="hsl(181,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="638.01" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>net/textproto.(*Reader).readContinuedLineSlice — 1.2% (100ms)</title><rect x="659.83" y="143" width="17.84" height="16" fill="hsl(190,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.(*Reader).readLineSlice — 0.6% (50ms)</title><rect x="659.83" y="160" width="8.62" height="16" fill="hsl(49,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).ReadLine — 0.6% (50ms)</title><rect x="659.83" y="177" width="8.62" height="16" fill="hsl(49,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).ReadSlice — 0.6% (50ms)</title><rect x="659.83" y="194" width="8.62" height="16" fill="hsl(37,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.IndexByte — 0.4% (30ms)</title><rect x="659.83" y="211" width="4.93" height="16" fill="hsl(175,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>indexbytebody — 0.2% (20ms)</title><rect x="659.83" y="228" width="3.09" height="16" fill="hsl(324,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/bytealg.IndexByte — 0.1% (10ms)</title><rect x="663.52" y="228" width="1.24" height="16" fill="hsl(302,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.mustHaveFieldNameColon — 0.4% (30ms)</title><rect x="669.05" y="160" width="4.93" height="16" fill="hsl(40,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.IndexByte — 0.1% (10ms)</title><rect x="669.05" y="177" width="1.24" height="16" fill="hsl(175,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>indexbytebody — 0.1% (10ms)</title><rect x="669.05" y="194" width="1.24" height="16" fill="hsl(324,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).Peek — 0.1% (10ms)</title><rect x="674.58" y="160" width="1.24" height="16" fill="hsl(274,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapassign_faststr — 0.8% (70ms)</title><rect x="678.27" y="143" width="12.31" height="16" fill="hsl(171,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).growToSmall — 0.5% (40ms)</title><rect x="678.27" y="160" width="6.78" height="16" fill="hsl(304,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newGroups — 0.4% (30ms)</title><rect x="678.27" y="177" width="4.93" height="16" fill="hsl(294,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newarray — 0.4% (30ms)</title><rect x="678.27" y="194" width="4.93" height="16" fill="hsl(231,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newarray — 0.4% (30ms)</title><rect x="678.27" y="211" width="4.93" height="16" fill="hsl(271,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.4% (30ms)</title><rect x="678.27" y="228" width="4.93" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.4% (30ms)</title><rect x="678.27" y="245" width="4.93" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nextFreeFast — 0.2% (20ms)</title><rect x="678.27" y="262" width="3.09" height="16" fill="hsl(249,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="681.96" y="262" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="681.96" y="279" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.1% (10ms)</title><rect x="681.96" y="296" width="1.24" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.1% (10ms)</title><rect x="681.96" y="313" width="1.24" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc — 0.1% (10ms)</title><rect x="681.96" y="330" width="1.24" height="16" fill="hsl(231,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="681.96" y="347" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc.func1 — 0.1% (10ms)</title><rect x="681.96" y="364" width="1.24" height="16" fill="hsl(150,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocSpan — 0.1% (10ms)</title><rect x="681.96" y="381" width="1.24" height="16" fill="hsl(153,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocMSpanLocked — 0.1% (10ms)</title><rect x="681.96" y="398" width="1.24" height="16" fill="hsl(306,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*fixalloc).alloc — 0.1% (10ms)</title><rect x="681.96" y="415" width="1.24" height="16" fill="hsl(64,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).putSlotSmallFastStr — 0.1% (10ms)</title><rect x="685.65" y="160" width="1.24" height="16" fill="hsl(346,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="687.50" y="160" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.slicebytetostring — 0.8% (70ms)</title><rect x="691.18" y="143" width="12.31" height="16" fill="hsl(64,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.7% (60ms)</title><rect x="691.18" y="160" width="10.47" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcTinySC2 — 0.5% (40ms)</title><rect x="691.18" y="177" width="6.78" height="16" fill="hsl(40,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallNoscan — 0.1% (10ms)</title><rect x="698.56" y="177" width="1.24" height="16" fill="hsl(43,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="698.56" y="194" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="698.56" y="211" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.1% (10ms)</title><rect x="698.56" y="228" width="1.24" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.1% (10ms)</title><rect x="698.56" y="245" width="1.24" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mspan).initHeapBits — 0.1% (10ms)</title><rect x="698.56" y="262" width="1.24" height="16" fill="hsl(238,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mspan).initInlineMarkBits — 0.1% (10ms)</title><rect x="698.56" y="279" width="1.24" height="16" fill="hsl(168,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanInlineMarkBits).init — 0.1% (10ms)</title><rect x="698.56" y="296" width="1.24" height="16" fill="hsl(163,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallNoScanSC3 — 0.1% (10ms)</title><rect x="700.41" y="177" width="1.24" height="16" fill="hsl(248,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallNoScanSlowPath — 0.1% (10ms)</title><rect x="700.41" y="194" width="1.24" height="16" fill="hsl(65,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="702.25" y="160" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.(*Reader).upcomingHeaderKeys — 0.7% (60ms)</title><rect x="704.09" y="143" width="10.47" height="16" fill="hsl(260,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.Cut — 0.6% (50ms)</title><rect x="704.09" y="160" width="8.62" height="16" fill="hsl(47,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.Index — 0.5% (40ms)</title><rect x="704.09" y="177" width="6.78" height="16" fill="hsl(151,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.IndexByte — 0.5% (40ms)</title><rect x="704.09" y="194" width="6.78" height="16" fill="hsl(175,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>indexbytebody — 0.1% (10ms)</title><rect x="704.09" y="211" width="1.24" height="16" fill="hsl(324,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).Buffered — 0.1% (10ms)</title><rect x="713.32" y="160" width="1.24" height="16" fill="hsl(14,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.Cut — 0.4% (30ms)</title><rect x="715.16" y="143" width="4.93" height="16" fill="hsl(47,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.Index — 0.4% (30ms)</title><rect x="715.16" y="160" width="4.93" height="16" fill="hsl(151,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.IndexByte — 0.4% (30ms)</title><rect x="715.16" y="177" width="4.93" height="16" fill="hsl(175,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>indexbytebody — 0.2% (20ms)</title><rect x="715.16" y="194" width="3.09" height="16" fill="hsl(324,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.makemap — 0.2% (20ms)</title><rect x="720.69" y="143" width="3.09" height="16" fill="hsl(232,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.NewMap — 0.2% (20ms)</title><rect x="720.69" y="160" width="3.09" height="16" fill="hsl(346,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.rand — 0.1% (10ms)</title><rect x="720.69" y="177" width="1.24" height="16" fill="hsl(35,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.2% (20ms)</title><rect x="724.38" y="143" width="3.09" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.2% (20ms)</title><rect x="724.38" y="160" width="3.09" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="724.38" y="177" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="724.38" y="194" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.TrimLeft — 0.1% (10ms)</title><rect x="728.07" y="143" width="1.24" height="16" fill="hsl(28,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bytes.makeASCIISet — 0.1% (10ms)</title><rect x="728.07" y="160" width="1.24" height="16" fill="hsl(130,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.makeslice — 0.1% (10ms)</title><rect x="729.92" y="143" width="1.24" height="16" fill="hsl(310,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.1% (10ms)</title><rect x="729.92" y="160" width="1.24" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC5 — 0.1% (10ms)</title><rect x="729.92" y="177" width="1.24" height="16" fill="hsl(349,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanSlowPath — 0.1% (10ms)</title><rect x="729.92" y="194" width="1.24" height="16" fill="hsl(176,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcmarknewobject — 0.1% (10ms)</title><rect x="729.92" y="211" width="1.24" height="16" fill="hsl(336,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.ParseRequestURI — 2.2% (190ms)</title><rect x="748.36" y="126" width="34.44" height="16" fill="hsl(215,58%,55%)" stroke="#fff" stroke-width="0.5"/><text x="752.36" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net…</text></g>
+<g><title>net/url.parse — 2.1% (180ms)</title><rect x="748.36" y="143" width="32.60" height="16" fill="hsl(178,58%,61%)" stroke="#fff" stroke-width="0.5"/><text x="752.36" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net…</text></g>
+<g><title>runtime.newobject — 0.7% (60ms)</title><rect x="748.36" y="160" width="10.47" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="748.36" y="177" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.2% (20ms)</title><rect x="748.36" y="194" width="3.09" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.2% (20ms)</title><rect x="748.36" y="211" width="3.09" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.2% (20ms)</title><rect x="748.36" y="228" width="3.09" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.1% (10ms)</title><rect x="748.36" y="245" width="1.24" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.1% (10ms)</title><rect x="748.36" y="262" width="1.24" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc — 0.1% (10ms)</title><rect x="748.36" y="279" width="1.24" height="16" fill="hsl(231,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="748.36" y="296" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc.func1 — 0.1% (10ms)</title><rect x="748.36" y="313" width="1.24" height="16" fill="hsl(150,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocSpan — 0.1% (10ms)</title><rect x="748.36" y="330" width="1.24" height="16" fill="hsl(153,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocMSpanLocked — 0.1% (10ms)</title><rect x="748.36" y="347" width="1.24" height="16" fill="hsl(306,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*fixalloc).alloc — 0.1% (10ms)</title><rect x="748.36" y="364" width="1.24" height="16" fill="hsl(64,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).uncacheSpan — 0.1% (10ms)</title><rect x="750.20" y="245" width="1.24" height="16" fill="hsl(142,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSet).push — 0.1% (10ms)</title><rect x="750.20" y="262" width="1.24" height="16" fill="hsl(15,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*atomicHeadTailIndex).incTail — 0.1% (10ms)</title><rect x="750.20" y="279" width="1.24" height="16" fill="hsl(50,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Uint64).Add — 0.1% (10ms)</title><rect x="750.20" y="296" width="1.24" height="16" fill="hsl(48,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.(*URL).setPath — 0.6% (50ms)</title><rect x="759.42" y="160" width="8.62" height="16" fill="hsl(318,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.unescape — 0.4% (30ms)</title><rect x="759.42" y="177" width="4.93" height="16" fill="hsl(27,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.escape — 0.2% (20ms)</title><rect x="764.96" y="177" width="3.09" height="16" fill="hsl(354,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>gcWriteBarrier — 0.1% (10ms)</title><rect x="768.65" y="160" width="1.24" height="16" fill="hsl(300,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush — 0.1% (10ms)</title><rect x="768.65" y="177" width="1.24" height="16" fill="hsl(26,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="768.65" y="194" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush.func1 — 0.1% (10ms)</title><rect x="768.65" y="211" width="1.24" height="16" fill="hsl(105,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush1 — 0.1% (10ms)</title><rect x="768.65" y="228" width="1.24" height="16" fill="hsl(15,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="768.65" y="245" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.spanClass.sizeclass — 0.1% (10ms)</title><rect x="768.65" y="262" width="1.24" height="16" fill="hsl(33,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.getScheme — 0.1% (10ms)</title><rect x="770.49" y="160" width="1.24" height="16" fill="hsl(18,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.Cut — 0.1% (10ms)</title><rect x="772.33" y="160" width="1.24" height="16" fill="hsl(318,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.Cut — 0.1% (10ms)</title><rect x="772.33" y="177" width="1.24" height="16" fill="hsl(138,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.Index — 0.1% (10ms)</title><rect x="772.33" y="194" width="1.24" height="16" fill="hsl(354,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.ToLower — 0.1% (10ms)</title><rect x="774.18" y="160" width="1.24" height="16" fill="hsl(74,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newobject — 1.2% (100ms)</title><rect x="783.40" y="126" width="17.84" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 1.2% (100ms)</title><rect x="783.40" y="143" width="17.84" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.7% (60ms)</title><rect x="783.40" y="160" width="10.47" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.2% (20ms)</title><rect x="783.40" y="177" width="3.09" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.2% (20ms)</title><rect x="783.40" y="194" width="3.09" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.2% (20ms)</title><rect x="783.40" y="211" width="3.09" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.2% (20ms)</title><rect x="783.40" y="228" width="3.09" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc — 0.2% (20ms)</title><rect x="783.40" y="245" width="3.09" height="16" fill="hsl(231,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.2% (20ms)</title><rect x="783.40" y="262" width="3.09" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc.func1 — 0.2% (20ms)</title><rect x="783.40" y="279" width="3.09" height="16" fill="hsl(150,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocSpan — 0.2% (20ms)</title><rect x="783.40" y="296" width="3.09" height="16" fill="hsl(153,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).initSpan — 0.1% (10ms)</title><rect x="783.40" y="313" width="1.24" height="16" fill="hsl(48,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageAlloc).allocToCache — 0.1% (10ms)</title><rect x="785.25" y="313" width="1.24" height="16" fill="hsl(157,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageAlloc).find — 0.1% (10ms)</title><rect x="785.25" y="330" width="1.24" height="16" fill="hsl(52,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.heapSetTypeNoHeader — 0.2% (20ms)</title><rect x="787.09" y="177" width="3.09" height="16" fill="hsl(32,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mspan).writeHeapBitsSmall — 0.2% (20ms)</title><rect x="787.09" y="194" width="3.09" height="16" fill="hsl(354,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nextFreeFast — 0.1% (10ms)</title><rect x="790.78" y="177" width="1.24" height="16" fill="hsl(249,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.deductAssistCredit — 0.4% (30ms)</title><rect x="794.47" y="160" width="4.93" height="16" fill="hsl(355,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc — 0.4% (30ms)</title><rect x="794.47" y="177" width="4.93" height="16" fill="hsl(194,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.4% (30ms)</title><rect x="794.47" y="194" width="4.93" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc.func2 — 0.4% (30ms)</title><rect x="794.47" y="211" width="4.93" height="16" fill="hsl(178,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc1 — 0.4% (30ms)</title><rect x="794.47" y="228" width="4.93" height="16" fill="hsl(263,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcDrainN — 0.4% (30ms)</title><rect x="794.47" y="245" width="4.93" height="16" fill="hsl(128,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanSpan — 0.4% (30ms)</title><rect x="794.47" y="262" width="4.93" height="16" fill="hsl(309,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanObjectsSmall — 0.4% (30ms)</title><rect x="794.47" y="279" width="4.93" height="16" fill="hsl(150,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.2% (20ms)</title><rect x="794.47" y="296" width="3.09" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.readTransfer — 0.8% (70ms)</title><rect x="801.84" y="126" width="12.31" height="16" fill="hsl(213,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.fixLength — 0.6% (50ms)</title><rect x="801.84" y="143" width="8.62" height="16" fill="hsl(183,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Del — 0.4% (30ms)</title><rect x="801.84" y="160" width="4.93" height="16" fill="hsl(254,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Del — 0.4% (30ms)</title><rect x="801.84" y="177" width="4.93" height="16" fill="hsl(147,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.2% (20ms)</title><rect x="801.84" y="194" width="3.09" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.2% (20ms)</title><rect x="801.84" y="211" width="3.09" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapdelete_faststr — 0.1% (10ms)</title><rect x="805.53" y="194" width="1.24" height="16" fill="hsl(223,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*transferReader).parseTransferEncoding — 0.1% (10ms)</title><rect x="811.07" y="143" width="1.24" height="16" fill="hsl(176,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="811.07" y="160" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="811.07" y="177" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.fixTrailer — 0.1% (10ms)</title><rect x="812.91" y="143" width="1.24" height="16" fill="hsl(194,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.(*Reader).ReadLine — 0.7% (60ms)</title><rect x="814.75" y="126" width="10.47" height="16" fill="hsl(177,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.slicebytetostring — 0.6% (50ms)</title><rect x="814.75" y="143" width="8.62" height="16" fill="hsl(64,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="814.75" y="160" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallNoScanSC3 — 0.2% (20ms)</title><rect x="814.75" y="177" width="3.09" height="16" fill="hsl(248,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="818.44" y="160" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.(*Reader).readLineSlice — 0.1% (10ms)</title><rect x="823.98" y="143" width="1.24" height="16" fill="hsl(49,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).ReadLine — 0.1% (10ms)</title><rect x="823.98" y="160" width="1.24" height="16" fill="hsl(49,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).ReadSlice — 0.1% (10ms)</title><rect x="823.98" y="177" width="1.24" height="16" fill="hsl(37,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.parseRequestLine — 0.4% (30ms)</title><rect x="825.82" y="126" width="4.93" height="16" fill="hsl(116,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.Cut — 0.2% (20ms)</title><rect x="825.82" y="143" width="3.09" height="16" fill="hsl(318,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.Cut — 0.2% (20ms)</title><rect x="825.82" y="160" width="3.09" height="16" fill="hsl(138,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.Index — 0.1% (10ms)</title><rect x="825.82" y="177" width="1.24" height="16" fill="hsl(354,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.IndexByte — 0.1% (10ms)</title><rect x="825.82" y="194" width="1.24" height="16" fill="hsl(242,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.fixPragmaCacheControl — 0.2% (20ms)</title><rect x="831.35" y="126" width="3.09" height="16" fill="hsl(288,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.2% (20ms)</title><rect x="831.35" y="143" width="3.09" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.2% (20ms)</title><rect x="831.35" y="160" width="3.09" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="831.35" y="177" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.putTextprotoReader — 0.2% (20ms)</title><rect x="835.04" y="126" width="3.09" height="16" fill="hsl(115,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Pool).Put — 0.2% (20ms)</title><rect x="835.04" y="143" width="3.09" height="16" fill="hsl(353,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.readRequestLimit.func1 — 0.1% (10ms)</title><rect x="838.73" y="126" width="1.24" height="16" fill="hsl(333,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.shouldClose — 0.1% (10ms)</title><rect x="840.58" y="126" width="1.24" height="16" fill="hsl(177,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="840.58" y="143" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="840.58" y="160" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="840.58" y="177" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="840.58" y="194" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.validMethod — 0.1% (10ms)</title><rect x="842.42" y="126" width="1.24" height="16" fill="hsl(169,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.isToken — 0.1% (10ms)</title><rect x="842.42" y="143" width="1.24" height="16" fill="hsl(91,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.ValidHeaderFieldName — 0.1% (10ms)</title><rect x="842.42" y="160" width="1.24" height="16" fill="hsl(67,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*_panic).start — 0.1% (10ms)</title><rect x="844.26" y="126" width="1.24" height="16" fill="hsl(237,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.WithCancel — 1.1% (90ms)</title><rect x="851.64" y="109" width="16.00" height="16" fill="hsl(231,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.withCancel — 0.6% (50ms)</title><rect x="851.64" y="126" width="8.62" height="16" fill="hsl(87,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.(*cancelCtx).propagateCancel — 0.6% (50ms)</title><rect x="851.64" y="143" width="8.62" height="16" fill="hsl(114,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapassign — 0.4% (30ms)</title><rect x="851.64" y="160" width="4.93" height="16" fill="hsl(45,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).putSlotSmall — 0.1% (10ms)</title><rect x="851.64" y="177" width="1.24" height="16" fill="hsl(291,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.h2 — 0.1% (10ms)</title><rect x="851.64" y="194" width="1.24" height="16" fill="hsl(264,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.(*cancelCtx).Done — 0.1% (10ms)</title><rect x="857.17" y="160" width="1.24" height="16" fill="hsl(195,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.selectnbrecv — 0.1% (10ms)</title><rect x="859.02" y="160" width="1.24" height="16" fill="hsl(172,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.chanrecv — 0.1% (10ms)</title><rect x="859.02" y="177" width="1.24" height="16" fill="hsl(70,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC2 — 0.2% (20ms)</title><rect x="860.86" y="126" width="3.09" height="16" fill="hsl(346,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.ValidHeaderFieldValue — 1.1% (90ms)</title><rect x="868.24" y="109" width="16.00" height="16" fill="hsl(161,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.isCTL — 0.7% (60ms)</title><rect x="868.24" y="126" width="10.47" height="16" fill="hsl(258,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.makemap_small — 0.2% (20ms)</title><rect x="884.84" y="109" width="3.09" height="16" fill="hsl(0,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.NewEmptyMap — 0.1% (10ms)</title><rect x="884.84" y="126" width="1.24" height="16" fill="hsl(113,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newobject — 0.1% (10ms)</title><rect x="884.84" y="143" width="1.24" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.1% (10ms)</title><rect x="884.84" y="160" width="1.24" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC5 — 0.1% (10ms)</title><rect x="884.84" y="177" width="1.24" height="16" fill="hsl(349,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mspan).base — 0.1% (10ms)</title><rect x="884.84" y="194" width="1.24" height="16" fill="hsl(21,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterNext — 0.2% (20ms)</title><rect x="888.53" y="109" width="3.09" height="16" fill="hsl(313,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Next — 0.1% (10ms)</title><rect x="888.53" y="126" width="1.24" height="16" fill="hsl(280,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterStart — 0.2% (20ms)</title><rect x="892.22" y="109" width="3.09" height="16" fill="hsl(276,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Init — 0.1% (10ms)</title><rect x="892.22" y="126" width="1.24" height="16" fill="hsl(269,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Next — 0.1% (10ms)</title><rect x="894.06" y="126" width="1.24" height="16" fill="hsl(280,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newobject — 0.2% (20ms)</title><rect x="895.91" y="109" width="3.09" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="895.91" y="126" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.2% (20ms)</title><rect x="895.91" y="143" width="3.09" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nextFreeFast — 0.1% (10ms)</title><rect x="895.91" y="160" width="1.24" height="16" fill="hsl(249,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.profilealloc — 0.1% (10ms)</title><rect x="897.75" y="160" width="1.24" height="16" fill="hsl(26,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mProf_Malloc — 0.1% (10ms)</title><rect x="897.75" y="177" width="1.24" height="16" fill="hsl(215,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.callers — 0.1% (10ms)</title><rect x="897.75" y="194" width="1.24" height="16" fill="hsl(274,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="897.75" y="211" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.callers.func1 — 0.1% (10ms)</title><rect x="897.75" y="228" width="1.24" height="16" fill="hsl(169,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*unwinder).initAt — 0.1% (10ms)</title><rect x="897.75" y="245" width="1.24" height="16" fill="hsl(294,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*conn).SetReadDeadline — 0.1% (10ms)</title><rect x="899.59" y="109" width="1.24" height="16" fill="hsl(300,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*netFD).SetReadDeadline — 0.1% (10ms)</title><rect x="899.59" y="126" width="1.24" height="16" fill="hsl(171,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).SetReadDeadline — 0.1% (10ms)</title><rect x="899.59" y="143" width="1.24" height="16" fill="hsl(302,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.setDeadlineImpl — 0.1% (10ms)</title><rect x="899.59" y="160" width="1.24" height="16" fill="hsl(181,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollSetDeadline — 0.1% (10ms)</title><rect x="899.59" y="177" width="1.24" height="16" fill="hsl(135,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).stop — 0.1% (10ms)</title><rect x="899.59" y="194" width="1.24" height="16" fill="hsl(92,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).unlock — 0.1% (10ms)</title><rect x="899.59" y="211" width="1.24" height="16" fill="hsl(102,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock — 0.1% (10ms)</title><rect x="899.59" y="228" width="1.24" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlockWithRank — 0.1% (10ms)</title><rect x="899.59" y="245" width="1.24" height="16" fill="hsl(316,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock2 — 0.1% (10ms)</title><rect x="899.59" y="262" width="1.24" height="16" fill="hsl(200,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*Request).wantsClose — 0.1% (10ms)</title><rect x="901.44" y="109" width="1.24" height="16" fill="hsl(195,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.hasToken — 0.1% (10ms)</title><rect x="901.44" y="126" width="1.24" height="16" fill="hsl(187,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.newBufioWriterSize — 0.1% (10ms)</title><rect x="903.28" y="109" width="1.24" height="16" fill="hsl(9,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Pool).Get — 0.1% (10ms)</title><rect x="903.28" y="126" width="1.24" height="16" fill="hsl(208,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapdelete_faststr — 0.1% (10ms)</title><rect x="905.13" y="109" width="1.24" height="16" fill="hsl(223,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).Delete — 0.1% (10ms)</title><rect x="905.13" y="126" width="1.24" height="16" fill="hsl(292,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).deleteSmall — 0.1% (10ms)</title><rect x="905.13" y="143" width="1.24" height="16" fill="hsl(275,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.typedmemclr — 0.1% (10ms)</title><rect x="905.13" y="160" width="1.24" height="16" fill="hsl(336,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.typedmemclr — 0.1% (10ms)</title><rect x="905.13" y="177" width="1.24" height="16" fill="hsl(240,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.ValidHeaderFieldName — 0.1% (10ms)</title><rect x="906.97" y="109" width="1.24" height="16" fill="hsl(67,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>vendor/golang.org/x/net/http/httpguts.ValidHostHeader — 0.1% (10ms)</title><rect x="908.82" y="109" width="1.24" height="16" fill="hsl(298,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.serverHandler.ServeHTTP — 11.7% (990ms)</title><rect x="914.35" y="92" width="181.99" height="16" fill="hsl(356,58%,63%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.serverHandler.Ser…</text></g>
+<g><title>main.(*Server).ServeHTTP — 11.7% (990ms)</title><rect x="914.35" y="109" width="181.99" height="16" fill="hsl(176,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main.(*Server).ServeHTTP</text></g>
+<g><title>main.(*Server).handleAPI — 8.1% (690ms)</title><rect x="914.35" y="126" width="126.66" height="16" fill="hsl(323,58%,57%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main.(*Server).ha…</text></g>
+<g><title>main.(*Server).handleG25Early — 5.1% (430ms)</title><rect x="914.35" y="143" width="78.71" height="16" fill="hsl(192,58%,68%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main.(*Ser…</text></g>
+<g><title>main.(*Server).handleStatusOverview — 5.0% (420ms)</title><rect x="914.35" y="160" width="76.86" height="16" fill="hsl(74,58%,70%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main.(*Ser…</text></g>
+<g><title>main.writeRawJSON — 4.4% (370ms)</title><rect x="914.35" y="177" width="67.64" height="16" fill="hsl(222,58%,64%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main.wri…</text></g>
+<g><title>net/http.(*response).WriteHeader — 3.4% (290ms)</title><rect x="914.35" y="194" width="52.89" height="16" fill="hsl(352,58%,64%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/ht…</text></g>
+<g><title>net/http.Header.Clone — 2.7% (230ms)</title><rect x="914.35" y="211" width="41.82" height="16" fill="hsl(24,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="918.35" y="223" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/…</text></g>
+<g><title>runtime.makemap — 0.7% (60ms)</title><rect x="914.35" y="228" width="10.47" height="16" fill="hsl(232,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.NewMap — 0.6% (50ms)</title><rect x="914.35" y="245" width="8.62" height="16" fill="hsl(346,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newobject — 0.4% (30ms)</title><rect x="914.35" y="262" width="4.93" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.4% (30ms)</title><rect x="914.35" y="279" width="4.93" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC5 — 0.4% (30ms)</title><rect x="914.35" y="296" width="4.93" height="16" fill="hsl(349,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="914.35" y="313" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="914.35" y="330" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).uncacheSpan — 0.1% (10ms)</title><rect x="914.35" y="347" width="1.24" height="16" fill="hsl(142,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).fullSwept — 0.1% (10ms)</title><rect x="914.35" y="364" width="1.24" height="16" fill="hsl(209,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.rand — 0.1% (10ms)</title><rect x="919.88" y="262" width="1.24" height="16" fill="hsl(35,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapassign_faststr — 0.4% (30ms)</title><rect x="925.42" y="228" width="4.93" height="16" fill="hsl(171,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).growToSmall — 0.2% (20ms)</title><rect x="925.42" y="245" width="3.09" height="16" fill="hsl(304,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newGroups — 0.2% (20ms)</title><rect x="925.42" y="262" width="3.09" height="16" fill="hsl(294,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newarray — 0.2% (20ms)</title><rect x="925.42" y="279" width="3.09" height="16" fill="hsl(231,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newarray — 0.2% (20ms)</title><rect x="925.42" y="296" width="3.09" height="16" fill="hsl(271,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="925.42" y="313" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.2% (20ms)</title><rect x="925.42" y="330" width="3.09" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.2% (20ms)</title><rect x="925.42" y="347" width="3.09" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.2% (20ms)</title><rect x="925.42" y="364" width="3.09" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.1% (10ms)</title><rect x="925.42" y="381" width="1.24" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.1% (10ms)</title><rect x="925.42" y="398" width="1.24" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc — 0.1% (10ms)</title><rect x="925.42" y="415" width="1.24" height="16" fill="hsl(231,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="925.42" y="432" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc.func1 — 0.1% (10ms)</title><rect x="925.42" y="449" width="1.24" height="16" fill="hsl(150,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocSpan — 0.1% (10ms)</title><rect x="925.42" y="466" width="1.24" height="16" fill="hsl(153,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*sysMemStat).add — 0.1% (10ms)</title><rect x="925.42" y="483" width="1.24" height="16" fill="hsl(24,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).putSlotSmallFastStr — 0.1% (10ms)</title><rect x="929.10" y="245" width="1.24" height="16" fill="hsl(346,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*groupReference).key — 0.1% (10ms)</title><rect x="929.10" y="262" width="1.24" height="16" fill="hsl(238,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterNext — 0.4% (30ms)</title><rect x="930.95" y="228" width="4.93" height="16" fill="hsl(313,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Next — 0.2% (20ms)</title><rect x="930.95" y="245" width="3.09" height="16" fill="hsl(280,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>gcWriteBarrier — 0.1% (10ms)</title><rect x="930.95" y="262" width="1.24" height="16" fill="hsl(300,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush — 0.1% (10ms)</title><rect x="930.95" y="279" width="1.24" height="16" fill="hsl(26,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="930.95" y="296" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush.func1 — 0.1% (10ms)</title><rect x="930.95" y="313" width="1.24" height="16" fill="hsl(105,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush1 — 0.1% (10ms)</title><rect x="930.95" y="330" width="1.24" height="16" fill="hsl(15,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterStart — 0.4% (30ms)</title><rect x="936.48" y="228" width="4.93" height="16" fill="hsl(276,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Next — 0.2% (20ms)</title><rect x="936.48" y="245" width="3.09" height="16" fill="hsl(280,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*groupReference).key — 0.1% (10ms)</title><rect x="936.48" y="262" width="1.24" height="16" fill="hsl(238,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Init — 0.1% (10ms)</title><rect x="940.17" y="245" width="1.24" height="16" fill="hsl(269,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.rand — 0.1% (10ms)</title><rect x="940.17" y="262" width="1.24" height="16" fill="hsl(35,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.rand — 0.1% (10ms)</title><rect x="940.17" y="279" width="1.24" height="16" fill="hsl(251,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/chacha8rand.(*State).Refill — 0.1% (10ms)</title><rect x="940.17" y="296" width="1.24" height="16" fill="hsl(175,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/chacha8rand.block — 0.1% (10ms)</title><rect x="940.17" y="313" width="1.24" height="16" fill="hsl(202,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.makeslice — 0.1% (10ms)</title><rect x="942.01" y="228" width="1.24" height="16" fill="hsl(310,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.1% (10ms)</title><rect x="942.01" y="245" width="1.24" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC7 — 0.1% (10ms)</title><rect x="942.01" y="262" width="1.24" height="16" fill="hsl(351,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="942.01" y="279" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="942.01" y="296" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).uncacheSpan — 0.1% (10ms)</title><rect x="942.01" y="313" width="1.24" height="16" fill="hsl(142,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSet).push — 0.1% (10ms)</title><rect x="942.01" y="330" width="1.24" height="16" fill="hsl(15,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.typedslicecopy — 0.1% (10ms)</title><rect x="943.86" y="228" width="1.24" height="16" fill="hsl(235,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.bulkBarrierPreWrite — 0.1% (10ms)</title><rect x="943.86" y="245" width="1.24" height="16" fill="hsl(19,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.typePointers.next — 0.1% (10ms)</title><rect x="943.86" y="262" width="1.24" height="16" fill="hsl(251,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*conn).hijacked — 0.4% (30ms)</title><rect x="956.77" y="211" width="4.93" height="16" fill="hsl(38,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.get — 0.2% (20ms)</title><rect x="962.30" y="211" width="3.09" height="16" fill="hsl(57,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.2% (20ms)</title><rect x="962.30" y="228" width="3.09" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.2% (20ms)</title><rect x="962.30" y="245" width="3.09" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.2% (20ms)</title><rect x="962.30" y="262" width="3.09" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="962.30" y="279" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Set — 0.5% (40ms)</title><rect x="967.83" y="194" width="6.78" height="16" fill="hsl(277,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Set — 0.5% (40ms)</title><rect x="967.83" y="211" width="6.78" height="16" fill="hsl(170,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.5% (40ms)</title><rect x="967.83" y="228" width="6.78" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.4% (30ms)</title><rect x="967.83" y="245" width="4.93" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*response).Write — 0.4% (30ms)</title><rect x="975.21" y="194" width="4.93" height="16" fill="hsl(67,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*response).write — 0.4% (30ms)</title><rect x="975.21" y="211" width="4.93" height="16" fill="hsl(339,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*conn).hijacked — 0.2% (20ms)</title><rect x="975.21" y="228" width="3.09" height="16" fill="hsl(38,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Mutex).Unlock — 0.1% (10ms)</title><rect x="975.21" y="245" width="1.24" height="16" fill="hsl(91,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/sync.(*Mutex).Unlock — 0.1% (10ms)</title><rect x="975.21" y="262" width="1.24" height="16" fill="hsl(149,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Writer).Write — 0.1% (10ms)</title><rect x="978.90" y="228" width="1.24" height="16" fill="hsl(128,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.memmove — 0.1% (10ms)</title><rect x="978.90" y="245" width="1.24" height="16" fill="hsl(48,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*response).Header — 0.1% (10ms)</title><rect x="980.75" y="194" width="1.24" height="16" fill="hsl(113,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.(*g25State).snapshot — 0.5% (40ms)</title><rect x="982.59" y="177" width="6.78" height="16" fill="hsl(295,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.(*sysMetricsSampler).snapshot — 0.5% (40ms)</title><rect x="982.59" y="194" width="6.78" height="16" fill="hsl(52,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.getProcMetrics — 0.5% (40ms)</title><rect x="982.59" y="211" width="6.78" height="16" fill="hsl(332,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.countOpenFDs — 0.2% (20ms)</title><rect x="982.59" y="228" width="3.09" height="16" fill="hsl(137,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.ReadDir — 0.2% (20ms)</title><rect x="982.59" y="245" width="3.09" height="16" fill="hsl(5,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.(*File).ReadDir — 0.2% (20ms)</title><rect x="982.59" y="262" width="3.09" height="16" fill="hsl(346,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.(*File).readdir — 0.2% (20ms)</title><rect x="982.59" y="279" width="3.09" height="16" fill="hsl(178,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).ReadDirent — 0.1% (10ms)</title><rect x="982.59" y="296" width="1.24" height="16" fill="hsl(118,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.ignoringEINTRIO — 0.1% (10ms)</title><rect x="982.59" y="313" width="1.24" height="16" fill="hsl(250,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.ReadDirent — 0.1% (10ms)</title><rect x="982.59" y="330" width="1.24" height="16" fill="hsl(295,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Getdents — 0.1% (10ms)</title><rect x="982.59" y="347" width="1.24" height="16" fill="hsl(1,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Syscall — 0.1% (10ms)</title><rect x="982.59" y="364" width="1.24" height="16" fill="hsl(224,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.RawSyscall6 — 0.1% (10ms)</title><rect x="982.59" y="381" width="1.24" height="16" fill="hsl(248,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 0.1% (10ms)</title><rect x="982.59" y="398" width="1.24" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.growslice — 0.1% (10ms)</title><rect x="984.43" y="296" width="1.24" height="16" fill="hsl(105,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.1% (10ms)</title><rect x="984.43" y="313" width="1.24" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.1% (10ms)</title><rect x="984.43" y="330" width="1.24" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="984.43" y="347" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="984.43" y="364" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).uncacheSpan — 0.1% (10ms)</title><rect x="984.43" y="381" width="1.24" height="16" fill="hsl(142,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSet).push — 0.1% (10ms)</title><rect x="984.43" y="398" width="1.24" height="16" fill="hsl(15,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSetBlockAlloc).alloc — 0.1% (10ms)</title><rect x="984.43" y="415" width="1.24" height="16" fill="hsl(104,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*lfstack).pop — 0.1% (10ms)</title><rect x="984.43" y="432" width="1.24" height="16" fill="hsl(318,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.readNetDev — 0.1% (10ms)</title><rect x="986.28" y="228" width="1.24" height="16" fill="hsl(195,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.ReadFile — 0.1% (10ms)</title><rect x="986.28" y="245" width="1.24" height="16" fill="hsl(332,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.readFileContents — 0.1% (10ms)</title><rect x="986.28" y="262" width="1.24" height="16" fill="hsl(182,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.(*File).Read — 0.1% (10ms)</title><rect x="986.28" y="279" width="1.24" height="16" fill="hsl(219,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.(*File).read — 0.1% (10ms)</title><rect x="986.28" y="296" width="1.24" height="16" fill="hsl(251,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).Read — 0.1% (10ms)</title><rect x="986.28" y="313" width="1.24" height="16" fill="hsl(160,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.ignoringEINTRIO — 0.1% (10ms)</title><rect x="986.28" y="330" width="1.24" height="16" fill="hsl(250,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Read — 0.1% (10ms)</title><rect x="986.28" y="347" width="1.24" height="16" fill="hsl(33,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.read — 0.1% (10ms)</title><rect x="986.28" y="364" width="1.24" height="16" fill="hsl(65,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Syscall — 0.1% (10ms)</title><rect x="986.28" y="381" width="1.24" height="16" fill="hsl(224,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.RawSyscall6 — 0.1% (10ms)</title><rect x="986.28" y="398" width="1.24" height="16" fill="hsl(248,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 0.1% (10ms)</title><rect x="986.28" y="415" width="1.24" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.readSelfRSS — 0.1% (10ms)</title><rect x="988.12" y="228" width="1.24" height="16" fill="hsl(147,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.ReadFile — 0.1% (10ms)</title><rect x="988.12" y="245" width="1.24" height="16" fill="hsl(332,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.Open — 0.1% (10ms)</title><rect x="988.12" y="262" width="1.24" height="16" fill="hsl(36,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.OpenFile — 0.1% (10ms)</title><rect x="988.12" y="279" width="1.24" height="16" fill="hsl(296,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.openFileNolog — 0.1% (10ms)</title><rect x="988.12" y="296" width="1.24" height="16" fill="hsl(99,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.ignoringEINTR — 0.1% (10ms)</title><rect x="988.12" y="313" width="1.24" height="16" fill="hsl(343,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.openFileNolog.func1 — 0.1% (10ms)</title><rect x="988.12" y="330" width="1.24" height="16" fill="hsl(74,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>os.open — 0.1% (10ms)</title><rect x="988.12" y="347" width="1.24" height="16" fill="hsl(68,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Open — 0.1% (10ms)</title><rect x="988.12" y="364" width="1.24" height="16" fill="hsl(205,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.openat — 0.1% (10ms)</title><rect x="988.12" y="381" width="1.24" height="16" fill="hsl(312,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.Syscall6 — 0.1% (10ms)</title><rect x="988.12" y="398" width="1.24" height="16" fill="hsl(190,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.RawSyscall6 — 0.1% (10ms)</title><rect x="988.12" y="415" width="1.24" height="16" fill="hsl(248,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 0.1% (10ms)</title><rect x="988.12" y="432" width="1.24" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Get — 0.9% (80ms)</title><rect x="993.66" y="143" width="14.15" height="16" fill="hsl(265,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Get — 0.9% (80ms)</title><rect x="993.66" y="160" width="14.15" height="16" fill="hsl(158,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.8% (70ms)</title><rect x="993.66" y="177" width="12.31" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.canonicalMIMEHeaderKey — 0.7% (60ms)</title><rect x="993.66" y="194" width="10.47" height="16" fill="hsl(39,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.slicebytetostring — 0.2% (20ms)</title><rect x="993.66" y="211" width="3.09" height="16" fill="hsl(64,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="993.66" y="228" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcTinySC2 — 0.2% (20ms)</title><rect x="993.66" y="245" width="3.09" height="16" fill="hsl(40,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.1% (10ms)</title><rect x="997.34" y="211" width="1.24" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="999.19" y="211" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="999.19" y="228" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="999.19" y="245" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.1% (10ms)</title><rect x="1004.72" y="194" width="1.24" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="1006.57" y="177" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="1006.57" y="194" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="1006.57" y="211" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.(*Server).extractToken — 0.7% (60ms)</title><rect x="1008.41" y="143" width="10.47" height="16" fill="hsl(127,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Get — 0.7% (60ms)</title><rect x="1008.41" y="160" width="10.47" height="16" fill="hsl(265,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Get — 0.7% (60ms)</title><rect x="1008.41" y="177" width="10.47" height="16" fill="hsl(158,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.6% (50ms)</title><rect x="1008.41" y="194" width="8.62" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.4% (30ms)</title><rect x="1008.41" y="211" width="4.93" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="1017.63" y="194" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="1017.63" y="211" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="1017.63" y="228" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.1% (10ms)</title><rect x="1017.63" y="245" width="1.24" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.(*URL).Query — 0.7% (60ms)</title><rect x="1019.48" y="143" width="10.47" height="16" fill="hsl(295,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.ParseQuery — 0.7% (60ms)</title><rect x="1019.48" y="160" width="10.47" height="16" fill="hsl(310,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.parseQuery — 0.5% (40ms)</title><rect x="1019.48" y="177" width="6.78" height="16" fill="hsl(166,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.urlParamsWithinMax — 0.2% (20ms)</title><rect x="1019.48" y="194" width="3.09" height="16" fill="hsl(5,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/godebug.(*Setting).Value — 0.2% (20ms)</title><rect x="1019.48" y="211" width="3.09" height="16" fill="hsl(139,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.Count — 0.1% (10ms)</title><rect x="1023.17" y="194" width="1.24" height="16" fill="hsl(243,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>countbody — 0.1% (10ms)</title><rect x="1023.17" y="211" width="1.24" height="16" fill="hsl(73,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.makemap_small — 0.2% (20ms)</title><rect x="1026.85" y="177" width="3.09" height="16" fill="hsl(0,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.NewEmptyMap — 0.2% (20ms)</title><rect x="1026.85" y="194" width="3.09" height="16" fill="hsl(113,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newobject — 0.2% (20ms)</title><rect x="1026.85" y="211" width="3.09" height="16" fill="hsl(193,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.2% (20ms)</title><rect x="1026.85" y="228" width="3.09" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC5 — 0.2% (20ms)</title><rect x="1026.85" y="245" width="3.09" height="16" fill="hsl(349,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.(*AuthManager).validateToken — 0.5% (40ms)</title><rect x="1030.54" y="143" width="6.78" height="16" fill="hsl(88,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Map).Load — 0.4% (30ms)</title><rect x="1030.54" y="160" width="4.93" height="16" fill="hsl(10,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/sync.(*HashTrieMap[go.shape.interface {},go.shape.interface {}]).Load — 0.4% (30ms)</title><rect x="1030.54" y="177" width="4.93" height="16" fill="hsl(94,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nilinterhash — 0.2% (20ms)</title><rect x="1030.54" y="194" width="3.09" height="16" fill="hsl(143,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.typehash — 0.2% (20ms)</title><rect x="1030.54" y="211" width="3.09" height="16" fill="hsl(270,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.strhash — 0.2% (20ms)</title><rect x="1030.54" y="228" width="3.09" height="16" fill="hsl(113,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.StrHash — 0.2% (20ms)</title><rect x="1030.54" y="245" width="3.09" height="16" fill="hsl(201,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.MemHash — 0.2% (20ms)</title><rect x="1030.54" y="262" width="3.09" height="16" fill="hsl(357,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.memHashAES — 0.2% (20ms)</title><rect x="1030.54" y="279" width="3.09" height="16" fill="hsl(26,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/sync.(*entry[go.shape.interface {},go.shape.interface {}]).lookup — 0.1% (10ms)</title><rect x="1034.23" y="194" width="1.24" height="16" fill="hsl(116,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.efaceeq — 0.1% (10ms)</title><rect x="1034.23" y="211" width="1.24" height="16" fill="hsl(200,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/abi.(*Type).IsDirectIface — 0.1% (10ms)</title><rect x="1034.23" y="228" width="1.24" height="16" fill="hsl(66,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Now — 0.1% (10ms)</title><rect x="1036.08" y="160" width="1.24" height="16" fill="hsl(245,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.runtimeNow — 0.1% (10ms)</title><rect x="1036.08" y="177" width="1.24" height="16" fill="hsl(295,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/url.Values.Get — 0.1% (10ms)</title><rect x="1037.92" y="143" width="1.24" height="16" fill="hsl(19,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="1037.92" y="160" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="1037.92" y="177" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.addCors — 2.6% (220ms)</title><rect x="1041.61" y="126" width="39.98" height="16" fill="hsl(217,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="1045.61" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">main…</text></g>
+<g><title>net/http.Header.Set — 2.5% (210ms)</title><rect x="1041.61" y="143" width="38.13" height="16" fill="hsl(277,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="1045.61" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/…</text></g>
+<g><title>net/textproto.MIMEHeader.Set — 2.5% (210ms)</title><rect x="1041.61" y="160" width="38.13" height="16" fill="hsl(170,58%,64%)" stroke="#fff" stroke-width="0.5"/><text x="1045.61" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/…</text></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 1.1% (90ms)</title><rect x="1041.61" y="177" width="16.00" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.8% (70ms)</title><rect x="1041.61" y="194" width="12.31" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapassign_faststr — 0.7% (60ms)</title><rect x="1058.21" y="177" width="10.47" height="16" fill="hsl(171,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).growToSmall — 0.4% (30ms)</title><rect x="1058.21" y="194" width="4.93" height="16" fill="hsl(304,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newGroups — 0.4% (30ms)</title><rect x="1058.21" y="211" width="4.93" height="16" fill="hsl(294,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.newarray — 0.4% (30ms)</title><rect x="1058.21" y="228" width="4.93" height="16" fill="hsl(231,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.newarray — 0.4% (30ms)</title><rect x="1058.21" y="245" width="4.93" height="16" fill="hsl(271,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgc — 0.4% (30ms)</title><rect x="1058.21" y="262" width="4.93" height="16" fill="hsl(314,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeader — 0.4% (30ms)</title><rect x="1058.21" y="279" width="4.93" height="16" fill="hsl(88,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.2% (20ms)</title><rect x="1058.21" y="296" width="3.09" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.2% (20ms)</title><rect x="1058.21" y="313" width="3.09" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.2% (20ms)</title><rect x="1058.21" y="330" width="3.09" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).grow — 0.2% (20ms)</title><rect x="1058.21" y="347" width="3.09" height="16" fill="hsl(16,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc — 0.2% (20ms)</title><rect x="1058.21" y="364" width="3.09" height="16" fill="hsl(231,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.2% (20ms)</title><rect x="1058.21" y="381" width="3.09" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).alloc.func1 — 0.2% (20ms)</title><rect x="1058.21" y="398" width="3.09" height="16" fill="hsl(150,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).allocSpan — 0.2% (20ms)</title><rect x="1058.21" y="415" width="3.09" height="16" fill="hsl(153,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageAlloc).allocToCache — 0.1% (10ms)</title><rect x="1058.21" y="432" width="1.24" height="16" fill="hsl(157,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*scavengeIndex).alloc — 0.1% (10ms)</title><rect x="1058.21" y="449" width="1.24" height="16" fill="hsl(178,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*atomicScavChunkData).load — 0.1% (10ms)</title><rect x="1058.21" y="466" width="1.24" height="16" fill="hsl(258,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unpackScavChunkData — 0.1% (10ms)</title><rect x="1058.21" y="483" width="1.24" height="16" fill="hsl(250,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageCache).alloc — 0.1% (10ms)</title><rect x="1060.05" y="432" width="1.24" height="16" fill="hsl(77,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcStart — 0.1% (10ms)</title><rect x="1061.90" y="296" width="1.24" height="16" fill="hsl(304,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="1061.90" y="313" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcResetMarkState — 0.1% (10ms)</title><rect x="1061.90" y="330" width="1.24" height="16" fill="hsl(207,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.forEachG — 0.1% (10ms)</title><rect x="1061.90" y="347" width="1.24" height="16" fill="hsl(19,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).putSlotSmallFastStr — 0.1% (10ms)</title><rect x="1063.74" y="194" width="1.24" height="16" fill="hsl(346,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>gcWriteBarrier — 0.1% (10ms)</title><rect x="1063.74" y="211" width="1.24" height="16" fill="hsl(300,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush — 0.1% (10ms)</title><rect x="1063.74" y="228" width="1.24" height="16" fill="hsl(26,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="1063.74" y="245" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush.func1 — 0.1% (10ms)</title><rect x="1063.74" y="262" width="1.24" height="16" fill="hsl(105,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush1 — 0.1% (10ms)</title><rect x="1063.74" y="279" width="1.24" height="16" fill="hsl(15,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="1063.74" y="296" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC2 — 0.6% (50ms)</title><rect x="1069.27" y="177" width="8.62" height="16" fill="hsl(346,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).nextFree — 0.1% (10ms)</title><rect x="1069.27" y="194" width="1.24" height="16" fill="hsl(209,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).refill — 0.1% (10ms)</title><rect x="1069.27" y="211" width="1.24" height="16" fill="hsl(200,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcentral).cacheSpan — 0.1% (10ms)</title><rect x="1069.27" y="228" width="1.24" height="16" fill="hsl(151,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.readUintptr — 0.1% (10ms)</title><rect x="1071.12" y="194" width="1.24" height="16" fill="hsl(336,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.Get — 0.1% (10ms)</title><rect x="1080.34" y="143" width="1.24" height="16" fill="hsl(265,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.MIMEHeader.Get — 0.1% (10ms)</title><rect x="1080.34" y="160" width="1.24" height="16" fill="hsl(158,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.CanonicalMIMEHeaderKey — 0.1% (10ms)</title><rect x="1080.34" y="177" width="1.24" height="16" fill="hsl(167,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/textproto.validHeaderFieldByte — 0.1% (10ms)</title><rect x="1080.34" y="194" width="1.24" height="16" fill="hsl(254,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>main.(*ConfigManager).getString — 0.5% (40ms)</title><rect x="1082.18" y="126" width="6.78" height="16" fill="hsl(166,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*RWMutex).RLock — 0.2% (20ms)</title><rect x="1082.18" y="143" width="3.09" height="16" fill="hsl(187,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync/atomic.(*Int32).Add — 0.2% (20ms)</title><rect x="1082.18" y="160" width="3.09" height="16" fill="hsl(159,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="1085.87" y="143" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>strings.HasPrefix — 0.1% (10ms)</title><rect x="1089.56" y="126" width="1.24" height="16" fill="hsl(64,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/stringslite.HasPrefix — 0.1% (10ms)</title><rect x="1089.56" y="143" width="1.24" height="16" fill="hsl(188,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>bufio.(*Reader).Peek — 8.1% (690ms)</title><rect x="1096.94" y="92" width="126.66" height="16" fill="hsl(274,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">bufio.(*Reader).P…</text></g>
+<g><title>bufio.(*Reader).fill — 8.1% (690ms)</title><rect x="1096.94" y="109" width="126.66" height="16" fill="hsl(218,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">bufio.(*Reader).f…</text></g>
+<g><title>net/http.(*connReader).Read — 7.9% (670ms)</title><rect x="1096.94" y="126" width="122.97" height="16" fill="hsl(272,58%,55%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/http.(*connRe…</text></g>
+<g><title>net.(*conn).Read — 7.1% (600ms)</title><rect x="1096.94" y="143" width="110.06" height="16" fill="hsl(258,58%,55%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net.(*conn).Read</text></g>
+<g><title>net.(*netFD).Read — 7.0% (590ms)</title><rect x="1096.94" y="160" width="108.22" height="16" fill="hsl(123,58%,52%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net.(*netFD).Re…</text></g>
+<g><title>internal/poll.(*FD).Read — 6.8% (580ms)</title><rect x="1096.94" y="177" width="106.37" height="16" fill="hsl(160,58%,53%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal/poll.…</text></g>
+<g><title>internal/poll.ignoringEINTRIO — 5.5% (470ms)</title><rect x="1096.94" y="194" width="86.08" height="16" fill="hsl(250,58%,56%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal/po…</text></g>
+<g><title>syscall.Read — 5.3% (450ms)</title><rect x="1096.94" y="211" width="82.40" height="16" fill="hsl(33,58%,73%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="223" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.Read</text></g>
+<g><title>syscall.read — 5.3% (450ms)</title><rect x="1096.94" y="228" width="82.40" height="16" fill="hsl(65,58%,64%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="240" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.read</text></g>
+<g><title>syscall.Syscall — 5.1% (430ms)</title><rect x="1096.94" y="245" width="78.71" height="16" fill="hsl(224,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="257" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.Sy…</text></g>
+<g><title>syscall.RawSyscall6 — 4.4% (370ms)</title><rect x="1096.94" y="262" width="67.64" height="16" fill="hsl(248,58%,58%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="274" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">syscall.…</text></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 4.4% (370ms)</title><rect x="1096.94" y="279" width="67.64" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1100.94" y="291" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">internal…</text></g>
+<g><title>runtime.exitsyscall — 0.4% (30ms)</title><rect x="1165.18" y="262" width="4.93" height="16" fill="hsl(135,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Uint32).CompareAndSwap — 0.2% (20ms)</title><rect x="1165.18" y="279" width="3.09" height="16" fill="hsl(279,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.entersyscall — 0.2% (20ms)</title><rect x="1170.71" y="262" width="3.09" height="16" fill="hsl(321,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.getcallerfp — 0.1% (10ms)</title><rect x="1170.71" y="279" width="1.24" height="16" fill="hsl(133,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.reentersyscall — 0.1% (10ms)</title><rect x="1172.56" y="279" width="1.24" height="16" fill="hsl(84,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>syscall.errnoErr — 0.1% (10ms)</title><rect x="1176.25" y="245" width="1.24" height="16" fill="hsl(138,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.ifaceeq — 0.2% (20ms)</title><rect x="1179.93" y="211" width="3.09" height="16" fill="hsl(204,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).waitRead — 0.8% (70ms)</title><rect x="1183.62" y="194" width="12.31" height="16" fill="hsl(143,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).wait — 0.8% (70ms)</title><rect x="1183.62" y="211" width="12.31" height="16" fill="hsl(265,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollWait — 0.8% (70ms)</title><rect x="1183.62" y="228" width="12.31" height="16" fill="hsl(104,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.netpollblock — 0.8% (70ms)</title><rect x="1183.62" y="245" width="12.31" height="16" fill="hsl(159,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gopark — 0.4% (30ms)</title><rect x="1183.62" y="262" width="4.93" height="16" fill="hsl(232,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Uintptr).Swap — 0.1% (10ms)</title><rect x="1189.16" y="262" width="1.24" height="16" fill="hsl(264,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).readUnlock — 0.2% (20ms)</title><rect x="1196.53" y="194" width="3.09" height="16" fill="hsl(236,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*fdMutex).rwunlock — 0.1% (10ms)</title><rect x="1196.53" y="211" width="1.24" height="16" fill="hsl(232,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).readLock — 0.1% (10ms)</title><rect x="1200.22" y="194" width="1.24" height="16" fill="hsl(347,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*fdMutex).rwlock — 0.1% (10ms)</title><rect x="1200.22" y="211" width="1.24" height="16" fill="hsl(183,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).lock — 0.5% (40ms)</title><rect x="1207.60" y="143" width="6.78" height="16" fill="hsl(77,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).unlock — 0.2% (20ms)</title><rect x="1214.98" y="143" width="3.09" height="16" fill="hsl(214,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Mutex).Unlock — 0.2% (20ms)</title><rect x="1214.98" y="160" width="3.09" height="16" fill="hsl(91,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/sync.(*Mutex).Unlock — 0.2% (20ms)</title><rect x="1214.98" y="177" width="3.09" height="16" fill="hsl(149,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Cond).Broadcast — 0.1% (10ms)</title><rect x="1218.67" y="143" width="1.24" height="16" fill="hsl(301,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).startBackgroundRead — 2.9% (250ms)</title><rect x="1224.20" y="92" width="45.51" height="16" fill="hsl(332,58%,69%)" stroke="#fff" stroke-width="0.5"/><text x="1228.20" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/h…</text></g>
+<g><title>runtime.newproc — 1.9% (160ms)</title><rect x="1224.20" y="109" width="28.91" height="16" fill="hsl(56,58%,58%)" stroke="#fff" stroke-width="0.5"/><text x="1228.20" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ru…</text></g>
+<g><title>runtime.systemstack — 1.8% (150ms)</title><rect x="1224.20" y="126" width="27.07" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/><text x="1228.20" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ru…</text></g>
+<g><title>runtime.newproc.func1 — 1.8% (150ms)</title><rect x="1224.20" y="143" width="27.07" height="16" fill="hsl(279,58%,53%)" stroke="#fff" stroke-width="0.5"/><text x="1228.20" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ru…</text></g>
+<g><title>runtime.newproc1 — 1.3% (110ms)</title><rect x="1224.20" y="160" width="19.69" height="16" fill="hsl(273,58%,61%)" stroke="#fff" stroke-width="0.5"/><text x="1228.20" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">r…</text></g>
+<g><title>runtime.isSystemGoroutine — 0.5% (40ms)</title><rect x="1224.20" y="177" width="6.78" height="16" fill="hsl(21,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.funcname — 0.4% (30ms)</title><rect x="1224.20" y="194" width="4.93" height="16" fill="hsl(261,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*moduledata).funcName — 0.2% (20ms)</title><rect x="1224.20" y="211" width="3.09" height="16" fill="hsl(2,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gostringnocopy — 0.2% (20ms)</title><rect x="1224.20" y="228" width="3.09" height="16" fill="hsl(21,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.findnull — 0.2% (20ms)</title><rect x="1224.20" y="245" width="3.09" height="16" fill="hsl(278,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>indexbytebody — 0.2% (20ms)</title><rect x="1224.20" y="262" width="3.09" height="16" fill="hsl(324,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.findfunc — 0.1% (10ms)</title><rect x="1229.73" y="194" width="1.24" height="16" fill="hsl(323,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.saveAncestors — 0.2% (20ms)</title><rect x="1231.58" y="177" width="3.09" height="16" fill="hsl(277,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.casgstatus — 0.1% (10ms)</title><rect x="1235.26" y="177" width="1.24" height="16" fill="hsl(226,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gfget — 0.1% (10ms)</title><rect x="1237.11" y="177" width="1.24" height="16" fill="hsl(57,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*gList).pop — 0.1% (10ms)</title><rect x="1237.11" y="194" width="1.24" height="16" fill="hsl(295,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gostartcallfn — 0.1% (10ms)</title><rect x="1238.95" y="177" width="1.24" height="16" fill="hsl(58,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.traceAcquire — 0.1% (10ms)</title><rect x="1240.80" y="177" width="1.24" height="16" fill="hsl(167,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.traceEnabled — 0.1% (10ms)</title><rect x="1240.80" y="194" width="1.24" height="16" fill="hsl(210,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wakep — 0.4% (30ms)</title><rect x="1244.49" y="160" width="4.93" height="16" fill="hsl(158,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Int32).Add — 0.1% (10ms)</title><rect x="1244.49" y="177" width="1.24" height="16" fill="hsl(42,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.pidlegetSpinning — 0.1% (10ms)</title><rect x="1246.33" y="177" width="1.24" height="16" fill="hsl(14,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.startm — 0.1% (10ms)</title><rect x="1248.17" y="177" width="1.24" height="16" fill="hsl(225,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.runqempty — 0.1% (10ms)</title><rect x="1248.17" y="194" width="1.24" height="16" fill="hsl(25,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*conn).SetReadDeadline — 0.5% (40ms)</title><rect x="1253.71" y="109" width="6.78" height="16" fill="hsl(300,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*netFD).SetReadDeadline — 0.5% (40ms)</title><rect x="1253.71" y="126" width="6.78" height="16" fill="hsl(171,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).SetReadDeadline — 0.5% (40ms)</title><rect x="1253.71" y="143" width="6.78" height="16" fill="hsl(302,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.setDeadlineImpl — 0.5% (40ms)</title><rect x="1253.71" y="160" width="6.78" height="16" fill="hsl(181,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollSetDeadline — 0.2% (20ms)</title><rect x="1253.71" y="177" width="3.09" height="16" fill="hsl(135,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pollDesc).publishInfo — 0.1% (10ms)</title><rect x="1253.71" y="194" width="1.24" height="16" fill="hsl(264,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Uint32).CompareAndSwap — 0.1% (10ms)</title><rect x="1253.71" y="211" width="1.24" height="16" fill="hsl(279,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).decref — 0.1% (10ms)</title><rect x="1257.40" y="177" width="1.24" height="16" fill="hsl(99,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*fdMutex).decref — 0.1% (10ms)</title><rect x="1257.40" y="194" width="1.24" height="16" fill="hsl(352,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC2 — 0.2% (20ms)</title><rect x="1261.08" y="109" width="3.09" height="16" fill="hsl(346,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.getMCache — 0.1% (10ms)</title><rect x="1261.08" y="126" width="1.24" height="16" fill="hsl(213,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).lock — 0.1% (10ms)</title><rect x="1264.77" y="109" width="1.24" height="16" fill="hsl(77,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*conn).SetReadDeadline — 1.9% (160ms)</title><rect x="1270.31" y="92" width="28.91" height="16" fill="hsl(300,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1274.31" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>net.(*netFD).SetReadDeadline — 1.9% (160ms)</title><rect x="1270.31" y="109" width="28.91" height="16" fill="hsl(171,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="1274.31" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>internal/poll.(*FD).SetReadDeadline — 1.9% (160ms)</title><rect x="1270.31" y="126" width="28.91" height="16" fill="hsl(302,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1274.31" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">in…</text></g>
+<g><title>internal/poll.setDeadlineImpl — 1.9% (160ms)</title><rect x="1270.31" y="143" width="28.91" height="16" fill="hsl(181,58%,55%)" stroke="#fff" stroke-width="0.5"/><text x="1274.31" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">in…</text></g>
+<g><title>internal/poll.runtime_pollSetDeadline — 1.4% (120ms)</title><rect x="1270.31" y="160" width="21.53" height="16" fill="hsl(135,58%,56%)" stroke="#fff" stroke-width="0.5"/><text x="1274.31" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">i…</text></g>
+<g><title>runtime.(*timer).modify — 0.7% (60ms)</title><rect x="1270.31" y="177" width="10.47" height="16" fill="hsl(188,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).maybeAdd — 0.6% (50ms)</title><rect x="1270.31" y="194" width="8.62" height="16" fill="hsl(267,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).unlock — 0.1% (10ms)</title><rect x="1270.31" y="211" width="1.24" height="16" fill="hsl(102,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock — 0.1% (10ms)</title><rect x="1270.31" y="228" width="1.24" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlockWithRank — 0.1% (10ms)</title><rect x="1270.31" y="245" width="1.24" height="16" fill="hsl(316,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock2 — 0.1% (10ms)</title><rect x="1270.31" y="262" width="1.24" height="16" fill="hsl(200,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timers).addHeap — 0.1% (10ms)</title><rect x="1272.15" y="211" width="1.24" height="16" fill="hsl(266,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timers).lock — 0.1% (10ms)</title><rect x="1274.00" y="211" width="1.24" height="16" fill="hsl(126,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock — 0.1% (10ms)</title><rect x="1274.00" y="228" width="1.24" height="16" fill="hsl(225,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="1274.00" y="245" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="1274.00" y="262" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.acquirem — 0.1% (10ms)</title><rect x="1275.84" y="211" width="1.24" height="16" fill="hsl(37,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).unlock — 0.1% (10ms)</title><rect x="1279.53" y="194" width="1.24" height="16" fill="hsl(102,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nanotime — 0.2% (20ms)</title><rect x="1281.37" y="177" width="3.09" height="16" fill="hsl(303,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Until — 0.4% (30ms)</title><rect x="1292.44" y="160" width="4.93" height="16" fill="hsl(341,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.runtimeNano — 0.2% (20ms)</title><rect x="1292.44" y="177" width="3.09" height="16" fill="hsl(171,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.WithCancel.func1 — 0.9% (80ms)</title><rect x="1299.82" y="92" width="14.15" height="16" fill="hsl(166,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.(*cancelCtx).cancel — 0.7% (60ms)</title><rect x="1299.82" y="109" width="10.47" height="16" fill="hsl(307,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapIterStart — 0.4% (30ms)</title><rect x="1299.82" y="126" width="4.93" height="16" fill="hsl(276,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Next — 0.2% (20ms)</title><rect x="1299.82" y="143" width="3.09" height="16" fill="hsl(280,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Iter).Init — 0.1% (10ms)</title><rect x="1303.50" y="143" width="1.24" height="16" fill="hsl(269,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>gcWriteBarrier — 0.1% (10ms)</title><rect x="1303.50" y="160" width="1.24" height="16" fill="hsl(300,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush — 0.1% (10ms)</title><rect x="1303.50" y="177" width="1.24" height="16" fill="hsl(26,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="1303.50" y="194" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush.func1 — 0.1% (10ms)</title><rect x="1303.50" y="211" width="1.24" height="16" fill="hsl(105,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush1 — 0.1% (10ms)</title><rect x="1303.50" y="228" width="1.24" height="16" fill="hsl(15,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="1303.50" y="245" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>context.removeChild — 0.2% (20ms)</title><rect x="1305.35" y="126" width="3.09" height="16" fill="hsl(105,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapdelete — 0.2% (20ms)</title><rect x="1305.35" y="143" width="3.09" height="16" fill="hsl(297,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).Delete — 0.2% (20ms)</title><rect x="1305.35" y="160" width="3.09" height="16" fill="hsl(292,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).deleteSmall — 0.2% (20ms)</title><rect x="1305.35" y="177" width="3.09" height="16" fill="hsl(275,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*groupReference).key — 0.1% (10ms)</title><rect x="1305.35" y="194" width="1.24" height="16" fill="hsl(238,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.interequal — 0.1% (10ms)</title><rect x="1307.19" y="194" width="1.24" height="16" fill="hsl(70,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync/atomic.(*Value).Store — 0.1% (10ms)</title><rect x="1309.04" y="126" width="1.24" height="16" fill="hsl(204,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync/atomic.StorePointer — 0.1% (10ms)</title><rect x="1309.04" y="143" width="1.24" height="16" fill="hsl(155,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.atomicwb — 0.1% (10ms)</title><rect x="1309.04" y="160" width="1.24" height="16" fill="hsl(92,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*wbBuf).get2 — 0.1% (10ms)</title><rect x="1309.04" y="177" width="1.24" height="16" fill="hsl(17,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush — 0.1% (10ms)</title><rect x="1309.04" y="194" width="1.24" height="16" fill="hsl(26,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.1% (10ms)</title><rect x="1309.04" y="211" width="1.24" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush.func1 — 0.1% (10ms)</title><rect x="1309.04" y="228" width="1.24" height="16" fill="hsl(105,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.wbBufFlush1 — 0.1% (10ms)</title><rect x="1309.04" y="245" width="1.24" height="16" fill="hsl(15,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="1309.04" y="262" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*conn).SetWriteDeadline — 0.6% (50ms)</title><rect x="1314.57" y="92" width="8.62" height="16" fill="hsl(49,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*netFD).SetWriteDeadline — 0.5% (40ms)</title><rect x="1314.57" y="109" width="6.78" height="16" fill="hsl(218,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).SetWriteDeadline — 0.5% (40ms)</title><rect x="1314.57" y="126" width="6.78" height="16" fill="hsl(95,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.setDeadlineImpl — 0.5% (40ms)</title><rect x="1314.57" y="143" width="6.78" height="16" fill="hsl(181,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.runtime_pollSetDeadline — 0.2% (20ms)</title><rect x="1314.57" y="160" width="3.09" height="16" fill="hsl(135,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock — 0.1% (10ms)</title><rect x="1314.57" y="177" width="1.24" height="16" fill="hsl(225,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="1314.57" y="194" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="1314.57" y="211" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock — 0.1% (10ms)</title><rect x="1316.42" y="177" width="1.24" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlockWithRank — 0.1% (10ms)</title><rect x="1316.42" y="194" width="1.24" height="16" fill="hsl(316,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock2 — 0.1% (10ms)</title><rect x="1316.42" y="211" width="1.24" height="16" fill="hsl(200,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).incref — 0.1% (10ms)</title><rect x="1318.26" y="160" width="1.24" height="16" fill="hsl(143,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*fdMutex).incref — 0.1% (10ms)</title><rect x="1318.26" y="177" width="1.24" height="16" fill="hsl(36,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*conn).setState — 0.4% (30ms)</title><rect x="1323.79" y="92" width="4.93" height="16" fill="hsl(54,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Now — 0.2% (20ms)</title><rect x="1323.79" y="109" width="3.09" height="16" fill="hsl(245,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.runtimeNow — 0.2% (20ms)</title><rect x="1323.79" y="126" width="3.09" height="16" fill="hsl(295,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*Server).readHeaderTimeout — 0.2% (20ms)</title><rect x="1329.33" y="92" width="3.09" height="16" fill="hsl(184,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*Request).expectsContinue — 0.1% (10ms)</title><rect x="1333.01" y="92" width="1.24" height="16" fill="hsl(83,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.Header.get — 0.1% (10ms)</title><rect x="1333.01" y="109" width="1.24" height="16" fill="hsl(57,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess1_faststr — 0.1% (10ms)</title><rect x="1333.01" y="126" width="1.24" height="16" fill="hsl(85,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mapaccess2_faststr — 0.1% (10ms)</title><rect x="1333.01" y="143" width="1.24" height="16" fill="hsl(142,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/maps.(*Map).getWithoutKeySmallFastStr — 0.1% (10ms)</title><rect x="1333.01" y="160" width="1.24" height="16" fill="hsl(90,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.Now — 0.1% (10ms)</title><rect x="1334.86" y="92" width="1.24" height="16" fill="hsl(245,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.runtimeNow — 0.1% (10ms)</title><rect x="1334.86" y="109" width="1.24" height="16" fill="hsl(295,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mcall — 7.4% (630ms)</title><rect x="1342.24" y="75" width="115.59" height="16" fill="hsl(173,58%,56%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="87" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime.mcall</text></g>
+<g><title>runtime.park_m — 6.1% (520ms)</title><rect x="1342.24" y="92" width="95.31" height="16" fill="hsl(102,58%,54%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime.park_m</text></g>
+<g><title>runtime.schedule — 5.9% (500ms)</title><rect x="1342.24" y="109" width="91.62" height="16" fill="hsl(301,58%,69%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime.sche…</text></g>
+<g><title>runtime.findRunnable — 4.5% (380ms)</title><rect x="1342.24" y="126" width="69.48" height="16" fill="hsl(260,58%,72%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime.f…</text></g>
+<g><title>runtime.netpoll — 2.2% (190ms)</title><rect x="1342.24" y="143" width="34.44" height="16" fill="hsl(326,58%,60%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">run…</text></g>
+<g><title>internal/runtime/syscall/linux.EpollWait — 1.7% (140ms)</title><rect x="1342.24" y="160" width="25.22" height="16" fill="hsl(306,58%,70%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">in…</text></g>
+<g><title>internal/runtime/syscall/linux.Syscall6 — 1.5% (130ms)</title><rect x="1342.24" y="177" width="23.38" height="16" fill="hsl(10,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1346.24" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">i…</text></g>
+<g><title>runtime.(*timers).check — 1.2% (100ms)</title><rect x="1377.28" y="143" width="17.84" height="16" fill="hsl(293,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timers).adjust — 0.8% (70ms)</title><rect x="1377.28" y="160" width="12.31" height="16" fill="hsl(242,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Int64).Store — 0.2% (20ms)</title><rect x="1377.28" y="177" width="3.09" height="16" fill="hsl(187,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).lock — 0.1% (10ms)</title><rect x="1380.97" y="177" width="1.24" height="16" fill="hsl(213,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock — 0.1% (10ms)</title><rect x="1380.97" y="194" width="1.24" height="16" fill="hsl(225,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="1380.97" y="211" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="1380.97" y="228" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timer).unlock — 0.1% (10ms)</title><rect x="1382.81" y="177" width="1.24" height="16" fill="hsl(102,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock — 0.1% (10ms)</title><rect x="1382.81" y="194" width="1.24" height="16" fill="hsl(90,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlockWithRank — 0.1% (10ms)</title><rect x="1382.81" y="211" width="1.24" height="16" fill="hsl(316,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.unlock2 — 0.1% (10ms)</title><rect x="1382.81" y="228" width="1.24" height="16" fill="hsl(200,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.stopm — 0.2% (20ms)</title><rect x="1395.72" y="143" width="3.09" height="16" fill="hsl(5,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mPark — 0.2% (20ms)</title><rect x="1395.72" y="160" width="3.09" height="16" fill="hsl(249,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.notesleep — 0.2% (20ms)</title><rect x="1395.72" y="177" width="3.09" height="16" fill="hsl(23,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futexsleep — 0.2% (20ms)</title><rect x="1395.72" y="194" width="3.09" height="16" fill="hsl(29,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futex — 0.2% (20ms)</title><rect x="1395.72" y="211" width="3.09" height="16" fill="hsl(298,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*gcControllerState).findRunnableGCWorker — 0.1% (10ms)</title><rect x="1399.41" y="143" width="1.24" height="16" fill="hsl(198,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*gcControllerState).assignWaitingGCWorker — 0.1% (10ms)</title><rect x="1399.41" y="160" width="1.24" height="16" fill="hsl(18,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*lfstack).pop — 0.1% (10ms)</title><rect x="1399.41" y="177" width="1.24" height="16" fill="hsl(318,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.acquirep — 0.1% (10ms)</title><rect x="1401.25" y="143" width="1.24" height="16" fill="hsl(40,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.acquirepNoTrace — 0.1% (10ms)</title><rect x="1401.25" y="160" width="1.24" height="16" fill="hsl(324,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mcache).prepareForSweep — 0.1% (10ms)</title><rect x="1401.25" y="177" width="1.24" height="16" fill="hsl(112,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.injectglist — 0.1% (10ms)</title><rect x="1403.10" y="143" width="1.24" height="16" fill="hsl(326,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.injectglist.func1 — 0.1% (10ms)</title><rect x="1403.10" y="160" width="1.24" height="16" fill="hsl(357,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.startm — 0.1% (10ms)</title><rect x="1403.10" y="177" width="1.24" height="16" fill="hsl(225,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.notewakeup — 0.1% (10ms)</title><rect x="1403.10" y="194" width="1.24" height="16" fill="hsl(135,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futexwakeup — 0.1% (10ms)</title><rect x="1403.10" y="211" width="1.24" height="16" fill="hsl(193,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futex — 0.1% (10ms)</title><rect x="1403.10" y="228" width="1.24" height="16" fill="hsl(298,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock — 0.1% (10ms)</title><rect x="1404.94" y="143" width="1.24" height="16" fill="hsl(225,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lockWithRank — 0.1% (10ms)</title><rect x="1404.94" y="160" width="1.24" height="16" fill="hsl(195,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.lock2 — 0.1% (10ms)</title><rect x="1404.94" y="177" width="1.24" height="16" fill="hsl(97,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.procyield — 0.1% (10ms)</title><rect x="1404.94" y="194" width="1.24" height="16" fill="hsl(9,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.procyieldAsm — 0.1% (10ms)</title><rect x="1404.94" y="211" width="1.24" height="16" fill="hsl(354,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.runqget — 0.1% (10ms)</title><rect x="1406.79" y="143" width="1.24" height="16" fill="hsl(258,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.runqputbatch — 0.1% (10ms)</title><rect x="1408.63" y="143" width="1.24" height="16" fill="hsl(135,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*gQueue).pop — 0.1% (10ms)</title><rect x="1408.63" y="160" width="1.24" height="16" fill="hsl(26,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*gcControllerState).releaseNextGCMarkWorker — 0.5% (40ms)</title><rect x="1412.32" y="126" width="6.78" height="16" fill="hsl(347,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.execute — 0.5% (40ms)</title><rect x="1419.70" y="126" width="6.78" height="16" fill="hsl(151,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.casgstatus — 0.2% (20ms)</title><rect x="1419.70" y="143" width="3.09" height="16" fill="hsl(226,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timeHistogram).record — 0.1% (10ms)</title><rect x="1419.70" y="160" width="1.24" height="16" fill="hsl(109,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.casgstatus — 0.1% (10ms)</title><rect x="1434.45" y="109" width="1.24" height="16" fill="hsl(226,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.goexit0 — 1.2% (100ms)</title><rect x="1438.14" y="92" width="17.84" height="16" fill="hsl(100,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gdestroy — 0.6% (50ms)</title><rect x="1438.14" y="109" width="8.62" height="16" fill="hsl(129,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.isSystemGoroutine — 0.2% (20ms)</title><rect x="1438.14" y="126" width="3.09" height="16" fill="hsl(21,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.casgstatus — 0.1% (10ms)</title><rect x="1441.83" y="126" width="1.24" height="16" fill="hsl(226,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gfput — 0.1% (10ms)</title><rect x="1443.67" y="126" width="1.24" height="16" fill="hsl(202,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.schedule — 0.6% (50ms)</title><rect x="1447.36" y="109" width="8.62" height="16" fill="hsl(301,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.findRunnable — 0.6% (50ms)</title><rect x="1447.36" y="126" width="8.62" height="16" fill="hsl(260,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*timers).check — 0.2% (20ms)</title><rect x="1447.36" y="143" width="3.09" height="16" fill="hsl(293,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.nanotime — 0.2% (20ms)</title><rect x="1447.36" y="160" width="3.09" height="16" fill="hsl(303,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*m).clearAllpSnapshot — 0.1% (10ms)</title><rect x="1451.05" y="143" width="1.24" height="16" fill="hsl(294,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.runqget — 0.1% (10ms)</title><rect x="1452.90" y="143" width="1.24" height="16" fill="hsl(258,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.exitsyscallNoP — 0.1% (10ms)</title><rect x="1456.58" y="92" width="1.24" height="16" fill="hsl(320,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.stopm — 0.1% (10ms)</title><rect x="1456.58" y="109" width="1.24" height="16" fill="hsl(5,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.mPark — 0.1% (10ms)</title><rect x="1456.58" y="126" width="1.24" height="16" fill="hsl(249,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.notesleep — 0.1% (10ms)</title><rect x="1456.58" y="143" width="1.24" height="16" fill="hsl(23,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futexsleep — 0.1% (10ms)</title><rect x="1456.58" y="160" width="1.24" height="16" fill="hsl(29,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.futex — 0.1% (10ms)</title><rect x="1456.58" y="177" width="1.24" height="16" fill="hsl(298,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcBgMarkWorker — 3.8% (320ms)</title><rect x="1458.43" y="75" width="58.42" height="16" fill="hsl(106,58%,72%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="87" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime…</text></g>
+<g><title>runtime.systemstack — 3.8% (320ms)</title><rect x="1458.43" y="92" width="58.42" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime…</text></g>
+<g><title>runtime.gcBgMarkWorker.func2 — 3.8% (320ms)</title><rect x="1458.43" y="109" width="58.42" height="16" fill="hsl(338,58%,73%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtime…</text></g>
+<g><title>runtime.gcDrainMarkWorkerFractional — 3.4% (290ms)</title><rect x="1458.43" y="126" width="52.89" height="16" fill="hsl(286,58%,70%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="138" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtim…</text></g>
+<g><title>runtime.gcDrain — 3.4% (290ms)</title><rect x="1458.43" y="143" width="52.89" height="16" fill="hsl(182,58%,64%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="155" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runtim…</text></g>
+<g><title>runtime.scanSpan — 2.7% (230ms)</title><rect x="1458.43" y="160" width="41.82" height="16" fill="hsl(309,58%,62%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="172" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runt…</text></g>
+<g><title>runtime.scanObjectsSmall — 2.5% (210ms)</title><rect x="1458.43" y="177" width="38.13" height="16" fill="hsl(150,58%,68%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="189" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">runt…</text></g>
+<g><title>runtime.tryDeferToSpanScan — 1.4% (120ms)</title><rect x="1458.43" y="194" width="21.53" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/><text x="1462.43" y="206" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">r…</text></g>
+<g><title>runtime.spanClass.sizeclass — 0.1% (10ms)</title><rect x="1458.43" y="211" width="1.24" height="16" fill="hsl(33,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.extractHeapBitsSmall — 0.2% (20ms)</title><rect x="1480.56" y="194" width="3.09" height="16" fill="hsl(266,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.findObject — 0.1% (10ms)</title><rect x="1484.25" y="194" width="1.24" height="16" fill="hsl(198,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.spanSetScans — 0.1% (10ms)</title><rect x="1497.16" y="177" width="1.24" height="16" fill="hsl(188,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.markroot — 0.5% (40ms)</title><rect x="1500.85" y="160" width="6.78" height="16" fill="hsl(29,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.markrootBlock — 0.4% (30ms)</title><rect x="1500.85" y="177" width="4.93" height="16" fill="hsl(176,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanblock — 0.4% (30ms)</title><rect x="1500.85" y="194" width="4.93" height="16" fill="hsl(130,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.2% (20ms)</title><rect x="1500.85" y="211" width="3.09" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.spanClass.sizeclass — 0.1% (10ms)</title><rect x="1500.85" y="228" width="1.24" height="16" fill="hsl(33,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.markrootSpans — 0.1% (10ms)</title><rect x="1506.38" y="177" width="1.24" height="16" fill="hsl(292,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mSpanStateBox).get — 0.1% (10ms)</title><rect x="1506.38" y="194" width="1.24" height="16" fill="hsl(296,58%,55%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanObject — 0.2% (20ms)</title><rect x="1508.23" y="160" width="3.09" height="16" fill="hsl(138,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.2% (20ms)</title><rect x="1508.23" y="177" width="3.09" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcDrainMarkWorkerIdle — 0.4% (30ms)</title><rect x="1511.92" y="126" width="4.93" height="16" fill="hsl(213,58%,57%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcDrain — 0.4% (30ms)</title><rect x="1511.92" y="143" width="4.93" height="16" fill="hsl(182,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanSpan — 0.4% (30ms)</title><rect x="1511.92" y="160" width="4.93" height="16" fill="hsl(309,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanObjectsSmall — 0.4% (30ms)</title><rect x="1511.92" y="177" width="4.93" height="16" fill="hsl(150,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.extractHeapBitsSmall — 0.1% (10ms)</title><rect x="1511.92" y="194" width="1.24" height="16" fill="hsl(266,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="1513.76" y="194" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.heapArenaOf — 0.1% (10ms)</title><rect x="1513.76" y="211" width="1.24" height="16" fill="hsl(236,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).backgroundRead — 2.7% (230ms)</title><rect x="1517.45" y="75" width="41.82" height="16" fill="hsl(350,58%,53%)" stroke="#fff" stroke-width="0.5"/><text x="1521.45" y="87" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">net/…</text></g>
+<g><title>net.(*conn).Read — 1.9% (160ms)</title><rect x="1517.45" y="92" width="28.91" height="16" fill="hsl(258,58%,55%)" stroke="#fff" stroke-width="0.5"/><text x="1521.45" y="104" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">ne…</text></g>
+<g><title>runtime.mallocgcSmallScanNoHeaderSC7 — 1.5% (130ms)</title><rect x="1517.45" y="109" width="23.38" height="16" fill="hsl(351,58%,66%)" stroke="#fff" stroke-width="0.5"/><text x="1521.45" y="121" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" fill="#111">r…</text></g>
+<g><title>runtime.mallocgcSmallScanSlowPath — 1.1% (90ms)</title><rect x="1517.45" y="126" width="16.00" height="16" fill="hsl(176,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc — 1.1% (90ms)</title><rect x="1517.45" y="143" width="16.00" height="16" fill="hsl(194,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 1.1% (90ms)</title><rect x="1517.45" y="160" width="16.00" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc.func2 — 1.1% (90ms)</title><rect x="1517.45" y="177" width="16.00" height="16" fill="hsl(178,58%,65%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcAssistAlloc1 — 1.1% (90ms)</title><rect x="1517.45" y="194" width="16.00" height="16" fill="hsl(263,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.gcDrainN — 1.1% (90ms)</title><rect x="1517.45" y="211" width="16.00" height="16" fill="hsl(128,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanSpan — 0.8% (70ms)</title><rect x="1517.45" y="228" width="12.31" height="16" fill="hsl(309,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanObjectsSmall — 0.6% (50ms)</title><rect x="1517.45" y="245" width="8.62" height="16" fill="hsl(150,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.5% (40ms)</title><rect x="1517.45" y="262" width="6.78" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.spanClass.sizeclass — 0.2% (20ms)</title><rect x="1517.45" y="279" width="3.09" height="16" fill="hsl(33,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.spanSetScans — 0.1% (10ms)</title><rect x="1526.67" y="245" width="1.24" height="16" fill="hsl(188,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.pageIndexOf — 0.1% (10ms)</title><rect x="1526.67" y="262" width="1.24" height="16" fill="hsl(212,58%,61%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.scanObject — 0.2% (20ms)</title><rect x="1530.36" y="228" width="3.09" height="16" fill="hsl(138,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.tryDeferToSpanScan — 0.1% (10ms)</title><rect x="1530.36" y="245" width="1.24" height="16" fill="hsl(119,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.typePointers.next — 0.1% (10ms)</title><rect x="1532.20" y="245" width="1.24" height="16" fill="hsl(251,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net.(*netFD).Read — 0.4% (30ms)</title><rect x="1541.42" y="109" width="4.93" height="16" fill="hsl(123,58%,52%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).Read — 0.2% (20ms)</title><rect x="1541.42" y="126" width="3.09" height="16" fill="hsl(160,58%,53%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*FD).readLock — 0.1% (10ms)</title><rect x="1541.42" y="143" width="1.24" height="16" fill="hsl(347,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*fdMutex).rwlock — 0.1% (10ms)</title><rect x="1541.42" y="160" width="1.24" height="16" fill="hsl(183,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).prepareRead — 0.1% (10ms)</title><rect x="1543.27" y="143" width="1.24" height="16" fill="hsl(57,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/poll.(*pollDesc).prepare — 0.1% (10ms)</title><rect x="1543.27" y="160" width="1.24" height="16" fill="hsl(355,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.(*Cond).Broadcast — 0.7% (60ms)</title><rect x="1546.96" y="92" width="10.47" height="16" fill="hsl(301,58%,64%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>sync.runtime_notifyListNotifyAll — 0.7% (60ms)</title><rect x="1546.96" y="109" width="10.47" height="16" fill="hsl(167,58%,68%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.readyWithTime — 0.6% (50ms)</title><rect x="1546.96" y="126" width="8.62" height="16" fill="hsl(256,58%,73%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.goready — 0.6% (50ms)</title><rect x="1546.96" y="143" width="8.62" height="16" fill="hsl(293,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.4% (30ms)</title><rect x="1546.96" y="160" width="4.93" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>_.goready.func1 — 0.4% (30ms)</title><rect x="1546.96" y="177" width="4.93" height="16" fill="hsl(3,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.ready — 0.4% (30ms)</title><rect x="1546.96" y="194" width="4.93" height="16" fill="hsl(5,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>net/http.(*connReader).lock — 0.1% (10ms)</title><rect x="1558.02" y="92" width="1.24" height="16" fill="hsl(77,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.bgsweep — 1.1% (90ms)</title><rect x="1559.87" y="75" width="16.00" height="16" fill="hsl(281,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.sweepone — 1.1% (90ms)</title><rect x="1559.87" y="92" width="16.00" height="16" fill="hsl(352,58%,67%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*sweepLocked).sweep — 0.6% (50ms)</title><rect x="1559.87" y="109" width="8.62" height="16" fill="hsl(9,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).freeSpan — 0.2% (20ms)</title><rect x="1559.87" y="126" width="3.09" height="16" fill="hsl(348,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.systemstack — 0.2% (20ms)</title><rect x="1559.87" y="143" width="3.09" height="16" fill="hsl(203,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).freeSpan.func1 — 0.2% (20ms)</title><rect x="1559.87" y="160" width="3.09" height="16" fill="hsl(67,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).freeSpanLocked — 0.2% (20ms)</title><rect x="1559.87" y="177" width="3.09" height="16" fill="hsl(198,58%,66%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageAlloc).free — 0.1% (10ms)</title><rect x="1559.87" y="194" width="1.24" height="16" fill="hsl(143,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pageAlloc).update — 0.1% (10ms)</title><rect x="1559.87" y="211" width="1.24" height="16" fill="hsl(260,58%,60%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*pallocBits).summarize — 0.1% (10ms)</title><rect x="1559.87" y="228" width="1.24" height="16" fill="hsl(145,58%,63%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*sysMemStat).add — 0.1% (10ms)</title><rect x="1561.71" y="194" width="1.24" height="16" fill="hsl(24,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mspan).moveInlineMarks — 0.1% (10ms)</title><rect x="1563.56" y="126" width="1.24" height="16" fill="hsl(8,58%,62%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSet).push — 0.1% (10ms)</title><rect x="1565.40" y="126" width="1.24" height="16" fill="hsl(15,58%,58%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSetBlockAlloc).alloc — 0.1% (10ms)</title><rect x="1565.40" y="143" width="1.24" height="16" fill="hsl(104,58%,72%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*lfstack).pop — 0.1% (10ms)</title><rect x="1565.40" y="160" width="1.24" height="16" fill="hsl(318,58%,59%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*mheap).nextSpanForSweep — 0.4% (30ms)</title><rect x="1569.09" y="109" width="4.93" height="16" fill="hsl(142,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*spanSet).pop — 0.2% (20ms)</title><rect x="1569.09" y="126" width="3.09" height="16" fill="hsl(100,58%,70%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*atomicHeadTailIndex).cas — 0.1% (10ms)</title><rect x="1569.09" y="143" width="1.24" height="16" fill="hsl(337,58%,51%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>internal/runtime/atomic.(*Uint64).CompareAndSwap — 0.1% (10ms)</title><rect x="1569.09" y="160" width="1.24" height="16" fill="hsl(254,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.headTailIndex.split — 0.1% (10ms)</title><rect x="1570.93" y="143" width="1.24" height="16" fill="hsl(208,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.headTailIndex.head — 0.1% (10ms)</title><rect x="1570.93" y="160" width="1.24" height="16" fill="hsl(50,58%,71%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>runtime.(*sweepLocker).tryAcquire — 0.1% (10ms)</title><rect x="1574.62" y="109" width="1.24" height="16" fill="hsl(28,58%,56%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>time.now — 0.2% (20ms)</title><rect x="1576.47" y="75" width="3.09" height="16" fill="hsl(37,58%,54%)" stroke="#fff" stroke-width="0.5"/></g>
+<g><title>gogo — 0.1% (10ms)</title><rect x="1580.16" y="75" width="1.24" height="16" fill="hsl(8,58%,69%)" stroke="#fff" stroke-width="0.5"/></g>
+<text x="18" y="544" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" fill="#666">Generated from Go runtime CPU profile (100 Hz, 10 s window) via go tool pprof -traces; width = CPU sample share, stack grows upward.</text>
+</svg>

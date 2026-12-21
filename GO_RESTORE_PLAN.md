@@ -360,3 +360,37 @@ Not recoverable from the binary alone:
   G8 archive/remote/auto-retention, G15 port-trap pipeline).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
+
+## Performance optimization (restored-go, post-G25)
+
+Validated on the Debian 12 container (2 vCPU, loopback), comparing the
+reconstructed Go backend against the official closed-source binary serving the
+same downloaded Vue assets. Client: Go HTTP/1.1 keep-alive load tool,
+concurrency 32, 3 s × 3 runs median. restored-go had 0 errors on all paths.
+
+| Path | Official HTTP rps | restored-go HTTP rps | Official HTTPS rps | restored-go HTTPS rps |
+|---|---:|---:|---:|---:|
+| `/version` | 12,740 | 22,454 (1.76×) | 11,180 | 19,359 (1.73×) |
+| `/` | 2,494* | 17,920 (7.19×) | 2,546* | 14,527 (5.71×) |
+| `/static/css/...css` (316 KB) | 715 | 7,140 (9.99×, 2.26 GB/s) | 613 | 2,654 (4.33×) |
+| `/api/status` (auth) | 3,255 | 20,421 (6.27×) | 3,051 | 17,849 (5.85×) |
+
+\* official `/` reported connection errors under the Go load client (68,488
+HTTP / 43,065 HTTPS over 3 runs); other official paths had 0 errors.
+
+Changes:
+- `statusws.go`: shared 250 ms cached `/proc` metrics snapshot
+  (`procMetricsSnapshot`) replacing per-request `/proc` reads and
+  `runtime.ReadMemStats`; invalidated by `/api/execgc`.
+- `g25_core.go` / `g25_state.go`: pre-marshaled 250 ms `statusOverview` cache
+  (atomic pointer + double-check), `sync.Once` boot time, `runTime` derived from
+  sampler start.
+- `auth.go`: verified JWT (HS256 + claims) `sync.Map` cache until `exp`,
+  invalidated on `revokeToken`/`revokeAllTokens`.
+- `server.go` / `static_cache.go`: pre-encoded `/version`; hybrid static cache
+  (≤64 KiB in memory with 2 s revalidation, 16 MiB cap, Range/conditional
+  fallback; larger files keep kernel `sendfile` via `http.ServeFile`).
+- Profiling artifacts and comparison viewer: `bench/index.html` + SVG/PNG flame
+  graphs (before/after `/api/status`, before static CSS).
+- Regression: all 25 restored-go e2e suites pass with 0 failed
+  (core 49/0, g25 183/0, cron 113/0, ddns 364/0, ...); `go test ./...` pass.

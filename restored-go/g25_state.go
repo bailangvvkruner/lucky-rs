@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -25,6 +26,11 @@ type g25PendingRestore struct {
 	Data     []byte
 	Expires  time.Time
 	Revision int
+}
+
+type statusOverviewCacheEntry struct {
+	at   time.Time
+	body []byte
 }
 
 type g25State struct {
@@ -44,6 +50,8 @@ type g25State struct {
 	updateTask             map[string]any
 	updateTaskSeq          int
 	tipRead                bool
+	overviewMu             sync.Mutex
+	overviewCache          atomic.Pointer[statusOverviewCacheEntry]
 }
 
 type g25PersistedState struct {

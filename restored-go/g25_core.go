@@ -17,6 +17,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -781,23 +782,45 @@ func g25FormatMB(v uint64) string {
 	return fmt.Sprintf("%.2fMB", float64(v)/(1024*1024))
 }
 
+var (
+	g25BootTimeOnce  sync.Once
+	g25BootTimeValue string
+)
+
 func g25SystemBootTime() string {
-	b, err := os.ReadFile("/proc/stat")
-	if err != nil {
-		return ""
-	}
-	for _, line := range strings.Split(string(b), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 2 && fields[0] == "btime" {
-			if n, err := strconv.ParseInt(fields[1], 10, 64); err == nil {
-				return time.Unix(n, 0).Format("2006-01-02 15:04:05")
+	g25BootTimeOnce.Do(func() {
+		b, err := os.ReadFile("/proc/stat")
+		if err != nil {
+			return
+		}
+		for _, line := range strings.Split(string(b), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) == 2 && fields[0] == "btime" {
+				if n, err := strconv.ParseInt(fields[1], 10, 64); err == nil {
+					g25BootTimeValue = time.Unix(n, 0).Format("2006-01-02 15:04:05")
+				}
+				return
 			}
 		}
-	}
-	return ""
+	})
+	return g25BootTimeValue
 }
 
+const statusOverviewCacheTTL = 250 * time.Millisecond
+
 func (s *Server) handleStatusOverview(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	if e := s.g25.overviewCache.Load(); e != nil && now.Sub(e.at) < statusOverviewCacheTTL {
+		writeRawJSON(w, 200, e.body)
+		return
+	}
+	s.g25.overviewMu.Lock()
+	now = time.Now()
+	if e := s.g25.overviewCache.Load(); e != nil && now.Sub(e.at) < statusOverviewCacheTTL {
+		s.g25.overviewMu.Unlock()
+		writeRawJSON(w, 200, e.body)
+		return
+	}
 	snap := s.g25.snapshot()
 	unused := uint64(0)
 	if snap.TotalMem > snap.UsedMem {
@@ -830,7 +853,16 @@ func (s *Server) handleStatusOverview(w http.ResponseWriter, r *http.Request) {
 		"usedCPU":               fmt.Sprintf("%.2f%%", snap.UsedCPU),
 		"usedMem":               snap.UsedMem,
 	}
-	writeJSON(w, 200, map[string]any{"data": data, "ret": 0})
+	body, err := json.Marshal(map[string]any{"data": data, "ret": 0})
+	if err != nil {
+		s.g25.overviewMu.Unlock()
+		writeJSON(w, 200, map[string]any{"data": data, "ret": 0})
+		return
+	}
+	body = append(body, '\n')
+	s.g25.overviewCache.Store(&statusOverviewCacheEntry{at: time.Now(), body: body})
+	s.g25.overviewMu.Unlock()
+	writeRawJSON(w, 200, body)
 }
 
 func statusSampleJSON(sample statusSample) map[string]any {

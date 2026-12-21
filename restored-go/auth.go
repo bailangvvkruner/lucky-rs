@@ -47,10 +47,11 @@ type AuthManager struct {
 	privateKey *rsa.PrivateKey
 	publicPEM  string
 
-	mu         sync.Mutex
-	challenges map[string]*loginChallenge
-	revoked    map[string]bool
-	issued     map[string]bool
+	mu          sync.Mutex
+	challenges  map[string]*loginChallenge
+	revoked     map[string]bool
+	issued      map[string]bool
+	validTokens sync.Map // token -> int64 expiry (JWT HS256 verification + claims cached)
 }
 
 type jwtClaims struct {
@@ -208,6 +209,13 @@ func (a *AuthManager) validateToken(token string) bool {
 	if token == "" {
 		return false
 	}
+	now := time.Now().Unix()
+	if v, ok := a.validTokens.Load(token); ok {
+		if exp, ok := v.(int64); ok && exp > now {
+			return true
+		}
+		a.validTokens.Delete(token)
+	}
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 || parts[0] != jwtHeaderB64 {
 		return false
@@ -219,12 +227,6 @@ func (a *AuthManager) validateToken(token string) bool {
 	if !hmac.Equal([]byte(expected), []byte(parts[2])) {
 		return false
 	}
-	a.mu.Lock()
-	revoked := a.revoked[token]
-	a.mu.Unlock()
-	if revoked {
-		return false
-	}
 	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
 		return false
@@ -233,9 +235,16 @@ func (a *AuthManager) validateToken(token string) bool {
 	if err := json.Unmarshal(raw, &claims); err != nil {
 		return false
 	}
-	if claims.Exp <= time.Now().Unix() {
+	if claims.Exp <= now {
 		return false
 	}
+	a.mu.Lock()
+	if a.revoked[token] {
+		a.mu.Unlock()
+		return false
+	}
+	a.validTokens.Store(token, claims.Exp)
+	a.mu.Unlock()
 	return true
 }
 
@@ -246,6 +255,7 @@ func (a *AuthManager) revokeToken(token string) {
 	a.mu.Lock()
 	a.revoked[token] = true
 	delete(a.issued, token)
+	a.validTokens.Delete(token)
 	a.mu.Unlock()
 }
 
@@ -255,6 +265,10 @@ func (a *AuthManager) revokeAllTokens() {
 		a.revoked[tok] = true
 	}
 	a.issued = map[string]bool{}
+	a.validTokens.Range(func(k, _ any) bool {
+		a.validTokens.Delete(k)
+		return true
+	})
 	a.mu.Unlock()
 }
 

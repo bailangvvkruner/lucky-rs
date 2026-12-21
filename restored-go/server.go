@@ -23,10 +23,14 @@ import (
 	"time"
 )
 
+var versionResponseJSON = []byte(`{"buildTime":"2026-12-07 22:34:11","ret":0,"upgrade":null,"version":"` + Version + `"}` + "\n")
+
 type Server struct {
 	cfg         *ConfigManager
 	auth        *AuthManager
 	webDir      string
+	webDirAbs   string
+	static      staticFileCache
 	logs        *LogBuffer
 	tickets     *ticketStore
 	wol         *wolManager
@@ -74,7 +78,8 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	lc := newLogsCenterManager(cfg, logs)
 	ipf := newIPFilterManager(cfg.dataDir)
 	ddns := newDDNSManager(cfg.dataDir)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), ddns: ddns, icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, ipf: ipf, httpPort: httpPort, httpsPort: httpsPort, g25: newG25State(cfg.dataDir)}
+	absWeb, _ := filepath.Abs(webDir)
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, webDirAbs: absWeb, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), ddns: ddns, icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, ipf: ipf, httpPort: httpPort, httpsPort: httpsPort, g25: newG25State(cfg.dataDir)}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +174,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writePlain(w, http.StatusNotFound, "Are you ok？\n")
 		return
 	case "/version", "/lucky/version":
-		writeJSON(w, 200, map[string]any{"buildTime": "2026-12-07 22:34:11", "ret": 0, "upgrade": nil, "version": Version})
+		writeRawJSON(w, 200, versionResponseJSON)
 		return
 	case "/lucky/official", "/lucky/official/":
 		s.serveIndex(w, r)
@@ -583,11 +588,48 @@ func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	index := filepath.Join(s.webDir, "index.html")
-	if _, err := os.Stat(index); err != nil {
+	if !s.serveCachedFile(w, r, index) {
 		writePlain(w, http.StatusNotFound, "Are you ok？")
-		return
 	}
-	http.ServeFile(w, r, index)
+}
+
+// serveCachedFile serves a regular file from the in-memory static cache when
+// possible (plain GET/HEAD, no Range/conditional headers), preserving exact
+// http.ServeFile behavior for ranges, conditional requests and very large files.
+// Returns false if the path does not exist or is not a regular file.
+func (s *Server) serveCachedFile(w http.ResponseWriter, r *http.Request, full string) bool {
+	now := time.Now()
+	entry := s.static.peek(full, now)
+	if entry == nil {
+		st, err := os.Stat(full)
+		if err != nil || st.IsDir() {
+			return false
+		}
+		entry = s.static.load(full, st, now)
+		if entry == nil {
+			http.ServeFile(w, r, full)
+			return true
+		}
+	}
+	if r.Header.Get("Range") != "" || r.Header.Get("If-Modified-Since") != "" ||
+		r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Range") != "" ||
+		r.Header.Get("If-Match") != "" || r.Header.Get("If-Unmodified-Since") != "" {
+		http.ServeFile(w, r, full)
+		return true
+	}
+	h := w.Header()
+	h.Set("Content-Type", entry.contentType)
+	h.Set("Last-Modified", entry.modTime.UTC().Format(http.TimeFormat))
+	h.Set("Accept-Ranges", "bytes")
+	if r.Method == http.MethodHead {
+		h.Set("Content-Length", strconv.FormatInt(entry.size, 10))
+		w.WriteHeader(http.StatusOK)
+		return true
+	}
+	h.Set("Content-Length", strconv.Itoa(len(entry.data)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(entry.data)
+	return true
 }
 
 func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, path string) {
@@ -601,16 +643,17 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request, path string
 	}
 	rel := strings.TrimPrefix(path, "/")
 	clean := filepath.Clean("/" + rel)
-	full := filepath.Join(s.webDir, filepath.FromSlash(strings.TrimPrefix(clean, "/")))
+	absWeb := s.webDirAbs
+	if absWeb == "" {
+		absWeb, _ = filepath.Abs(s.webDir)
+	}
+	full := filepath.Join(absWeb, filepath.FromSlash(strings.TrimPrefix(clean, "/")))
 	// Ensure the resolved path stays inside webDir.
-	absWeb, _ := filepath.Abs(s.webDir)
-	absFull, _ := filepath.Abs(full)
-	if absFull != absWeb && !strings.HasPrefix(absFull, absWeb+string(filepath.Separator)) {
+	if full != absWeb && !strings.HasPrefix(full, absWeb+string(filepath.Separator)) {
 		writePlain(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	if st, err := os.Stat(full); err == nil && !st.IsDir() {
-		http.ServeFile(w, r, full)
+	if s.serveCachedFile(w, r, full) {
 		return
 	}
 	if strings.HasPrefix(path, "/static/") {
