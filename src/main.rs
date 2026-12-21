@@ -2,6 +2,7 @@
 use anyhow::Context;
 use lucky_rs::api::build_router;
 use lucky_rs::state::AppState;
+use axum::response::IntoResponse;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -96,6 +97,7 @@ async fn main() -> anyhow::Result<()> {
                     let (stream, peer) = match res { Ok(v) => v, Err(_) => continue };
                     let acceptor = acceptor.clone();
                     let app = app.clone();
+                    let state_conn = state.clone();
                     tokio::spawn(async move {
                         let _ = stream.set_nodelay(true);
                         match tokio::time::timeout(Duration::from_secs(10), acceptor.accept(stream)).await {
@@ -106,8 +108,12 @@ async fn main() -> anyhow::Result<()> {
                                     let mut req = req.map(axum::body::Body::new);
                                     req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
                                     let app = app.clone();
+                                    let state = state_conn.clone();
                                     async move {
                                         use tower::ServiceExt;
+                                        if let Some(resp) = apply_safe_url(&state, &mut req) {
+                                            return Ok::<_, std::convert::Infallible>(resp);
+                                        }
                                         let resp = app.oneshot(req).await.unwrap();
                                         Ok::<_, std::convert::Infallible>(resp)
                                     }
@@ -129,6 +135,7 @@ async fn main() -> anyhow::Result<()> {
                 res = listener.accept() => {
                     let (stream, peer) = match res { Ok(v) => v, Err(_) => continue };
                     let app = app.clone();
+                    let state_conn = state.clone();
                     let io = hyper_util::rt::TokioIo::new(stream);
                     tokio::spawn(async move {
                         let _ = io.inner().set_nodelay(true);
@@ -137,8 +144,12 @@ async fn main() -> anyhow::Result<()> {
                             let mut req = req.map(axum::body::Body::new);
                             req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
                             let app = app.clone();
+                            let state = state_conn.clone();
                             async move {
                                 use tower::ServiceExt;
+                                if let Some(resp) = apply_safe_url(&state, &mut req) {
+                                    return Ok::<_, std::convert::Infallible>(resp);
+                                }
                                 let resp = app.oneshot(req).await.unwrap();
                                 Ok::<_, std::convert::Infallible>(resp)
                             }
@@ -153,6 +164,34 @@ async fn main() -> anyhow::Result<()> {
     }
     state.logs.info("system", "shutting down");
     Ok(())
+}
+
+fn apply_safe_url<B>(state: &Arc<AppState>, req: &mut hyper::Request<B>) -> Option<axum::response::Response> {
+    let cfg = state.config.snapshot();
+    let safe = lucky_rs::config::normalize_safe_url(
+        cfg.base().get("SafeURL").and_then(|v| v.as_str()).unwrap_or(""),
+    );
+    if safe.is_empty() {
+        return None;
+    }
+    let path = req.uri().path().to_string();
+    let query = req.uri().query().map(|q| q.to_string());
+    let new_path = if path == safe {
+        "/".to_string()
+    } else if let Some(rest) = path.strip_prefix(&format!("{safe}/")) {
+        format!("/{rest}")
+    } else {
+        return Some((axum::http::StatusCode::NOT_FOUND, "Are you ok？\n").into_response());
+    };
+    req.extensions_mut().insert(lucky_rs::thirdparty::SafeVia(true));
+    let uri = match query {
+        Some(q) if !q.is_empty() => format!("{new_path}?{q}"),
+        _ => new_path,
+    };
+    if let Ok(parsed) = uri.parse() {
+        *req.uri_mut() = parsed;
+    }
+    None
 }
 
 fn normalize_trailing_slash<B>(req: &mut hyper::Request<B>) {

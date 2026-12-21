@@ -571,17 +571,79 @@ clean.
 
 ### T13. NativePasskey, ThirdPartyAuthManager and LuckyID
 > Note: T13a (IPFilter) and T13b (IngressProtection + SecurityGroups) are
-> delivered and recorded under T12 above; the T13 core items below remain
-> pending.
-- [ ] NativePasskey config/state/entries/domains/users/credentials CRUD,
-      enrollment links/status, logs, transfer export/import/preview, bridge
-      check, real WebAuthn registration/login verification.
-- [ ] ThirdPartyAuthManager: OIDC/OAuth providers, third-party user mapping,
-      2FA/temp access tickets, auth pages, oauth status/tmpcode/userinfo/login.
-- [ ] LuckyID config/login bans/account binding; login ban enforcement.
-- Acceptance: `tests/e2e-auth-advanced.mjs` — soft WebAuthn authenticator
-  (or CDP virtual authenticator), OIDC mock provider login flow, LuckyID login
-  ban, persistence; official UI pages smoke.
+> delivered and recorded under T12 above.
+- [x] NativePasskey: config/state/entries/domains/users/credentials
+      CRUD/enable, enrollment links/status/exchange/finish, logs, encrypted
+      transfer export/preview/import, bridge check, real WebAuthn registration
+      and login verification (ES256/RS256/Ed25519; none/packed/android-key/
+      apple/fido-u2f attestations; challenge/clientDataJSON, origin and rpIdHash
+      checks, signCount regression detection, COSE credential storage),
+      LKCF v2 persistence in `lucky_nativepasskey.lkcf`, live reload through
+      management APIs, restart persistence; public bridge serving endpoints
+      `/api/passkey/availability`, `/api/passkey/login/begin|finish`,
+      `/api/login/passkey/begin|finish` and enrollment page/exchange/finish at
+      `/_lucky/passkey/enroll`.
+- [x] ThirdPartyAuthManager: OIDC/OAuth provider config with strict validation
+      and Go-compatible error bodies, display-name normalization/79-byte
+      rune-boundary cap, third-party account CRUD/masking/order adjustment,
+      auth-page/LoginPageConfig flags, OAuth relay tmpcode/status/userinfo/
+      callback/login, local mockable OIDC authorization-code flow with real
+      token exchange + bearer userinfo + cached identity, TOTP 2FA and
+      SkipTwoFA, temp tickets/session invalidation, SafeURL gating, logs
+      pagination/masking, LKCF persistence in `lucky_thirdparty.lkcf`
+      including OIDC client secret, restart persistence; pure-Rust bcrypt
+      secret hashes for LuckyID/TPA secrets and admin passwords.
+- [x] LuckyID: state/config validation with official error codes and ordering,
+      application CRUD + client-secret bcrypt hashes + secret reset +
+      web-callback validation, account/channel binding (application users,
+      channelPolicies, policyChannels catalog), login-bans list/delete/status,
+      login ban enforcement in the admin login path (threshold/window/ban,
+      IPv4/IPv6 prefix keys, whitelist CIDRs, failure clear on success),
+      sessions list/delete, passkey profiles, logs reset/persistence,
+      LKCF v2 persistence in `lucky_luckyid.lkcf`, restart persistence.
+- [x] Acceptance: `tests/e2e-auth-advanced.mjs` — **234 passed / 0 failed**
+      (soft P-256/RS256 WebAuthn authenticator registration + assertions,
+      replay/origin/rpId/signature rejection, credential CRUD, enrollment
+      links, transfer bundle export/preview/import validation, local mock
+      OIDC provider with real authorization-code/token/userinfo flow and
+      restart callback using persisted secret, OIDC login allowlist/all/skip-
+      2FA/TOTP flows, SafeURL/SafeVia gating, LuckyID config/app validation,
+      login-ban enforcement + whitelist + unban + threshold isolation, logs,
+      live hot-reload updates, restart persistence).
+      Dedicated parity `--only nativepasskey,thirdPartyAuthManager,luckyid`
+      **13/13 matched, 0 diffs, 0 official errors, 0 rust errors**
+      (nativepasskey 4/4, thirdPartyAuthManager 3/3, luckyid 6/6);
+      restored-go e2e harnesses **166/0**, **194/0**, **134/0**;
+      core regression `tests/e2e.mjs` **338/0** (Docker skipped,
+      `DOCKER_HOST=unix:///tmp/no-docker.sock`); official UI smoke **34/0**
+      including `#/nativepasskey`, `#/thirdPartyAuthManager`, `#/luckyid`.
+- Known deliberate deviations/gaps:
+  * restored-go exposes NativePasskey reverse-proxy entry catalog/domain
+    management and bridge/check but no proxy data-plane handler for
+    `nativePasskeyBridge` subrules; this implementation keeps that entry
+    management and serves the real public bridge/enrollment/login HTTP
+    endpoints directly rather than intercepting traffic on a reverse-proxy
+    listener.
+  * No external file watcher is installed for module LKCF files (restored-go
+    has none either); "hot reload" means live management-API/config changes
+    apply immediately and survive restart. NativePasskey enrollment tickets
+    are intentionally restart-invalidated (`restartInvalidates:true`);
+    LuckyID login-ban/failure state is in-memory like restored-go; TPA logs
+    and OAuth temp caches are in-memory while config/users/OIDC secret persist.
+  * Local OIDC derives token/userinfo endpoints from the configured
+    authorization endpoint (`/authorize`, `/auth`, or parent directory) since
+    the restored-go config has no separate token/userinfo fields; real token
+    POST + userinfo GET are performed and failures surface on status/callback.
+  * RWK/PSL validation uses a compact built-in multi-label suffix table with
+    last-label fallback rather than Go's full public-suffix list.
+  * Legacy compatibility shims are kept for the existing SPA smoke surface:
+    bare `/lucky/LoginPageConfig` returns 404 with the LoginPageConfig JSON
+    body (the Vue console's query-string poll gets 200; canonical
+    `/LoginPageConfig` stays 200); `/lucky/api/luckyid` returns a benign
+    200 JSON status while canonical `/api/luckyid` root stays 404; empty
+    `bridge/check {}` is a ret0 no-op; legacy TPA `{Key,Name}` create and
+    JSON-body `DELETE /list` and legacy NativePasskey `{Key,RPID}` entries
+    are accepted alongside the strict official validation paths.
 
 ### T14. WebTerminal
 - [x] WebTerminal module complete for the official 3.10 API surface:

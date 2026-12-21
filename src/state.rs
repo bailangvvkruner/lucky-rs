@@ -47,6 +47,9 @@ pub struct AppState {
     pub proxy: Arc<ProxyManager>,
     pub ssl: Arc<SslManager>,
     pub securitygroups: Arc<SecurityGroupManager>,
+    pub nativepasskey: Arc<crate::nativepasskey::NativePasskeyManager>,
+    pub thirdparty: Arc<crate::thirdparty::ThirdPartyManager>,
+    pub luckyid: Arc<crate::luckyid::LuckyIdManager>,
     pub portforward: Arc<PortForwardManager>,
     pub stun: Arc<StunRuntimeManager>,
     pub wol: Arc<WolManager>,
@@ -81,6 +84,7 @@ impl AppState {
             }));
         }
         logs.push_module_only("iconlib", "info", "IconLibModuleStarted");
+        logs.info("system", "LuckyWeb 启动成功");
         logscenter.start();
         let metrics = Metrics::new();
         let status = StatusCollector::new();
@@ -131,6 +135,9 @@ impl AppState {
         }
         let ssl = SslManager::new(data_dir.clone(), logs.clone());
         let securitygroups = SecurityGroupManager::new(&data_dir);
+        let nativepasskey = crate::nativepasskey::NativePasskeyManager::new(data_dir.clone());
+        let thirdparty = crate::thirdparty::ThirdPartyManager::new(&data_dir);
+        let luckyid = crate::luckyid::LuckyIdManager::new(&data_dir);
         let mut ssl_rx = ssl.subscribe();
         let ipfilter = crate::ipfilter::IpFilterManager::new(data_dir.clone());
         let proxy = ProxyManager::new(config.clone(), metrics.clone(), logs.clone(), events.clone(), certs_dir, ssl.clone(), ipfilter.clone(), auth.clone());
@@ -167,6 +174,9 @@ impl AppState {
             proxy,
             ssl,
             securitygroups: securitygroups.clone(),
+            nativepasskey,
+            thirdparty,
+            luckyid,
             portforward,
             stun,
             wol,

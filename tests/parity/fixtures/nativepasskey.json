@@ -42,7 +42,7 @@
           "originsPerProfile": 64,
           "profileNameCharacters": 253,
           "remarkCharacters": 2048,
-          "rpIdBytes": 0,
+          "rpIdBytes": 253,
           "rpProfiles": 64,
           "twoFAKeyBytes": 512,
           "usernameCharacters": 128

@@ -1618,6 +1618,14 @@ impl ProxyManager {
         })
     }
 
+    pub fn is_listening(&self, rule_key: &str) -> bool {
+        let listeners = self.listeners.lock();
+        listeners.get(rule_key).map(|a| {
+            let snap = a.handle.load();
+            snap.enable
+        }).unwrap_or(false)
+    }
+
     pub fn find_rule_snapshot(&self, rule_key: &str) -> Option<Arc<CompiledRule>> {
         let listeners = self.listeners.lock();
         for l in listeners.values() {

@@ -178,6 +178,8 @@ impl AuthManager {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string(),
+            type_name: payload.get("type").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            token: payload.get("token").and_then(|v| v.as_str()).unwrap_or("").to_string(),
         })
     }
 
@@ -314,4 +316,6 @@ pub struct LoginPayloadPublic {
     pub account: String,
     pub password: String,
     pub two_fa: String,
+    pub type_name: String,
+    pub token: String,
 }

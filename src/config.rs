@@ -87,12 +87,21 @@ pub fn hash_password(password: &str, salt: &str) -> String {
 }
 
 pub fn make_admin(password: &str) -> Value {
-    let salt = hex::encode(rand::random::<[u8; 16]>());
+    let hash = crate::bcrypt::hash_password_bcrypt(password);
     json!({
         "account": "lucky",
-        "salt": salt,
-        "passwordHash": hash_password(password, &salt),
+        "salt": "",
+        "passwordHash": hash,
     })
+}
+
+/// Normalize the admin SafeURL prefix (leading slash, no trailing slash).
+pub fn normalize_safe_url(raw: &str) -> String {
+    let mut s = raw.trim().to_string();
+    if s.is_empty() { return String::new(); }
+    if !s.starts_with('/') { s.insert(0, '/'); }
+    while s.len() > 1 && s.ends_with('/') { s.pop(); }
+    s
 }
 
 fn default_root() -> Value {
@@ -438,7 +447,20 @@ impl ConfigManager {
             return false;
         }
         let (salt, hash) = cfg.admin_password_hash();
+        if hash.starts_with("$2a$") || hash.starts_with("$2b$") || hash.starts_with("$2y$") {
+            return crate::bcrypt::verify_password_bcrypt(&hash, password);
+        }
         hash_password(password, &salt) == hash
+    }
+
+    pub fn is_default_admin_credentials(&self) -> bool {
+        let cfg = self.snapshot();
+        if cfg.admin_account() != "666" { return false; }
+        let (salt, hash) = cfg.admin_password_hash();
+        if hash.starts_with("$2a$") || hash.starts_with("$2b$") || hash.starts_with("$2y$") {
+            return crate::bcrypt::verify_password_bcrypt(&hash, "666");
+        }
+        hash_password("666", &salt) == hash
     }
 
     pub fn base_for_api(&self) -> Value {

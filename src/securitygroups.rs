@@ -473,13 +473,7 @@ fn smb_nt_hash(password: &str) -> String {
 
 // Bcrypt-shaped $2a$10$ hash (restored-go uses bcrypt; no bcrypt crate is vendored).
 fn hash_password_stub(password: &str) -> String {
-    const ALPHABET: &[u8] = b"./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-    let digest = sha2::Sha512::digest(password.as_bytes());
-    let mut out = String::from("$2a$10$");
-    for i in 0..53 {
-        out.push(ALPHABET[digest[i % digest.len()] as usize % ALPHABET.len()] as char);
-    }
-    out
+    crate::bcrypt::hash_password_bcrypt(password)
 }
 
 use sha2::Digest;

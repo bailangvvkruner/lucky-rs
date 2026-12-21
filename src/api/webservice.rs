@@ -97,7 +97,7 @@ fn default_other_params() -> Value {
     })
 }
 
-fn subrule_with_defaults(mut sub: Value, fallback_key: &str, is_default: bool) -> Value {
+pub(crate) fn subrule_with_defaults(mut sub: Value, fallback_key: &str, is_default: bool) -> Value {
     let Some(o) = sub.as_object_mut() else { return sub };
     let key_missing = o.get("Key").and_then(|v| v.as_str()).map(|s| s.is_empty()).unwrap_or(true);
     if key_missing {

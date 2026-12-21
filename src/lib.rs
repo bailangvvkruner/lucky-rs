@@ -1,6 +1,13 @@
 #![recursion_limit = "512"]
 pub mod api;
 pub mod auth;
+pub mod bcrypt;
+pub mod blowfish_const;
+pub mod luckyid;
+pub mod nativepasskey;
+pub mod thirdparty;
+pub mod totp;
+pub mod webauthn;
 pub mod config;
 pub mod cron;
 pub mod ddns;
