@@ -1,0 +1,62 @@
+{
+  "capacity": {
+    "mode": "auto",
+    "state": "available",
+    "volumes": [
+      {
+        "id": "5c1fba11d5d066da06d049412a96aa61",
+        "mountPoint": "/",
+        "fileSystem": "overlay",
+        "automatic": true,
+        "total": 231346958336,
+        "used": 59140206592,
+        "available": 172206751744,
+        "state": "available",
+        "sampledAt": "2026-12-20T01:16:20.002436011+08:00",
+        "lastAvailableAt": "2026-12-20T01:16:20.002436011+08:00"
+      },
+      {
+        "id": "c50e75383f8d2b9a462f7b5ea78dff31",
+        "mountPoint": "/workspace",
+        "aliases": [
+          "/home/node/pi-cwd",
+          "/home/node/.pi/agent"
+        ],
+        "fileSystem": "ext4",
+        "automatic": true,
+        "total": 231346958336,
+        "used": 59140206592,
+        "available": 172206751744,
+        "state": "available",
+        "sampledAt": "2026-12-20T01:16:20.002313558+08:00",
+        "lastAvailableAt": "2026-12-20T01:16:20.002313558+08:00"
+      }
+    ],
+    "choices": [
+      {
+        "id": "5c1fba11d5d066da06d049412a96aa61",
+        "mountPoint": "/",
+        "fileSystem": "overlay",
+        "automatic": true
+      },
+      {
+        "id": "c50e75383f8d2b9a462f7b5ea78dff31",
+        "mountPoint": "/workspace",
+        "aliases": [
+          "/home/node/pi-cwd",
+          "/home/node/.pi/agent"
+        ],
+        "fileSystem": "ext4",
+        "automatic": true
+      },
+      {
+        "id": "6f170d818944b0ce2d1891f5de55a991",
+        "mountPoint": "/usr/sbin/docker-init",
+        "fileSystem": "overlay",
+        "network": true,
+        "automatic": false
+      }
+    ]
+  },
+  "ret": 0
+}

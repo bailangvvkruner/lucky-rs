@@ -1,0 +1,12 @@
+{
+  "overview": {
+    "totalProcesses": 6,
+    "runningProcesses": 6,
+    "listeningProcesses": 5,
+    "totalConnections": 242,
+    "externalConnections": 13,
+    "listeningConnections": 206,
+    "establishedCount": 3
+  },
+  "ret": 0
+}

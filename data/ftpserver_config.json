@@ -1,0 +1,31 @@
+{
+  "Conf": {
+    "Enable": false,
+    "Network": "tcp",
+    "Port": 12121,
+    "PassivePortStart": 12122,
+    "PassivePortEnd": 12132,
+    "Users": null,
+    "AutoFireWall": true,
+    "AdvancedParametersShow": false,
+    "TLSRequired": 0,
+    "ActiveTransferPortNon20": false,
+    "IdleTimeout": 1800,
+    "ConnectionTimeout": 15,
+    "DisableMLSD": true,
+    "DisableMLST": true,
+    "DisableMFMT": false,
+    "DisableLISTArgs ": false,
+    "DisableSite": false,
+    "DisableActiveMode": false,
+    "DisableSTAT": false,
+    "DisableSYST": false,
+    "EnableHASH": false,
+    "EnableCOMB": false,
+    "DefaultTransferType": 1,
+    "ActiveConnectionsCheck": 0,
+    "PasvConnectionsCheck": 0,
+    "ConfVersion": 2
+  },
+  "securityConfig": {"twoFAEnable": false, "twoFAKey": "", "twoFASecret": "", "serverAuthInfo": ""}
+}

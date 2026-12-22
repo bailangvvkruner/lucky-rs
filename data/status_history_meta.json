@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "enabled": false,
+    "retentionDays": 30,
+    "sampleIntervalSeconds": 60,
+    "recordingStartedAt": 0,
+    "lastSampleAt": 0,
+    "lastSampleError": "",
+    "earliestRecordAt": 0,
+    "latestRecordAt": 0,
+    "dbSizeBytes": 0,
+    "processHistorySupported": true,
+    "processHistoryEnabled": false,
+    "processSampleIntervalSeconds": 30,
+    "processRankLimit": 5,
+    "processCPUHistoryRetentionDays": 7,
+    "processMemoryHistoryRetentionDays": 7,
+    "processCPUEarliestRecordAt": 0,
+    "processCPULatestRecordAt": 0,
+    "processMemoryEarliestRecordAt": 0,
+    "processMemoryLatestRecordAt": 0
+  },
+  "ret": 0
+}

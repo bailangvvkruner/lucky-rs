@@ -1,0 +1,21 @@
+{
+  "capabilities": {
+    "available": true,
+    "provider": "gdylib/ingressguard/full",
+    "contractVersion": 1,
+    "policyManagement": true,
+    "runtimeMetrics": true,
+    "connectionControl": true,
+    "ipGrouping": true,
+    "peerIPGrouping": true,
+    "sourceBlocking": true,
+    "moduleHooks": true
+  },
+  "invariants": {
+    "boundedState": true,
+    "coreModule": true,
+    "hardGlobalCapacity": true,
+    "lifelineReservations": true,
+    "platformResourceEmergencyGuard": true
+  }
+}

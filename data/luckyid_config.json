@@ -1,0 +1,30 @@
+{
+  "securityConfig": {
+    "twoFAEnable": false,
+    "twoFAKey": "",
+    "twoFASecret": "",
+    "serverAuthInfo": ""
+  },
+  "version": 1,
+  "config": {
+    "issuer": "",
+    "webRuleKey": "",
+    "webSubRuleKey": "",
+    "sessionMinutes": 480,
+    "accessTokenMinutes": 15,
+    "loginProtection": {
+      "enabled": false,
+      "windowMinutes": 10,
+      "threshold": 15,
+      "banMinutes": 15,
+      "rateIPv6Prefix": 64,
+      "banIPv6Prefix": 128,
+      "authorizeRequests": 128,
+      "maxPending": 32,
+      "whitelist": ""
+    }
+  },
+  "applications": [],
+  "subjectKey": "",
+  "signingKey": ""
+}

@@ -1,0 +1,864 @@
+{
+  "EntryErrorResponse": null,
+  "FrontendAccentPalette": null,
+  "FrontendAccent": "",
+  "LoginAppearance": null,
+  "PageTitlePrefix": "",
+  "AdminWebListenPort": 16601,
+  "AdminWebListenTLS": true,
+  "AutoOptionsFirewall": false,
+  "AdminWebListenHttpsPort": 16602,
+  "ForceHTTPS": false,
+  "AdminWebListenIP": "",
+  "AdminAccount": "lucky",
+  "AdminPassword": "",
+  "IgnoreAuthInfoCheck": false,
+  "IgnoreSafeURLCheck": false,
+  "TokenExpirationHour": 24,
+  "MaxConsecutiveLoginFailures": 10,
+  "AllowInternetaccess": false,
+  "TwoFAEnable": false,
+  "TwoFAKey": "",
+  "TwoFADigits": 6,
+  "EnableThirdAuthLogin": false,
+  "AllowAllThirdAuthUsers": false,
+  "LocalAuthLoginUserList": null,
+  "ThirdAuthLoginUserList": null,
+  "ThirdAuthLoginSkipTwoFA": false,
+  "LogMaxSize": 1024,
+  "ProgramLogLevel": "info",
+  "CatchPanic": false,
+  "RestartAfterPanic": true,
+  "SetGCPercent": false,
+  "GCPercent": 10,
+  "HttpClientTimeout": 15,
+  "InsecureSkipVerify": false,
+  "BackendServerListBackup": "",
+  "StatNetInterfaceList": null,
+  "DisableModules": null,
+  "hiddenModules": null,
+  "hideMoreFeatures": false,
+  "SafeURL": "",
+  "FirewallInitDelay": 5,
+  "FirewallAuditIntervalSeconds": 66,
+  "GlobalDisableFirewallOpt": false,
+  "TimeZone": "Asia/Shanghai",
+  "EnableOpenToken": false,
+  "OpenToken": "",
+  "OpenTokenConfirmed": false,
+  "DeviceID": "",
+  "DisableDeviceTelemetry": false,
+  "FrontendDisableAutoExpandLeftMenu": false,
+  "Keys": {
+    "V2L": ""
+  },
+  "CustomDNSA": "",
+  "CustomDNSB": "",
+  "CustomDNSC": "",
+  "CustomDNSD": "",
+  "CustomDNSList": "",
+  "NTPServerList": [
+    "ntp.tuna.tsinghua.edu.cn",
+    "time1.cloud.tencent.com",
+    "time.cloudflare.com",
+    "ntp.aliyun.com",
+    "ntp.se",
+    "pool.ntp.org",
+    "2606:4700:f1::1",
+    "162.159.200.1"
+  ],
+  "DisableNTPSync": false,
+  "DisableNTPSyncLog": false,
+  "GOMAXPROCS": 0,
+  "ConfVer": 6,
+  "ProxyProtocolTrustedCIDRs": "",
+  "AdminProxyIPHeaders": [],
+  "GlobalNoLimitCIDRs": "127.0.0.1/32\n::1/128",
+  "ServerProtocol": {
+    "tlsHandshakeTimeoutSeconds": 10,
+    "muxClassificationTimeoutSeconds": 3,
+    "firstByteTimeoutSeconds": 5,
+    "readTimeoutSeconds": 60,
+    "readHeaderTimeoutSeconds": 10,
+    "idleTimeoutSeconds": 60,
+    "writeTimeoutSeconds": 30,
+    "maxHeaderBytes": 131072,
+    "http2MaxConcurrentStreams": 128,
+    "http3MaxConcurrentStreams": 128,
+    "http3AddressValidation": "always",
+    "uploadReadIdleSeconds": 60,
+    "responseWriteIdleSeconds": 30
+  },
+  "IngressProtection": {
+    "version": 5,
+    "mode": "observe",
+    "preset": "balanced",
+    "totalTCP": {
+      "maxActive": 4096,
+      "ratePerSecond": 2400,
+      "burst": 1200
+    },
+    "classes": {
+      "public": {
+        "maxActive": 3072,
+        "ratePerSecond": 1800,
+        "burst": 900
+      },
+      "adminClassify": {
+        "maxActive": 256,
+        "ratePerSecond": 120,
+        "burst": 80
+      },
+      "adminSession": {
+        "maxActive": 256,
+        "ratePerSecond": 120,
+        "burst": 80
+      },
+      "core": {
+        "maxActive": 128,
+        "ratePerSecond": 60,
+        "burst": 40
+      },
+      "tunnelControl": {
+        "maxActive": 256,
+        "ratePerSecond": 120,
+        "burst": 80
+      }
+    },
+    "reserved": {
+      "public": 0,
+      "adminClassify": 32,
+      "adminSession": 64,
+      "core": 64,
+      "tunnelControl": 32
+    },
+    "totalUDP": {
+      "maxActive": 4096,
+      "ratePerSecond": 2760,
+      "burst": 1380
+    },
+    "udpClasses": {
+      "public": {
+        "maxActive": 3072,
+        "ratePerSecond": 1600,
+        "burst": 800
+      },
+      "adminClassify": {
+        "maxActive": 64,
+        "ratePerSecond": 60,
+        "burst": 30
+      },
+      "adminSession": {
+        "maxActive": 64,
+        "ratePerSecond": 60,
+        "burst": 30
+      },
+      "core": {
+        "maxActive": 256,
+        "ratePerSecond": 240,
+        "burst": 120
+      },
+      "tunnelControl": {
+        "maxActive": 1024,
+        "ratePerSecond": 800,
+        "burst": 400
+      }
+    },
+    "udpReserved": {
+      "public": 0,
+      "adminClassify": 0,
+      "adminSession": 0,
+      "core": 64,
+      "tunnelControl": 256
+    },
+    "udpPackets": {
+      "maxPacketBytes": 65535,
+      "packets": {
+        "ratePerSecond": 114000,
+        "burst": 57000
+      },
+      "bytes": {
+        "ratePerSecond": 721420288,
+        "burst": 360710144
+      }
+    },
+    "udpPacketClasses": {
+      "public": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 70000,
+          "burst": 35000
+        },
+        "bytes": {
+          "ratePerSecond": 402653184,
+          "burst": 201326592
+        }
+      },
+      "adminClassify": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 2000,
+          "burst": 1000
+        },
+        "bytes": {
+          "ratePerSecond": 16777216,
+          "burst": 8388608
+        }
+      },
+      "adminSession": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 4000,
+          "burst": 2000
+        },
+        "bytes": {
+          "ratePerSecond": 33554432,
+          "burst": 16777216
+        }
+      },
+      "core": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 8000,
+          "burst": 4000
+        },
+        "bytes": {
+          "ratePerSecond": 67108864,
+          "burst": 33554432
+        }
+      },
+      "tunnelControl": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 30000,
+          "burst": 15000
+        },
+        "bytes": {
+          "ratePerSecond": 201326592,
+          "burst": 100663296
+        }
+      }
+    },
+    "udpEgressPackets": {
+      "maxPacketBytes": 65535,
+      "packets": {
+        "ratePerSecond": 114000,
+        "burst": 57000
+      },
+      "bytes": {
+        "ratePerSecond": 721420288,
+        "burst": 360710144
+      }
+    },
+    "udpEgressClasses": {
+      "public": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 70000,
+          "burst": 35000
+        },
+        "bytes": {
+          "ratePerSecond": 402653184,
+          "burst": 201326592
+        }
+      },
+      "adminClassify": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 2000,
+          "burst": 1000
+        },
+        "bytes": {
+          "ratePerSecond": 16777216,
+          "burst": 8388608
+        }
+      },
+      "adminSession": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 4000,
+          "burst": 2000
+        },
+        "bytes": {
+          "ratePerSecond": 33554432,
+          "burst": 16777216
+        }
+      },
+      "core": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 8000,
+          "burst": 4000
+        },
+        "bytes": {
+          "ratePerSecond": 67108864,
+          "burst": 33554432
+        }
+      },
+      "tunnelControl": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 30000,
+          "burst": 15000
+        },
+        "bytes": {
+          "ratePerSecond": 201326592,
+          "burst": 100663296
+        }
+      }
+    },
+    "udpResponse": {
+      "maxAmplification": 16,
+      "initialAllowanceBytes": 8192,
+      "initialAllowancePackets": 16
+    },
+    "safeEntryProbe": {
+      "rate": {
+        "ratePerSecond": 400,
+        "burst": 200
+      },
+      "windowSeconds": 60,
+      "maxUniquePaths": 192,
+      "autoBlockSeconds": 0
+    },
+    "client": {
+      "transport": {
+        "maxActive": 64,
+        "ratePerSecond": 120,
+        "burst": 80
+      },
+      "udpSession": {
+        "maxActive": 128,
+        "ratePerSecond": 240,
+        "burst": 120
+      },
+      "udpPacket": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 2000,
+          "burst": 1000
+        },
+        "bytes": {
+          "ratePerSecond": 16777216,
+          "burst": 8388608
+        }
+      },
+      "udpEgress": {
+        "maxPacketBytes": 65535,
+        "packets": {
+          "ratePerSecond": 2000,
+          "burst": 1000
+        },
+        "bytes": {
+          "ratePerSecond": 16777216,
+          "burst": 8388608
+        }
+      },
+      "probe": {
+        "rate": {
+          "ratePerSecond": 4,
+          "burst": 12
+        },
+        "windowSeconds": 60,
+        "maxUniquePaths": 12,
+        "autoBlockSeconds": 600
+      },
+      "protocolAbuse": {
+        "windowSeconds": 60,
+        "maxEvents": 24,
+        "autoBlockSeconds": 600
+      },
+      "work": {
+        "maxActive": 96,
+        "ratePerSecond": 160,
+        "burst": 160
+      }
+    },
+    "ipv4Prefixes": [
+      {
+        "bits": 24,
+        "transport": {
+          "maxActive": 512,
+          "ratePerSecond": 800,
+          "burst": 400
+        },
+        "udpSession": {
+          "maxActive": 1024,
+          "ratePerSecond": 1600,
+          "burst": 800
+        },
+        "udpPacket": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 12000,
+            "burst": 6000
+          },
+          "bytes": {
+            "ratePerSecond": 100663296,
+            "burst": 50331648
+          }
+        },
+        "udpEgress": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 12000,
+            "burst": 6000
+          },
+          "bytes": {
+            "ratePerSecond": 100663296,
+            "burst": 50331648
+          }
+        },
+        "probe": {
+          "rate": {
+            "ratePerSecond": 80,
+            "burst": 160
+          },
+          "windowSeconds": 60,
+          "maxUniquePaths": 160,
+          "autoBlockSeconds": 0
+        },
+        "protocolAbuse": {
+          "windowSeconds": 60,
+          "maxEvents": 192,
+          "autoBlockSeconds": 0
+        },
+        "work": {
+          "maxActive": 256,
+          "ratePerSecond": 1200,
+          "burst": 600
+        }
+      }
+    ],
+    "ipv6Prefixes": [
+      {
+        "bits": 64,
+        "transport": {
+          "maxActive": 128,
+          "ratePerSecond": 240,
+          "burst": 160
+        },
+        "udpSession": {
+          "maxActive": 256,
+          "ratePerSecond": 480,
+          "burst": 240
+        },
+        "udpPacket": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 4000,
+            "burst": 2000
+          },
+          "bytes": {
+            "ratePerSecond": 33554432,
+            "burst": 16777216
+          }
+        },
+        "udpEgress": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 4000,
+            "burst": 2000
+          },
+          "bytes": {
+            "ratePerSecond": 33554432,
+            "burst": 16777216
+          }
+        },
+        "probe": {
+          "rate": {
+            "ratePerSecond": 16,
+            "burst": 40
+          },
+          "windowSeconds": 60,
+          "maxUniquePaths": 48,
+          "autoBlockSeconds": 600
+        },
+        "protocolAbuse": {
+          "windowSeconds": 60,
+          "maxEvents": 96,
+          "autoBlockSeconds": 600
+        },
+        "work": {
+          "maxActive": 128,
+          "ratePerSecond": 320,
+          "burst": 200
+        }
+      },
+      {
+        "bits": 60,
+        "transport": {
+          "maxActive": 512,
+          "ratePerSecond": 800,
+          "burst": 400
+        },
+        "udpSession": {
+          "maxActive": 1024,
+          "ratePerSecond": 1600,
+          "burst": 800
+        },
+        "udpPacket": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 12000,
+            "burst": 6000
+          },
+          "bytes": {
+            "ratePerSecond": 100663296,
+            "burst": 50331648
+          }
+        },
+        "udpEgress": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 12000,
+            "burst": 6000
+          },
+          "bytes": {
+            "ratePerSecond": 100663296,
+            "burst": 50331648
+          }
+        },
+        "probe": {
+          "rate": {
+            "ratePerSecond": 64,
+            "burst": 128
+          },
+          "windowSeconds": 60,
+          "maxUniquePaths": 128,
+          "autoBlockSeconds": 0
+        },
+        "protocolAbuse": {
+          "windowSeconds": 60,
+          "maxEvents": 384,
+          "autoBlockSeconds": 600
+        },
+        "work": {
+          "maxActive": 256,
+          "ratePerSecond": 1200,
+          "burst": 600
+        }
+      },
+      {
+        "bits": 56,
+        "transport": {
+          "maxActive": 1024,
+          "ratePerSecond": 1600,
+          "burst": 800
+        },
+        "udpSession": {
+          "maxActive": 2048,
+          "ratePerSecond": 3200,
+          "burst": 1600
+        },
+        "udpPacket": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 24000,
+            "burst": 12000
+          },
+          "bytes": {
+            "ratePerSecond": 201326592,
+            "burst": 100663296
+          }
+        },
+        "udpEgress": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 24000,
+            "burst": 12000
+          },
+          "bytes": {
+            "ratePerSecond": 201326592,
+            "burst": 100663296
+          }
+        },
+        "probe": {
+          "rate": {
+            "ratePerSecond": 160,
+            "burst": 320
+          },
+          "windowSeconds": 60,
+          "maxUniquePaths": 192,
+          "autoBlockSeconds": 0
+        },
+        "protocolAbuse": {
+          "windowSeconds": 60,
+          "maxEvents": 768,
+          "autoBlockSeconds": 0
+        },
+        "work": {
+          "maxActive": 512,
+          "ratePerSecond": 2400,
+          "burst": 1200
+        }
+      },
+      {
+        "bits": 48,
+        "transport": {
+          "maxActive": 3072,
+          "ratePerSecond": 4800,
+          "burst": 2400
+        },
+        "udpSession": {
+          "maxActive": 4096,
+          "ratePerSecond": 6400,
+          "burst": 3200
+        },
+        "udpPacket": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 60000,
+            "burst": 30000
+          },
+          "bytes": {
+            "ratePerSecond": 402653184,
+            "burst": 201326592
+          }
+        },
+        "udpEgress": {
+          "maxPacketBytes": 65535,
+          "packets": {
+            "ratePerSecond": 60000,
+            "burst": 30000
+          },
+          "bytes": {
+            "ratePerSecond": 402653184,
+            "burst": 201326592
+          }
+        },
+        "probe": {
+          "rate": {
+            "ratePerSecond": 320,
+            "burst": 640
+          },
+          "windowSeconds": 60,
+          "maxUniquePaths": 224,
+          "autoBlockSeconds": 0
+        },
+        "protocolAbuse": {
+          "windowSeconds": 60,
+          "maxEvents": 768,
+          "autoBlockSeconds": 0
+        },
+        "work": {
+          "maxActive": 1536,
+          "ratePerSecond": 7200,
+          "burst": 3600
+        }
+      }
+    ],
+    "work": {
+      "tlsHandshake": {
+        "maxActive": 64,
+        "ratePerSecond": 240,
+        "burst": 120
+      },
+      "httpRequest": {
+        "maxActive": 1024,
+        "ratePerSecond": 4000,
+        "burst": 2000
+      },
+      "authentication": {
+        "maxActive": 64,
+        "ratePerSecond": 256,
+        "burst": 128
+      },
+      "waf": {
+        "maxActive": 129,
+        "ratePerSecond": 807,
+        "burst": 404
+      },
+      "parser": {
+        "maxActive": 256,
+        "ratePerSecond": 1600,
+        "burst": 800
+      },
+      "decompression": {
+        "maxActive": 64,
+        "ratePerSecond": 240,
+        "burst": 120
+      },
+      "outboundTCP": {
+        "maxActive": 1024,
+        "ratePerSecond": 1200,
+        "burst": 600
+      },
+      "task": {
+        "maxActive": 64,
+        "ratePerSecond": 1024,
+        "burst": 512
+      },
+      "file": {
+        "maxActive": 256,
+        "ratePerSecond": 800,
+        "burst": 400
+      },
+      "storage": {
+        "maxActive": 96,
+        "ratePerSecond": 240,
+        "burst": 120
+      },
+      "process": {
+        "maxActive": 32,
+        "ratePerSecond": 64,
+        "burst": 32
+      },
+      "transfer": {
+        "maxActive": 256,
+        "ratePerSecond": 12000,
+        "burst": 6000
+      }
+    },
+    "workReserved": {
+      "tlsHandshake": {
+        "public": 0,
+        "adminClassify": 8,
+        "adminSession": 0,
+        "core": 4,
+        "tunnelControl": 4
+      },
+      "httpRequest": {
+        "public": 0,
+        "adminClassify": 32,
+        "adminSession": 128,
+        "core": 64,
+        "tunnelControl": 32
+      },
+      "authentication": {
+        "public": 0,
+        "adminClassify": 16,
+        "adminSession": 16,
+        "core": 8,
+        "tunnelControl": 0
+      },
+      "waf": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 0,
+        "core": 1,
+        "tunnelControl": 0
+      },
+      "parser": {
+        "public": 0,
+        "adminClassify": 16,
+        "adminSession": 32,
+        "core": 16,
+        "tunnelControl": 8
+      },
+      "decompression": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 8,
+        "core": 8,
+        "tunnelControl": 0
+      },
+      "outboundTCP": {
+        "public": 0,
+        "adminClassify": 16,
+        "adminSession": 64,
+        "core": 64,
+        "tunnelControl": 64
+      },
+      "task": {
+        "public": 0,
+        "adminClassify": 4,
+        "adminSession": 32,
+        "core": 16,
+        "tunnelControl": 4
+      },
+      "file": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 32,
+        "core": 16,
+        "tunnelControl": 0
+      },
+      "storage": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 8,
+        "core": 16,
+        "tunnelControl": 0
+      },
+      "process": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 4,
+        "core": 8,
+        "tunnelControl": 4
+      },
+      "transfer": {
+        "public": 0,
+        "adminClassify": 0,
+        "adminSession": 32,
+        "core": 16,
+        "tunnelControl": 16
+      }
+    },
+    "pressure": {
+      "publicCPUPercent": 75,
+      "lifelineCPUPercent": 95,
+      "publicGoroutines": 12000,
+      "lifelineGoroutines": 30000
+    },
+    "state": {
+      "maxIdentityEntries": 65536,
+      "identityIdleSeconds": 900,
+      "maxBlockedPrefixes": 4096,
+      "maxRecentDecisions": 1024,
+      "maxRecentDecisionTimestamps": 1024,
+      "maxLoginChallenges": 4096,
+      "maxChallengesPerIP": 16,
+      "maxUDPSessions": 4096,
+      "udpSessionIdleSeconds": 60
+    },
+    "history": {
+      "enabled": false,
+      "maxGroups": 4096,
+      "maxTimestamps": 1024,
+      "retentionDays": 7,
+      "maxDiskMiB": 128
+    },
+    "sourceExemptCIDRs": [
+      "127.0.0.1/32",
+      "::1/128"
+    ],
+    "sourceExemptIPInfo": {
+      "enabled": false,
+      "rules": null
+    },
+    "trustedProxyCIDRs": []
+  },
+  "ClientIdentity": {
+    "version": 1,
+    "rules": null,
+    "defaultRule": {
+      "action": "allow",
+      "ipMode": "proxy",
+      "trustedProxyCIDRs": [],
+      "clientIPHeaders": [
+        "X-Forwarded-For"
+      ],
+      "authHeader": ""
+    }
+  },
+  "FallbackTLSIdentity": null,
+  "EnableCustomBackgroundColor": false,
+  "BackgroundColor": "",
+  "EnableCustomBackgroundImage": false,
+  "BackgroundImage": "",
+  "BackgroundBlur": 0,
+  "FrontendTheme": "",
+  "FrontendLanguage": "",
+  "OriginsList": "",
+  "DisableAllowAllOrigins": true,
+  "EnableStatusHistory": false,
+  "StatusHistoryRetentionDays": 30,
+  "StatusHistorySampleIntervalSeconds": 60,
+  "EnableStatusProcessHistory": false,
+  "StatusProcessHistorySampleIntervalSeconds": 30,
+  "StatusProcessHistoryTopN": 5,
+  "StatusProcessCPUHistoryRetentionDays": 7,
+  "StatusProcessMemoryHistoryRetentionDays": 7
+}
