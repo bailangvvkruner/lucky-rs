@@ -8,7 +8,7 @@
     "pageUrl": "http://127.0.0.1:19601/lucky/official/",
     "httpsOrigin": "https://127.0.0.1:19602",
     "httpsPageUrl": "https://127.0.0.1:19602/lucky/official/",
-    "dataDir": "/tmp/lucky-t16-ui-hqzDNv/data"
+    "dataDir": "/tmp/lucky-t16-ui-LqBYpW/data"
   },
   "config": {
     "httpPort": 19601,
@@ -25,7 +25,7 @@
     "routeStates": 38,
     "checks": 109,
     "screenshots": 53,
-    "screenshotTotalBytes": 2501010
+    "screenshotTotalBytes": 2499279
   },
   "allowlist": [
     {
@@ -80,7 +80,7 @@
       "apiShape": true,
       "detail": "status/storage-capacity: HTTP 200",
       "title": "Lucky | 总览",
-      "textLen": 1347
+      "textLen": 1350
     },
     {
       "hash": "#/log",
@@ -179,7 +179,7 @@
       "apiShape": true,
       "detail": "docker/containers: HTTP 200",
       "title": "Lucky | Docker管理",
-      "textLen": 1791
+      "textLen": 1777
     },
     {
       "hash": "#/webdav",
@@ -421,7 +421,7 @@
       "apiShape": true,
       "detail": "status/storage-capacity: HTTP 200",
       "title": "Lucky | 总览",
-      "textLen": 1344
+      "textLen": 1350
     },
     {
       "hash": "#/securitygroups?view=users",
@@ -562,7 +562,7 @@
   ],
   "screenshots": {
     "dir": "/workspace/lucky-rs/tests/parity/screenshots",
-    "totalBytes": 2501010,
+    "totalBytes": 2499279,
     "files": [
       {
         "name": "flow-about-page.jpg",
@@ -570,11 +570,11 @@
       },
       {
         "name": "flow-cron-created.jpg",
-        "bytes": 41417
+        "bytes": 41499
       },
       {
         "name": "flow-cron-reloaded.jpg",
-        "bytes": 39748
+        "bytes": 40006
       },
       {
         "name": "flow-ddns-drawer.jpg",
@@ -590,7 +590,7 @@
       },
       {
         "name": "flow-logs-page.jpg",
-        "bytes": 45500
+        "bytes": 45468
       },
       {
         "name": "flow-messagechannels-dialog.jpg",
@@ -610,7 +610,7 @@
       },
       {
         "name": "flow-status-overview.jpg",
-        "bytes": 62190
+        "bytes": 62340
       },
       {
         "name": "flow-webservice-created.jpg",
@@ -618,7 +618,7 @@
       },
       {
         "name": "flow-webservice-reloaded.jpg",
-        "bytes": 46346
+        "bytes": 46449
       },
       {
         "name": "official-about.jpg",
@@ -634,7 +634,7 @@
       },
       {
         "name": "official-docker.jpg",
-        "bytes": 63156
+        "bytes": 62327
       },
       {
         "name": "official-eventcenter-processors.jpg",
@@ -654,11 +654,11 @@
       },
       {
         "name": "official-iconlib.jpg",
-        "bytes": 38332
+        "bytes": 38346
       },
       {
         "name": "official-ingressprotection.jpg",
-        "bytes": 50176
+        "bytes": 50177
       },
       {
         "name": "official-ipdb.jpg",
@@ -674,7 +674,7 @@
       },
       {
         "name": "official-log.jpg",
-        "bytes": 36969
+        "bytes": 37002
       },
       {
         "name": "official-login.jpg",
@@ -682,11 +682,11 @@
       },
       {
         "name": "official-logscenter-stream.jpg",
-        "bytes": 78997
+        "bytes": 78722
       },
       {
         "name": "official-logscenter.jpg",
-        "bytes": 78846
+        "bytes": 78573
       },
       {
         "name": "official-luckyid.jpg",
@@ -718,7 +718,7 @@
       },
       {
         "name": "official-route-fallback.jpg",
-        "bytes": 62595
+        "bytes": 62284
       },
       {
         "name": "official-route-root.jpg",
@@ -746,7 +746,7 @@
       },
       {
         "name": "official-status.jpg",
-        "bytes": 63126
+        "bytes": 62474
       },
       {
         "name": "official-storage.jpg",

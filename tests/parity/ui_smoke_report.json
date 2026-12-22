@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/parity-ui-smoke.mjs",
   "server": {
-    "origin": "http://127.0.0.1:44683",
-    "pageUrl": "http://127.0.0.1:44683/lucky/official/",
-    "mode": "spawned-lucky-rs"
+    "origin": "http://127.0.0.1:24060",
+    "pageUrl": "http://127.0.0.1:24060",
+    "mode": "external"
   },
   "counts": {
     "passed": 35,
@@ -16,7 +16,7 @@
       "module": "about",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 5,
+      "apiCalls": 7,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -50,7 +50,7 @@
       "module": "logs",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 1,
+      "apiCalls": 2,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -67,7 +67,7 @@
       "module": "settings",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 6,
+      "apiCalls": 4,
       "apiErrors": [],
       "jsErrors": [],
       "page": {
@@ -84,7 +84,7 @@
       "module": "webservice",
       "ok": true,
       "renderOk": true,
-      "apiCalls": 7,
+      "apiCalls": 8,
       "apiErrors": [],
       "jsErrors": [],
       "page": {

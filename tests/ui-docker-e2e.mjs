@@ -35,6 +35,36 @@ function dreq(method, p, body, timeout = 60000) {
   });
 }
 const dj = (r) => { try { return JSON.parse(r.buf.toString()); } catch { return { raw: r.buf.toString() }; } };
+function dreqRaw(method, p, buf, contentType = 'application/json', timeout = 180000) {
+  return new Promise((resolve, reject) => {
+    const r = http.request({ socketPath: SOCK, path: p, method, timeout, headers: { 'Content-Type': contentType, 'Content-Length': buf ? buf.length : 0 } }, res => {
+      const chunks = [];
+      res.on('data', d => chunks.push(d));
+      res.on('end', () => resolve({ status: res.statusCode, buf: Buffer.concat(chunks) }));
+    });
+    r.on('error', reject);
+    r.on('timeout', () => r.destroy(new Error('docker timeout')));
+    if (buf) r.write(buf);
+    r.end();
+  });
+}
+function tarCtx(files) {
+  const parts = [];
+  for (const [name, data] of Object.entries(files)) {
+    const b = Buffer.from(data);
+    const h = Buffer.alloc(512);
+    h.write(name, 0);
+    h.write('0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+    h.write(b.length.toString(8).padStart(11, '0') + '\0', 124);
+    h.write(Math.floor(Date.now() / 1000).toString(8).padStart(11, '0') + '\0', 136);
+    h.fill(' ', 148, 156); h[156] = 48; h.write('ustar\0', 257); h.write('00', 263);
+    let sum = 0; for (const x of h) sum += x;
+    h.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+    parts.push(h, b, Buffer.alloc((512 - (b.length % 512)) % 512));
+  }
+  parts.push(Buffer.alloc(1024));
+  return Buffer.concat(parts);
+}
 if (!fs.existsSync(SOCK)) {
   console.log('DOCKER UI E2E SKIP: Docker socket unavailable at ' + SOCK);
   process.exit(0);
@@ -47,6 +77,9 @@ const composeProject = 'lucky-ui-proj-' + Date.now();
 const composeDir = '/tmp/' + composeProject;
 const volLit = JSON.stringify(volName), composeProjLit = JSON.stringify(composeProject), composeDirLit = JSON.stringify(composeDir);
 const nameLit = JSON.stringify(testName);
+const upgradeName = 'lucky-ui-upgrade-' + Date.now();
+const upgradeTag = 'luckyit/ui-upgrade-' + Date.now() + ':1';
+const upgradeNameLit = JSON.stringify(upgradeName);
 let log = '', testId = null, c = null;
 const srv = spawn(BIN, [], {
   cwd: REPO,
@@ -233,6 +266,64 @@ try {
   check('compose panel deployed running container', composeFound.length === 1 && composeFound[0].State === 'running', JSON.stringify(composeFound.map(cc => ({ n: cc.Names, s: cc.State }))));
   await sleep(1200);
   check('compose project appears in projects UI', await evalJs(`(document.body.innerText||'').includes(${composeProjLit})`));
+
+  // ---- image upgrade ("换底层镜像") driven from the container action menu ----
+  const dfV1 = 'FROM alpine:3.20\nENV UI_UPGRADE=v1\nCMD ["sleep","900"]\n';
+  const dfV2 = 'FROM alpine:3.20\nENV UI_UPGRADE=v2\nCMD ["sleep","900"]\n';
+  const buildRes = dj(await dreqRaw('POST', '/build?t=' + encodeURIComponent(upgradeTag) + '&dockerfile=Dockerfile&nocache=1', tarCtx({ Dockerfile: dfV1 }), 'application/x-tar'));
+  check('upgrade fixture image built', buildRes.status === 200 || buildRes.raw?.includes?.('Successfully') === true, JSON.stringify(buildRes).slice(0, 200));
+  let upCreate = dj(await dreq('POST', '/containers/create?name=' + encodeURIComponent(upgradeName), {
+    Image: upgradeTag,
+    Env: ['UI_UPGRADE_KEEP=yes'],
+    Cmd: ['sleep', '900'],
+  }));
+  check('upgrade fixture container created', !!upCreate.Id, JSON.stringify(upCreate).slice(0, 200));
+  if (upCreate.Id) await dreq('POST', `/containers/${upCreate.Id}/start`);
+  const imgV1 = dj(await dreq('GET', `/images/${encodeURIComponent(upgradeTag)}/json`)).Id || '';
+  await dreqRaw('POST', '/build?t=' + encodeURIComponent(upgradeTag) + '&dockerfile=Dockerfile&nocache=1', tarCtx({ Dockerfile: dfV2 }), 'application/x-tar');
+  const imgV2 = dj(await dreq('GET', `/images/${encodeURIComponent(upgradeTag)}/json`)).Id || '';
+  check('upgrade fixture tag repointed to a new image', !!imgV1 && !!imgV2 && imgV1 !== imgV2, `${imgV1.slice(0, 19)} -> ${imgV2.slice(0, 19)}`);
+
+  // back to the docker page and locate the fixture container
+  await wsSend('Page.navigate', { url: pageUrl + '#/docker#containers' });
+  await sleep(3000);
+  await evalJs(`(()=>{const i=document.querySelector('input[placeholder*="搜索"], input[placeholder*="search" i], input[type="search"]'); if(!i)return false; const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; i.focus(); setter.call(i, ${upgradeNameLit}); i.dispatchEvent(new Event('input',{bubbles:true})); return true;})()`);
+  await sleep(900);
+  check('upgrade fixture container listed in panel', await evalJs(`(()=>!![...document.querySelectorAll('.dk-identity__title-text')].find(e=>e.textContent.trim()===${upgradeNameLit}))()`));
+  await evalJs(`(()=>{const title=[...document.querySelectorAll('.dk-identity__title-text')].find(e=>e.textContent.trim()===${upgradeNameLit}); const row=title?.closest('.ct-row')||title?.closest('.dk-row'); if(!row)return false; const b=[...row.querySelectorAll('button')].find(b=>b.innerHTML.includes('more_horiz')); if(b)b.click(); return !!b;})()`);
+  await sleep(600);
+  await evalJs(`(()=>{const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent!==null).find(b=>(b.innerText||'').includes('更多操作')); if(b)b.click(); return !!b;})()`);
+  await sleep(500);
+  const upgradeMenuClick = await evalJs(`(()=>{const b=[...document.querySelectorAll('.q-menu .q-item, .q-menu button')].find(b=>(b.innerText||'').trim().includes('检查更新')); if(!b)return false; b.click(); return true;})()`);
+  check('container action menu exposes 检查更新', upgradeMenuClick);
+  let checkDialogSeen = false, upgradeDialogSeen = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(400);
+    const txt = await evalJs(`document.body.innerText||''`);
+    if (/检查更新[:：]/.test(txt) || /检测完成|镜像升级/.test(txt)) checkDialogSeen = true;
+    if (/镜像升级/.test(txt) && /升级容器/.test(txt)) { upgradeDialogSeen = true; break; }
+  }
+  check('upgrade check dialog streams progress in the panel', checkDialogSeen);
+  check('panel switches to image upgrade view with container selection', upgradeDialogSeen, (await evalJs(`(document.body.innerText||'').slice(0,600)`)));
+  const clickUpgradeBtn = await evalJs(`(()=>{const bs=[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0;}); const b=bs.find(b=>(b.innerText||'').trim().startsWith('升级容器')); if(!b)return false; b.click(); return true;})()`);
+  check('upgrade containers button clickable', clickUpgradeBtn);
+  await sleep(1500);
+  check('plan dialog asks to confirm the update plan', await evalJs(`(document.body.innerText||'').includes('确认容器更新计划')`));
+  const planConfirm = await evalJs(`(()=>{const bs=[...document.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0;}); const b=bs.find(b=>(b.innerText||'').trim()==='按此计划更新'); if(!b)return false; b.click(); return true;})()`);
+  check('plan confirm button clickable', planConfirm);
+  const execResp = await waitApi(apiResponses, r => (r.method || '').toUpperCase() === 'POST' && r.path.endsWith('/docker/images/upgrade-containers-async') && r.status === 200, 30000);
+  check('panel submitted upgrade-containers-async 200', !!execResp, JSON.stringify(execResp || null).slice(0, 220));
+  let upgradedOk = false, upInsp = null;
+  for (let i = 0; i < 90; i++) {
+    await sleep(500);
+    upInsp = dj(await dreq('GET', `/containers/${encodeURIComponent(upgradeName)}/json`));
+    if (upInsp?.Image === imgV2 && upInsp?.State?.Running === true) { upgradedOk = true; break; }
+  }
+  check('panel upgraded the container to the rebuilt image', upgradedOk, `${upInsp?.Image?.slice(0, 19)} vs ${imgV2.slice(0, 19)}`);
+  check('upgrade kept container env', (upInsp?.Config?.Env || []).includes('UI_UPGRADE_KEEP=yes'), JSON.stringify(upInsp?.Config?.Env || []).slice(0, 200));
+  await sleep(1500);
+  check('upgrade result/completion visible in panel', await evalJs(`/升级完成|更新完成|结果|已升级|旧镜像/.test(document.body.innerText||'')`));
+
   check('no browser console errors during Docker panel flow', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 } catch (e) {
   failed++;
@@ -251,6 +342,8 @@ try {
       }
     }
   } catch {}
+  try { await dreq('DELETE', '/containers/' + encodeURIComponent(upgradeName) + '?force=1'); } catch {}
+  try { await dreq('DELETE', '/images/' + encodeURIComponent(upgradeTag) + '?force=1'); } catch {}
   try { await dreq('DELETE', '/volumes/' + encodeURIComponent(volName) + '?force=1'); } catch {}
   try {
     const all = dj(await dreq('GET', '/containers/json?all=1'));

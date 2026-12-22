@@ -2655,6 +2655,23 @@ async fn docker_edit_container(state: &Arc<AppState>, key: &str, body: &Bytes) -
     if create_payload.get("Image").and_then(|v| v.as_str()).unwrap_or("").is_empty() {
         return json!({"ret": 1, "msg": "container image is required"});
     }
+    // "换底层镜像": if the requested image is not present locally, pull it before we
+    // touch the existing container, so a failed pull leaves the old container intact.
+    let target_image = create_payload.get("Image").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if !target_image.is_empty() && target_image != old_image {
+        if docker_inspect_image(state, &target_image).await.is_none() {
+            let (repo, tag) = docker_split_image_tag(&target_image);
+            let pull_tag = tag.unwrap_or_else(|| "latest".to_string());
+            if let Err(e) = docker_pull_stream(state, &repo, Some(pull_tag.as_str())).await {
+                return json!({
+                    "ret": 1,
+                    "code": "image_pull_failed",
+                    "msg": format!("pull image {target_image} failed: {e}"),
+                    "key": key
+                });
+            }
+        }
+    }
     let new_network_mode = host_config
         .get("NetworkMode")
         .and_then(|v| v.as_str())
@@ -2671,13 +2688,24 @@ async fn docker_edit_container(state: &Arc<AppState>, key: &str, body: &Bytes) -
         // Preserve explicit endpoint configuration for user defined networks when
         // the network mode is unchanged. Without this, static IPs and aliases are lost
         // on recreate.
-        if old_network_mode == new_network_mode
-            && !matches!(new_network_mode.as_str(), "bridge" | "default" | "host" | "none")
+        if !matches!(new_network_mode.as_str(), "host" | "none")
             && !new_network_mode.starts_with("container:")
         {
             let mut endpoints = Map::new();
             if let Some(nets) = old.pointer("/NetworkSettings/Networks").and_then(|v| v.as_object()) {
                 for (net_name, net) in nets {
+                    // Never copy the implicit default bridge; keep user-defined networks when the
+                    // mode is unchanged or when Docker normalised NetworkMode (e.g. "bridge") while
+                    // the container was attached through NetworkingConfig.EndpointsConfig.
+                    if matches!(net_name.as_str(), "bridge" | "host" | "none") {
+                        continue;
+                    }
+                    let keep = old_network_mode == new_network_mode
+                        || matches!(new_network_mode.as_str(), "bridge" | "default")
+                        || new_network_mode == *net_name;
+                    if !keep {
+                        continue;
+                    }
                     let mut ep = Map::new();
                     if let Some(ipam) = net.get("IPAMConfig") {
                         if ipam.is_object() {
@@ -4261,7 +4289,11 @@ pub async fn docker_image_pull_with_backup(State(state): State<Arc<AppState>>, b
                 if !id.is_empty() {
                     let (repo, tag) = docker_split_image_tag(&image_ref);
                     let t = tag.unwrap_or_else(|| "latest".to_string());
-                    backup_tag = format!("{repo}:{t}_backup_{}_luckydocker", chrono::Local::now().format("%Y%m%d%H%M%S"));
+                    backup_tag = format!(
+                        "{repo}:{t}_{}_{}_luckydocker",
+                        chrono::Local::now().format("%Y%m%d"),
+                        random_key(8).to_ascii_lowercase()
+                    );
                     let tag_path = format!("/images/{}/tag?repo={}&tag={}", docker_enc(id), docker_enc(&repo), docker_enc(&backup_tag[repo.len() + 1..]));
                     let _ = docker_http(&state, Method::POST, &tag_path, Some(json!({}))).await;
                 }
@@ -4270,8 +4302,8 @@ pub async fn docker_image_pull_with_backup(State(state): State<Arc<AppState>>, b
     }
     let (from_image, tag) = docker_split_image_tag(&image_ref);
     match docker_pull_ref(&state, &from_image, tag.as_deref()).await {
-        Ok(r) => json_resp(json!({"ret": 0, "status": "success", "image_ref": image_ref, "backup_tag": backup_tag, "result": r})),
-        Err(e) => json_resp(json!({"ret": 1, "msg": e, "image_ref": image_ref, "backup_tag": backup_tag})),
+        Ok(r) => json_resp(json!({"ret": 0, "status": "success", "image_ref": image_ref, "backup_tag": backup_tag, "backup_image_ref": backup_tag, "result": r})),
+        Err(e) => json_resp(json!({"ret": 1, "msg": e, "image_ref": image_ref, "backup_tag": backup_tag, "backup_image_ref": backup_tag})),
     }
 }
 
@@ -4346,112 +4378,35 @@ pub async fn docker_image_containers(State(state): State<Arc<AppState>>, uri: Ur
     let image_ref = q(&uri, "image_ref").or_else(|| q(&uri, "image")).unwrap_or_default();
     let reference_filter = q(&uri, "reference_filter").unwrap_or_default();
     let tracked_only = q(&uri, "tracked_ref_only").map(|v| matches!(v.as_str(), "true" | "1" | "yes")).unwrap_or(false);
-    let mut image_id = String::new();
-    if !image_ref.is_empty() {
-        if let Ok((s, bytes)) = docker_http(&state, Method::GET, &format!("/images/{}/json", docker_enc(&image_ref)), None).await {
-            if s < 400 {
-                if let Ok(v) = docker_json_body(s, &bytes) {
-                    image_id = v.get("Id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let image_id = docker_inspect_image(&state, &image_ref)
+        .await
+        .and_then(|v| v.get("Id").and_then(|x| x.as_str()).map(|s| s.to_string()))
+        .unwrap_or_default();
+    let mut out = docker_containers_using_image(&state, &image_ref, &image_id).await;
+    if tracked_only || !reference_filter.is_empty() {
+        let wanted = if reference_filter.is_empty() { image_ref.clone() } else { reference_filter.clone() };
+        let mut kept: Vec<Value> = Vec::new();
+        for c in out.into_iter() {
+            let cid = c.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let img = c.get("Image").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mut ok = !wanted.is_empty() && img == wanted;
+            if !ok && !cid.is_empty() {
+                if let Ok(insp) = docker_inspect_container(&state, &cid).await {
+                    if let Some(cfg_img) = insp.pointer("/Config/Image").and_then(|v| v.as_str()) {
+                        ok = docker_ref_equivalent(cfg_img, &wanted);
+                    }
                 }
             }
-        }
-    }
-    let list = match docker_http(&state, Method::GET, "/containers/json?all=1", None).await.and_then(|(s, b)| docker_json_body(s, &b)) {
-        Ok(v) => v.as_array().cloned().unwrap_or_default(),
-        Err(e) => return json_resp(docker_unavailable_with(e)),
-    };
-    let mut out = Vec::new();
-    for c in list {
-        let c_view = docker_container_view(c);
-        let c_id_img = c_view.get("ImageID").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        let c_img = c_view.get("Image").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        let matched = if !image_id.is_empty() { c_id_img == image_id } else { c_img == image_ref || c_id_img.starts_with(&image_ref) };
-        let matched = if tracked_only { matched && reference_filter.is_empty() } else { matched };
-        if matched && (reference_filter.is_empty() || !tracked_only || c_img == reference_filter) {
-            out.push(c_view);
-        }
-    }
-    json_resp(json!({"ret": 0, "containers": out.clone(), "list": out}))
-}
-
-fn docker_saved_digest_store() -> &'static Mutex<HashMap<String, Value>> {
-    static S: OnceLock<Mutex<HashMap<String, Value>>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-pub async fn docker_image_upgrade_status(State(state): State<Arc<AppState>>) -> Response {
-    let _ = state;
-    let saved = docker_saved_digest_store().lock().clone();
-    let mut items = Vec::new();
-    for (k, v) in saved.iter() {
-        items.push(json!({"image_ref": k, "saved_digest": v, "has_update": false}));
-    }
-    json_resp(json!({"ret": 0, "status": {}, "upgrades": {}, "items": items, "tasks": {}, "active": false}))
-}
-
-pub async fn docker_image_upgrade_status_clear(State(state): State<Arc<AppState>>) -> Response {
-    let _ = state;
-    docker_saved_digest_store().lock().clear();
-    json_resp(json!({"ret": 0, "cleared": true}))
-}
-
-pub async fn docker_image_upgrade_check(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let image_ref = b.get("image_ref").or_else(|| b.get("image")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    if image_ref.is_empty() {
-        return json_resp(json!({"ret": 1, "msg": "image_ref is required"}));
-    }
-    let mut local_digest = String::new();
-    if let Ok((s, bytes)) = docker_http(&state, Method::GET, &format!("/images/{}/json", docker_enc(&image_ref)), None).await {
-        if s < 400 {
-            if let Ok(v) = docker_json_body(s, &bytes) {
-                local_digest = v.get("Id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            if !tracked_only && !reference_filter.is_empty() {
+                ok = true;
+            }
+            if ok {
+                kept.push(c);
             }
         }
+        out = kept;
     }
-    json_resp(json!({"ret": 0, "image_ref": image_ref, "has_update": false, "status": "up_to_date", "local_digest": local_digest, "remote_digest": local_digest, "image_id": local_digest}))
-}
-
-pub async fn docker_image_upgrade_check_metadata(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    docker_image_upgrade_check(State(state), body).await
-}
-
-pub async fn docker_image_upgrade_dismiss(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let _ = (state, body);
-    json_resp(json!({"ret": 0, "dismissed": true}))
-}
-
-pub async fn docker_image_upgrade_cleanup(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let _ = state;
-    json_resp(json!({"ret": 0, "action": b.get("action").cloned().unwrap_or(json!("retry")), "cleaned": true}))
-}
-
-pub async fn docker_image_upgrade_plan(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let b = parse_body(&body);
-    let _ = state;
-    json_resp(json!({"ret": 0, "plan": {"steps": [], "containers": [], "request": b}, "containers": [], "steps": []}))
-}
-
-pub async fn docker_image_upgrade_containers_async(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let _ = state;
-    let b = parse_body(&body);
-    let task = docker_new_task("upgrade_job", "upgrading containers");
-    let task_id = docker_task_push(task.clone());
-    let result = json!({"status": "success", "upgraded": 0, "failed": 0, "request": b});
-    docker_task_update(&task_id, "success", 100, "no containers needed upgrade", Some(result.clone()));
-    let t = docker_tasks_store().lock().iter().find(|t| t.get("id").and_then(|v| v.as_str()) == Some(task_id.as_str())).cloned().unwrap_or(task);
-    json_resp(json!({"ret": 0, "task_id": task_id, "task": t, "result": result}))
-}
-
-pub async fn docker_image_remove_saved_digest(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
-    let _ = state;
-    let b = parse_body(&body);
-    let id = b.get("image_id").or_else(|| b.get("image_ref")).and_then(|v| v.as_str()).unwrap_or("");
-    if !id.is_empty() {
-        docker_saved_digest_store().lock().remove(id);
-    }
-    json_resp(json!({"ret": 0, "removed": id}))
+    json_resp(json!({"ret": 0, "containers": out.clone(), "list": out}))
 }
 
 pub async fn docker_image_backup_tag(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
@@ -4471,11 +4426,23 @@ pub async fn docker_image_backup_tag(State(state): State<Arc<AppState>>, body: B
     if image_id.is_empty() {
         return json_resp(json!({"ret": 1, "msg": "image not found", "image_ref": image_ref}));
     }
-    let (repo, _) = docker_split_image_tag(&image_ref);
-    let backup_tag = format!("{repo}:backup_{}_luckydocker", chrono::Local::now().format("%Y%m%d%H%M%S"));
-    let path = format!("/images/{}/tag?repo={}&tag={}", docker_enc(&image_id), docker_enc(&repo), docker_enc(&backup_tag[repo.len() + 1..]));
+    let (repo, tag) = docker_split_image_tag(&image_ref);
+    let original_tag = tag.unwrap_or_else(|| "latest".to_string());
+    let backup_tag = format!(
+        "{repo}:{original_tag}_{}_{}_luckydocker",
+        chrono::Local::now().format("%Y%m%d"),
+        random_key(8).to_ascii_lowercase()
+    );
+    let suffix = backup_tag[repo.len() + 1..].to_string();
+    let path = format!("/images/{}/tag?repo={}&tag={}", docker_enc(&image_id), docker_enc(&repo), docker_enc(&suffix));
     match docker_http(&state, Method::POST, &path, Some(json!({}))).await {
-        Ok((s, _)) if (200..300).contains(&s) => json_resp(json!({"ret": 0, "backup_tag": backup_tag, "image_ref": image_ref})),
+        Ok((s, _)) if (200..300).contains(&s) => json_resp(json!({
+            "ret": 0,
+            "backup_tag": suffix,
+            "backup_image_ref": backup_tag,
+            "image_ref": image_ref,
+            "image_id": image_id
+        })),
         Ok((s, bytes)) => json_resp(json!({"ret": 1, "msg": format!("docker tag HTTP {s}: {}", String::from_utf8_lossy(&bytes))})),
         Err(e) => json_resp(json!({"ret": 1, "msg": e})),
     }
@@ -4485,6 +4452,1887 @@ pub async fn docker_image_search(State(state): State<Arc<AppState>>, body: Bytes
     let _ = (state, body);
     json_resp(json!({"ret": 1, "msg": "image search requires registry network access which is not enabled", "results": []}))
 }
+
+// ================= Docker image upgrade ("换底层镜像") & advanced image ops =================
+
+fn docker_image_status_store() -> &'static Mutex<HashMap<String, Value>> {
+    static S: OnceLock<Mutex<HashMap<String, Value>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn docker_check_time_secs() -> f64 {
+    std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs_f64()
+}
+
+fn docker_norm_digest(s: &str) -> String {
+    s.trim().trim_start_matches("sha256:").to_ascii_lowercase()
+}
+
+fn docker_digest_matches(a: &str, b: &str) -> bool {
+    let (a, b) = (docker_norm_digest(a), docker_norm_digest(b));
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    a == b || (a.len() >= 12 && b.starts_with(&a)) || (b.len() >= 12 && a.starts_with(&b))
+}
+
+fn docker_ref_parts(image_ref: &str) -> (String, String) {
+    if let Some((repo, _)) = image_ref.split_once('@') {
+        return (repo.to_string(), String::new());
+    }
+    match docker_split_image_tag(image_ref) {
+        (repo, Some(tag)) => (repo, tag),
+        (repo, None) => (repo, "latest".to_string()),
+    }
+}
+
+fn docker_image_local_digest(inspect: &Value, repo: &str) -> String {
+    let want = format!("{repo}@");
+    if let Some(arr) = inspect.get("RepoDigests").and_then(|v| v.as_array()) {
+        for d in arr {
+            if let Some(s) = d.as_str() {
+                if s.starts_with(&want) {
+                    if let Some((_, dig)) = s.split_once('@') {
+                        return dig.to_string();
+                    }
+                }
+            }
+        }
+        if let Some(first) = arr.first().and_then(|v| v.as_str()) {
+            if let Some((_, dig)) = first.split_once('@') {
+                return dig.to_string();
+            }
+        }
+    }
+    inspect.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string()
+}
+
+async fn docker_inspect_image(state: &Arc<AppState>, key: &str) -> Option<Value> {
+    if key.trim().is_empty() {
+        return None;
+    }
+    let path = format!("/images/{}/json", docker_enc(key));
+    match docker_http(state, Method::GET, &path, None).await {
+        Ok((s, b)) if (200..300).contains(&s) => docker_json_body(s, &b).ok(),
+        _ => None,
+    }
+}
+
+fn docker_registry_failure_cache() -> &'static Mutex<Option<(String, std::time::Instant)>> {
+    static C: OnceLock<Mutex<Option<(String, std::time::Instant)>>> = OnceLock::new();
+    C.get_or_init(|| Mutex::new(None))
+}
+
+fn docker_registry_failure_get() -> Option<String> {
+    let g = docker_registry_failure_cache().lock();
+    if let Some((msg, at)) = g.as_ref() {
+        if at.elapsed() < Duration::from_secs(60) {
+            return Some(msg.clone());
+        }
+    }
+    None
+}
+
+fn docker_registry_failure_set(msg: &str) {
+    *docker_registry_failure_cache().lock() = Some((msg.to_string(), std::time::Instant::now()));
+}
+
+async fn docker_distribution_digest(state: &Arc<AppState>, repo: &str, tag: &str) -> Result<String, String> {
+    if let Some(msg) = docker_registry_failure_get() {
+        return Err(msg);
+    }
+    let mut path = format!("/distribution/{}/json", docker_enc(repo));
+    if !tag.is_empty() {
+        path.push_str(&format!("?tag={}", docker_enc(tag)));
+    }
+    let res = tokio::time::timeout(Duration::from_secs(10), docker_http(state, Method::GET, &path, None)).await;
+    match res {
+        Err(_) => {
+            let m = "registry lookup timed out".to_string();
+            docker_registry_failure_set(&m);
+            Err(m)
+        }
+        Ok(Ok((s, b))) if (200..300).contains(&s) => {
+            docker_registry_failure_clear_cache_slot();
+            match docker_json_body(s, &b).ok().and_then(|v| v.pointer("/Descriptor/digest").and_then(|x| x.as_str()).map(|x| x.to_string())) {
+                Some(d) => Ok(d),
+                None => Err("distribution response missing digest".to_string()),
+            }
+        }
+        Ok(Ok((s, b))) => {
+            let m = format!("docker distribution HTTP {s}: {}", String::from_utf8_lossy(&b).trim().to_string());
+            docker_registry_failure_set(&m);
+            Err(m)
+        }
+        Ok(Err(e)) => {
+            docker_registry_failure_set(&e);
+            Err(e)
+        }
+    }
+}
+
+fn docker_registry_failure_clear_cache_slot() {
+    *docker_registry_failure_cache().lock() = None;
+}
+
+type DockerChunks = tokio::sync::mpsc::UnboundedReceiver<Result<Bytes, String>>;
+
+async fn docker_stream(state: &Arc<AppState>, method: Method, path: &str, content_type: Option<&str>, payload: Bytes) -> Result<(u16, DockerChunks), String> {
+    let socket = docker_socket(state);
+    let connect = tokio::time::timeout(Duration::from_secs(3), tokio::net::UnixStream::connect(&socket))
+        .await
+        .map_err(|_| format!("docker socket connect timeout: {socket}"))?
+        .map_err(|e| format!("docker socket {socket}: {e}"))?;
+    let io = hyper_util::rt::TokioIo::new(connect);
+    let (mut sender, conn) = hyper::client::conn::http1::handshake(io).await.map_err(|e| format!("docker http handshake: {e}"))?;
+    tokio::spawn(async move {
+        let _ = conn.await;
+    });
+    let mut builder = hyper::Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::HOST, "localhost")
+        .header(header::CONNECTION, "close");
+    if let Some(ct) = content_type {
+        builder = builder.header(header::CONTENT_TYPE, ct);
+    }
+    let req = builder.body(Full::new(payload)).map_err(|e| format!("docker request build: {e}"))?;
+    let resp = tokio::time::timeout(Duration::from_secs(60), sender.send_request(req))
+        .await
+        .map_err(|_| "docker request timeout".to_string())?
+        .map_err(|e| format!("docker request: {e}"))?;
+    let status = resp.status().as_u16();
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    tokio::spawn(async move {
+        let mut body = resp.into_body();
+        loop {
+            match tokio::time::timeout(Duration::from_secs(600), body.frame()).await {
+                Err(_) => {
+                    let _ = tx.send(Err("docker response idle timeout".to_string()));
+                    break;
+                }
+                Ok(None) => break,
+                Ok(Some(Ok(frame))) => {
+                    if let Some(data) = frame.data_ref() {
+                        if tx.send(Ok(Bytes::copy_from_slice(data))).is_err() {
+                            break;
+                        }
+                    }
+                }
+                Ok(Some(Err(e))) => {
+                    let _ = tx.send(Err(format!("docker response body: {e}")));
+                    break;
+                }
+            }
+        }
+    });
+    Ok((status, rx))
+}
+
+async fn docker_stream_collect(rx: &mut DockerChunks, cap: usize) -> Result<Vec<u8>, String> {
+    let mut out: Vec<u8> = Vec::new();
+    while let Some(chunk) = rx.recv().await {
+        let chunk = chunk?;
+        if out.len() < cap {
+            let take = (cap - out.len()).min(chunk.len());
+            out.extend_from_slice(&chunk[..take]);
+        }
+    }
+    Ok(out)
+}
+
+fn docker_stream_lines(bytes: &[u8]) -> (Vec<String>, Vec<String>) {
+    let text = String::from_utf8_lossy(bytes).to_string();
+    let mut lines: Vec<String> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Ok(v) = serde_json::from_str::<Value>(line) {
+            if let Some(err) = v
+                .get("errorDetail")
+                .and_then(|x| x.get("message"))
+                .or_else(|| v.get("error"))
+                .and_then(|x| x.as_str())
+            {
+                errors.push(err.to_string());
+                continue;
+            }
+            if let Some(st) = v.get("stream").and_then(|x| x.as_str()) {
+                for l in st.lines() {
+                    let l = l.trim_end();
+                    if !l.trim().is_empty() {
+                        lines.push(l.to_string());
+                    }
+                }
+                continue;
+            }
+            if let Some(st) = v.get("status").and_then(|x| x.as_str()) {
+                lines.push(format!("[{st}]"));
+                continue;
+            }
+            continue;
+        }
+        lines.push(line.to_string());
+    }
+    (lines, errors)
+}
+
+async fn docker_pull_stream(state: &Arc<AppState>, from_image: &str, tag: Option<&str>) -> Result<Vec<String>, String> {
+    let mut path = format!("/images/create?fromImage={}", docker_enc(from_image));
+    if let Some(t) = tag {
+        if !t.is_empty() {
+            path.push_str(&format!("&tag={}", docker_enc(t)));
+        }
+    }
+    let (status, mut rx) = docker_stream(state, Method::POST, &path, None, Bytes::new()).await?;
+    let bytes = docker_stream_collect(&mut rx, 4 * 1024 * 1024).await?;
+    let (lines, errors) = docker_stream_lines(&bytes);
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    if !(200..300).contains(&status) {
+        let tail: String = lines.iter().rev().take(8).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" | ");
+        return Err(format!("docker pull HTTP {status}: {}", if tail.is_empty() { String::from_utf8_lossy(&bytes).trim().to_string() } else { tail }));
+    }
+    Ok(lines)
+}
+
+fn docker_ref_equivalent(a: &str, b: &str) -> bool {
+    fn norm(s: &str) -> String {
+        let s = s.trim();
+        let s = s.strip_prefix("docker.io/").unwrap_or(s);
+        let s = s.strip_prefix("index.docker.io/").unwrap_or(s);
+        let s = s.strip_prefix("library/").unwrap_or(s);
+        s.to_string()
+    }
+    !a.trim().is_empty() && !b.trim().is_empty() && norm(a) == norm(b)
+}
+
+// Docker rewrites `Container.Image` to the image ID once the repo:tag moves to a
+// newer image, so the authoritative reference is `Config.Image` from inspect.
+async fn docker_containers_using_image(state: &Arc<AppState>, image_ref: &str, image_id: &str) -> Vec<Value> {
+    let list = match docker_http(state, Method::GET, "/containers/json?all=1", None).await.and_then(|(s, b)| docker_json_body(s, &b)) {
+        Ok(v) => v.as_array().cloned().unwrap_or_default(),
+        Err(_) => return Vec::new(),
+    };
+    let mut out: Vec<Value> = Vec::new();
+    for c in list {
+        let img = c.get("Image").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let iid = c.get("ImageID").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let cid = c.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let mut matched = (!image_id.is_empty() && iid == image_id) || (!image_ref.is_empty() && img == image_ref);
+        if !matched && !image_ref.is_empty() && !cid.is_empty() {
+            if let Ok(insp) = docker_inspect_container(state, &cid).await {
+                if let Some(cfg_img) = insp.pointer("/Config/Image").and_then(|v| v.as_str()) {
+                    matched = docker_ref_equivalent(cfg_img, image_ref);
+                }
+            }
+        }
+        if matched {
+            out.push(docker_container_view(c));
+        }
+    }
+    out
+}
+
+fn docker_self_container_candidates() -> Vec<String> {
+    let hostname = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default().trim().to_string();
+    let cgroup = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
+    let mut out: Vec<String> = Vec::new();
+    if !hostname.is_empty() {
+        out.push(hostname);
+    }
+    for part in cgroup.split(|c: char| !c.is_ascii_hexdigit()) {
+        if part.len() >= 12 && part.len() <= 64 {
+            out.push(part.to_string());
+        }
+    }
+    out
+}
+
+async fn docker_self_container_ids(state: &Arc<AppState>) -> Vec<String> {
+    let candidates = docker_self_container_candidates();
+    let list = match docker_http(state, Method::GET, "/containers/json?all=1", None).await.and_then(|(s, b)| docker_json_body(s, &b)) {
+        Ok(v) => v.as_array().cloned().unwrap_or_default(),
+        Err(_) => return Vec::new(),
+    };
+    list.iter()
+        .filter_map(|c| {
+            let id = c.get("Id").and_then(|v| v.as_str()).unwrap_or("");
+            if id.is_empty() {
+                return None;
+            }
+            if candidates.iter().any(|cand| !cand.is_empty() && (id.starts_with(cand.as_str()) || cand.starts_with(id))) {
+                Some(id.to_string())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+async fn docker_check_image_update(state: &Arc<AppState>, image_ref: &str, image_id_hint: &str, pull_if_missing: bool) -> Value {
+    let (repo, tag) = docker_ref_parts(image_ref);
+    let mut local = docker_inspect_image(state, image_ref).await;
+    let mut local_id = local.as_ref().and_then(|v| v.get("Id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if local.is_none() && !image_id_hint.is_empty() {
+        local = docker_inspect_image(state, image_id_hint).await;
+        local_id = local.as_ref().and_then(|v| v.get("Id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    }
+    if local_id.is_empty() {
+        local_id = image_id_hint.to_string();
+    }
+    let mut local_digest = local.as_ref().map(|v| docker_image_local_digest(v, &repo)).unwrap_or_default();
+    let mut has_update = false;
+    let mut method = "skipped".to_string();
+    let mut remote_digest = String::new();
+    let mut reason = String::new();
+    let mut error = String::new();
+    let mut image_pulled = false;
+    let old_image_id = local_id.clone();
+    let mut new_image_id = local_id.clone();
+    if local.is_none() {
+        method = "error".to_string();
+        error = format!("image not found: {image_ref}");
+    } else if tag.is_empty() && image_ref.contains('@') {
+        method = "skipped".to_string();
+    } else {
+        match docker_distribution_digest(state, &repo, &tag).await {
+            Ok(d) => {
+                remote_digest = d;
+                method = "digest".to_string();
+                has_update = !local_digest.is_empty() && !docker_digest_matches(&remote_digest, &local_digest);
+            }
+            Err(e) => {
+                if pull_if_missing {
+                    match docker_pull_stream(state, &repo, Some(tag.as_str())).await {
+                        Ok(_) => {
+                            image_pulled = true;
+                            if let Some(insp) = docker_inspect_image(state, image_ref).await {
+                                new_image_id = insp.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                local_digest = docker_image_local_digest(&insp, &repo);
+                            }
+                            if let Ok(d) = docker_distribution_digest(state, &repo, &tag).await {
+                                remote_digest = d;
+                                method = "digest".to_string();
+                                has_update = !local_digest.is_empty() && !docker_digest_matches(&remote_digest, &local_digest);
+                            } else {
+                                method = "pull".to_string();
+                                has_update = !new_image_id.is_empty() && new_image_id != old_image_id;
+                                if !has_update {
+                                    remote_digest = local_digest.clone();
+                                }
+                            }
+                        }
+                        Err(pe) => {
+                            method = "pull_required".to_string();
+                            reason = "registry_unavailable".to_string();
+                            error = if e.is_empty() { pe } else { e };
+                        }
+                    }
+                } else {
+                    method = "pull_required".to_string();
+                    reason = "registry_unavailable".to_string();
+                    error = e;
+                }
+            }
+        }
+    }
+    let containers = docker_containers_using_image(state, image_ref, &local_id).await;
+    let mut outdated: Vec<String> = Vec::new();
+    for c in &containers {
+        let cid = c.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let cimg = c.get("ImageID").and_then(|v| v.as_str()).unwrap_or("");
+        if !local_id.is_empty() && !cimg.is_empty() && cimg != local_id {
+            outdated.push(cid);
+        }
+    }
+    if !outdated.is_empty() {
+        has_update = true;
+        if method == "pull_required" || method == "skipped" {
+            method = "digest".to_string();
+            if reason.is_empty() {
+                reason = "container_image_drift".to_string();
+            }
+        }
+        // The tag already points at the newer image (it is on disk); only the
+        // containers are stale, so the panel can go straight to the upgrade step.
+        if local.is_some() && !method.is_empty() && method != "error" {
+            image_pulled = true;
+        }
+    }
+    if method == "error" {
+        has_update = false;
+    }
+    if new_image_id.is_empty() {
+        new_image_id = local_id.clone();
+    }
+    let mut data = json!({
+        "image_id": local_id,
+        "image_ref": image_ref,
+        "has_update": has_update,
+        "check_method": method,
+        "check_time": docker_check_time_secs(),
+        "local_digest": local_digest,
+        "remote_digest": remote_digest,
+        "original_image_ref": image_ref,
+        "target_image_ref": image_ref,
+        "pull_image_ref": image_ref,
+        "old_image_id": old_image_id,
+        "new_image_id": new_image_id,
+        "image_pulled": image_pulled,
+        "reason": reason,
+        "error": error,
+        "container_count": containers.len(),
+        "containers_outdated": outdated.len()
+    });
+    if let Some(o) = data.as_object_mut() {
+        let is_backup = o
+            .get("image_ref")
+            .and_then(|v| v.as_str())
+            .map(|r| {
+                let (_, t) = docker_ref_parts(r);
+                let re_like = t.ends_with("_luckydocker");
+                re_like
+            })
+            .unwrap_or(false);
+        o.insert("is_backup".to_string(), json!(is_backup));
+    }
+    data
+}
+
+fn docker_status_upsert(data: &Value) {
+    let image_id = data.get("image_id").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if image_id.is_empty() {
+        return;
+    }
+    let image_ref = data.get("image_ref").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let mut store = docker_image_status_store().lock();
+    let entry = store.entry(image_id.clone()).or_insert_with(|| {
+        json!({
+            "image_id": image_id,
+            "image_refs": [],
+            "has_update": false,
+            "check_method": "",
+            "check_time": 0.0,
+            "local_digest": "",
+            "remote_digest": "",
+            "dismissed": false,
+            "reference_checks": {}
+        })
+    });
+    let prev_update = entry.get("has_update").and_then(|v| v.as_bool()).unwrap_or(false);
+    let mut refs: Vec<String> = entry
+        .get("image_refs")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .unwrap_or_default();
+    if !image_ref.is_empty() && !refs.iter().any(|r| r == &image_ref) {
+        refs.push(image_ref.clone());
+    }
+    let new_update = data.get("has_update").and_then(|v| v.as_bool()).unwrap_or(false);
+    if let Some(o) = entry.as_object_mut() {
+        o.insert("image_refs".to_string(), json!(refs));
+        for k in [
+            "has_update",
+            "check_method",
+            "check_time",
+            "local_digest",
+            "remote_digest",
+            "new_image_id",
+            "old_image_id",
+            "image_pulled",
+            "reason",
+            "error",
+        ] {
+            if let Some(v) = data.get(k) {
+                o.insert(k.to_string(), v.clone());
+            }
+        }
+        if new_update && !prev_update {
+            o.insert("dismissed".to_string(), json!(false));
+        }
+    }
+    if !image_ref.is_empty() {
+        let rc_ready = entry.get("reference_checks").and_then(|v| v.as_object()).is_some();
+        if !rc_ready {
+            if let Some(o) = entry.as_object_mut() {
+                o.insert("reference_checks".to_string(), json!({}));
+            }
+        }
+        if let Some(rc) = entry.get_mut("reference_checks").and_then(|v| v.as_object_mut()) {
+            rc.insert(image_ref, data.clone());
+        }
+    }
+}
+
+pub async fn docker_image_upgrade_status(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let _ = state;
+    let filter = q(&uri, "image_ref").unwrap_or_default();
+    let store = docker_image_status_store().lock().clone();
+    let mut data = Map::new();
+    for (k, v) in store.iter() {
+        if !filter.is_empty() {
+            let refs = v.get("image_refs").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+            if !refs.iter().any(|r| r.as_str() == Some(filter.as_str())) {
+                continue;
+            }
+        }
+        data.insert(k.clone(), v.clone());
+    }
+    json_resp(json!({
+        "ret": 0,
+        "data": data,
+        "status": data,
+        "upgrades": data,
+        "active": false,
+        "tasks": {},
+        "items": []
+    }))
+}
+
+pub async fn docker_image_upgrade_status_clear(State(state): State<Arc<AppState>>) -> Response {
+    let _ = state;
+    docker_image_status_store().lock().clear();
+    json_resp(json!({"ret": 0, "cleared": true}))
+}
+
+pub async fn docker_image_upgrade_check(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let image_ref = b
+        .get("image_ref")
+        .or_else(|| b.get("image"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let image_id_hint = b.get("image_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if image_ref.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image_ref is required"}));
+    }
+    let pull_if_missing = b
+        .get("pull_if_missing_digest")
+        .or_else(|| b.get("pull_if_missing"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let data = docker_check_image_update(&state, &image_ref, &image_id_hint, pull_if_missing).await;
+    docker_status_upsert(&data);
+    if data.get("check_method").and_then(|v| v.as_str()) == Some("error") {
+        let msg = data.get("error").and_then(|v| v.as_str()).unwrap_or("image check failed").to_string();
+        return json_resp(json!({"ret": 1, "msg": msg, "data": data}));
+    }
+    let mut out = data.clone();
+    if let Some(o) = out.as_object_mut() {
+        o.insert("ret".to_string(), json!(0));
+        o.insert("data".to_string(), data.clone());
+    }
+    json_resp(out)
+}
+
+pub async fn docker_image_upgrade_check_metadata(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let image_ref = b
+        .get("image_ref")
+        .or_else(|| b.get("image"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let image_id_hint = b.get("image_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    if image_ref.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image_ref is required"}));
+    }
+    let pull_if_missing = b.get("pull_if_missing_digest").and_then(|v| v.as_bool()).unwrap_or(false);
+    let data = docker_check_image_update(&state, &image_ref, &image_id_hint, pull_if_missing).await;
+    docker_status_upsert(&data);
+    let method = data.get("check_method").and_then(|v| v.as_str()).unwrap_or("");
+    if method == "error" {
+        return json_resp(json!({"ret": 1, "msg": data.get("error").cloned().unwrap_or(json!("image check failed")), "data": data}));
+    }
+    json_resp(json!({"ret": 0, "data": data}))
+}
+
+pub async fn docker_image_upgrade_dismiss(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let _ = state;
+    let b = parse_body(&body);
+    let image_id = b.get("image_id").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let image_ref = b.get("image_ref").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let mut store = docker_image_status_store().lock();
+    let mut dismissed = 0usize;
+    if !image_id.is_empty() {
+        if let Some(entry) = store.get_mut(&image_id) {
+            if let Some(o) = entry.as_object_mut() {
+                o.insert("dismissed".to_string(), json!(true));
+                if !image_ref.is_empty() {
+                    if let Some(rc) = o.get_mut("reference_checks").and_then(|v| v.as_object_mut()) {
+                        if let Some(r) = rc.get_mut(&image_ref).and_then(|v| v.as_object_mut()) {
+                            r.insert("dismissed".to_string(), json!(true));
+                        }
+                    }
+                }
+            }
+            dismissed += 1;
+        }
+    } else if !image_ref.is_empty() {
+        for entry in store.values_mut() {
+            let refs = entry.get("image_refs").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            if refs.iter().any(|r| r.as_str() == Some(image_ref.as_str())) {
+                if let Some(o) = entry.as_object_mut() {
+                    o.insert("dismissed".to_string(), json!(true));
+                }
+                dismissed += 1;
+            }
+        }
+    }
+    json_resp(json!({"ret": 0, "dismissed": dismissed, "image_id": image_id, "image_ref": image_ref}))
+}
+
+pub async fn docker_image_upgrade_check_ws(ws: WebSocketUpgrade, State(state): State<Arc<AppState>>, uri: Uri) -> Response {
+    let image_ref = q(&uri, "image_ref").or_else(|| q(&uri, "image")).unwrap_or_default();
+    let container_id = q(&uri, "container_id").unwrap_or_default();
+    if image_ref.trim().is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image_ref is required"}));
+    }
+    ws.on_upgrade(move |socket| docker_image_upgrade_check_loop(socket, state, image_ref, container_id))
+}
+
+async fn docker_image_upgrade_check_loop(socket: axum::extract::ws::WebSocket, state: Arc<AppState>, image_ref: String, container_id: String) {
+    use futures_util::SinkExt;
+    use futures_util::StreamExt;
+    let (mut sink, mut stream) = socket.split();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Value>();
+    {
+        let state = state.clone();
+        let tx = tx.clone();
+        let image_ref = image_ref.clone();
+        let container_id = container_id.clone();
+        tokio::spawn(async move {
+            let image_ref = image_ref;
+            let _ = tx.send(json!({"type": "progress", "progress": 4, "step": "init", "message": "开始检查镜像更新"}));
+            let _ = tx.send(json!({"type": "progress", "progress": 18, "step": "inspect", "message": "读取本地镜像信息"}));
+            let data = docker_check_image_update(&state, &image_ref, &container_id, true).await;
+            let method = data.get("check_method").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let _ = tx.send(json!({"type": "progress", "progress": 72, "step": "compare", "message": "比较镜像版本"}));
+            docker_status_upsert(&data);
+            if method != "error" {
+                let _ = tx.send(json!({"type": "progress", "progress": 96, "step": "finalize", "message": "检测完成"}));
+            }
+            let _ = tx.send(json!({"type": "complete", "data": data}));
+        });
+    }
+    drop(tx);
+    loop {
+        tokio::select! {
+            next = rx.recv() => {
+                match next {
+                    Some(v) => {
+                        if sink.send(axum::extract::ws::Message::Text(v.to_string().into())).await.is_err() {
+                            break;
+                        }
+                    }
+                    None => break,
+                }
+            }
+            msg = stream.next() => {
+                match msg {
+                    Some(Ok(axum::extract::ws::Message::Text(t))) => {
+                        let v: Value = serde_json::from_str(&t).unwrap_or(json!({}));
+                        match v.get("type").and_then(|x| x.as_str()).unwrap_or("") {
+                            "ping" => {
+                                let _ = sink
+                                    .send(axum::extract::ws::Message::Text(json!({"type": "pong"}).to_string().into()))
+                                    .await;
+                            }
+                            "cancel" => {
+                                let _ = sink
+                                    .send(axum::extract::ws::Message::Text(json!({"type": "cancelled"}).to_string().into()))
+                                    .await;
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                    Some(Ok(axum::extract::ws::Message::Close(_))) | None => break,
+                    Some(Err(_)) => break,
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+pub async fn docker_image_upgrade_cleanup(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let action = b.get("action").and_then(|v| v.as_str()).unwrap_or("retry").to_string();
+    let mut ids: Vec<String> = Vec::new();
+    for key in ["image_ids", "old_image_ids"] {
+        if let Some(arr) = b.get(key).and_then(|v| v.as_array()) {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    if !s.is_empty() {
+                        ids.push(s.to_string());
+                    }
+                }
+            }
+        }
+    }
+    if let Some(s) = b.get("image_id").and_then(|v| v.as_str()) {
+        if !s.is_empty() {
+            ids.push(s.to_string());
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    let mut removed: Vec<String> = Vec::new();
+    let mut failed: Vec<Value> = Vec::new();
+    for id in ids {
+        let path = format!("/images/{}?force=false&noprune=false", docker_enc(&id));
+        match docker_http(&state, Method::DELETE, &path, None).await {
+            Ok((s, _)) if (200..300).contains(&s) => removed.push(id),
+            Ok((s, bytes)) => failed.push(json!({"image_id": id, "error": format!("HTTP {s}: {}", String::from_utf8_lossy(&bytes).trim())})),
+            Err(e) => failed.push(json!({"image_id": id, "error": e})),
+        }
+    }
+    json_resp(json!({
+        "ret": 0,
+        "action": action,
+        "cleaned": true,
+        "removed": removed,
+        "failed": failed,
+        "removed_count": removed.len()
+    }))
+}
+
+pub async fn docker_image_remove_saved_digest(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let _ = state;
+    let b = parse_body(&body);
+    let id = b
+        .get("image_id")
+        .or_else(|| b.get("image_ref"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if id.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image_id is required"}));
+    }
+    let mut store = docker_image_status_store().lock();
+    let mut removed: Vec<String> = Vec::new();
+    if store.remove(&id).is_some() {
+        removed.push(id.clone());
+    }
+    let keys: Vec<String> = store
+        .iter()
+        .filter(|(_, v)| {
+            v.get("image_refs")
+                .and_then(|x| x.as_array())
+                .map(|a| a.iter().any(|r| r.as_str() == Some(id.as_str())))
+                .unwrap_or(false)
+        })
+        .map(|(k, _)| k.clone())
+        .collect();
+    for k in keys {
+        store.remove(&k);
+        removed.push(k);
+    }
+    json_resp(json!({"ret": 0, "removed": removed, "image_id": id}))
+}
+
+fn docker_plan_revision(rows: &[Value], request: &Value) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(serde_json::to_vec(rows).unwrap_or_default());
+    hasher.update(b"|");
+    let mut keys: Vec<&String> = request.as_object().map(|o| o.keys().collect()).unwrap_or_default();
+    keys.sort();
+    for k in keys {
+        if k == "plan_revision" || k == "request_key" {
+            continue;
+        }
+        hasher.update(k.as_bytes());
+        hasher.update(b"=");
+        hasher.update(serde_json::to_vec(request.get(k).unwrap_or(&Value::Null)).unwrap_or_default());
+        hasher.update(b";");
+    }
+    format!("{:x}", hasher.finalize())
+}
+
+pub async fn docker_image_upgrade_plan(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let req = parse_body(&body);
+    let image_ref = req
+        .get("image_ref")
+        .or_else(|| req.get("image"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if image_ref.is_empty() {
+        return json_resp(json!({"ret": 1, "code": "image_upgrade_target_missing", "msg": "image_ref is required"}));
+    }
+    let mut local = docker_inspect_image(&state, &image_ref).await;
+    if local.is_none() {
+        let (repo, tag) = docker_ref_parts(&image_ref);
+        if docker_pull_stream(&state, &repo, Some(tag.as_str())).await.is_ok() {
+            local = docker_inspect_image(&state, &image_ref).await;
+        }
+    }
+    let Some(local) = local else {
+        return json_resp(json!({"ret": 1, "code": "image_upgrade_target_missing", "msg": format!("image not found: {image_ref}")}));
+    };
+    let target_id = local.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let requested: Vec<String> = req
+        .get("container_ids")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .unwrap_or_default();
+    let containers = docker_containers_using_image(&state, &image_ref, &target_id).await;
+    let self_ids = docker_self_container_ids(&state).await;
+    let mut rows: Vec<Value> = Vec::new();
+    for c in containers {
+        let cid = c.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if cid.is_empty() {
+            continue;
+        }
+        if !requested.is_empty() && !requested.iter().any(|r| cid.starts_with(r.as_str()) || r.starts_with(&cid)) {
+            continue;
+        }
+        let project = c.get("compose_project").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let service = c.get("compose_service").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let state_txt = c.get("State").and_then(|v| v.as_str()).unwrap_or("unknown").to_string();
+        let cur_image_id = c.get("ImageID").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let name = c
+            .get("Names")
+            .and_then(|v| v.as_array())
+            .and_then(|a| a.first())
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim_start_matches('/')
+            .to_string();
+        rows.push(json!({
+            "container_id": cid,
+            "name": name,
+            "project": project,
+            "service": service,
+            "compose_project": project,
+            "state": state_txt,
+            "image_id": cur_image_id,
+            "target_image_id": target_id,
+            "action": if project.is_empty() { "upgrade" } else { "rebuild" },
+            "needs_recreate": cur_image_id != target_id,
+            "self_container": self_ids.iter().any(|s| s == &cid)
+        }));
+    }
+    if rows.is_empty() {
+        return json_resp(json!({
+            "ret": 1,
+            "code": "image_upgrade_no_containers",
+            "msg": format!("no containers use image {image_ref}"),
+            "plan": {"rows": [], "revision": "", "request": req}
+        }));
+    }
+    let self_update = rows.iter().any(|r| r.get("self_container").and_then(|v| v.as_bool()).unwrap_or(false));
+    let counts = json!({
+        "upgrade": rows.iter().filter(|r| r.get("action").and_then(|v| v.as_str()) == Some("upgrade")).count(),
+        "rebuild": rows.iter().filter(|r| r.get("action").and_then(|v| v.as_str()) == Some("rebuild")).count(),
+        "total": rows.len()
+    });
+    let revision = docker_plan_revision(&rows, &req);
+    let mut plan_request = req.clone();
+    if let Some(o) = plan_request.as_object_mut() {
+        o.insert("plan_revision".to_string(), json!(revision));
+        o.insert("image_ref".to_string(), json!(image_ref));
+        if o.get("container_ids").and_then(|v| v.as_array()).map(|a| a.is_empty()).unwrap_or(true) {
+            let ids: Vec<String> = rows
+                .iter()
+                .filter_map(|r| r.get("container_id").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                .collect();
+            o.insert("container_ids".to_string(), json!(ids));
+        }
+    }
+    json_resp(json!({
+        "ret": 0,
+        "schema_version": 1,
+        "plan": {
+            "revision": revision,
+            "request": plan_request,
+            "rows": rows,
+            "counts": counts,
+            "self_update": self_update,
+            "image_ref": image_ref,
+            "target_image_id": target_id
+        },
+        "rows": rows,
+        "self_update": self_update,
+        "counts": counts
+    }))
+}
+
+async fn docker_upgrade_one_container(state: &Arc<AppState>, container_id: &str, image_ref: &str) -> Value {
+    let insp = match docker_inspect_container(state, container_id).await {
+        Ok(v) => v,
+        Err(e) => {
+            return json!({
+                "container_id": container_id,
+                "container_name": "",
+                "status": "failed",
+                "error": e
+            })
+        }
+    };
+    let name = insp.get("Name").and_then(|v| v.as_str()).unwrap_or("").trim_start_matches('/').to_string();
+    let labels = insp.pointer("/Config/Labels").cloned().unwrap_or(json!({}));
+    let project = labels.get("com.docker.compose.project").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let old_image_id = insp.get("Image").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let mut config = insp.get("Config").cloned().unwrap_or(json!({}));
+    if let Some(o) = config.as_object_mut() {
+        o.insert("Image".to_string(), json!(image_ref));
+    }
+    let host_config = insp.get("HostConfig").cloned().unwrap_or(json!({}));
+    let request_key = format!("upgrade:{}:{}:{}", container_id, image_ref, docker_check_time_secs());
+    let payload = json!({
+        "name": name,
+        "config": config,
+        "hostConfig": host_config,
+        "acknowledge_compose_drift": true,
+        "auto_start": true,
+        "remove_old": true,
+        "request_key": request_key
+    });
+    let resp = docker_edit_container(state, container_id, &Bytes::from(payload.to_string())).await;
+    let ok = resp.get("ret").and_then(|v| v.as_i64()) == Some(0);
+    let status = if ok {
+        if project.is_empty() {
+            "upgraded"
+        } else {
+            "rebuilt"
+        }
+    } else {
+        "failed"
+    };
+    json!({
+        "container_id": container_id,
+        "container_name": name,
+        "compose_project": project,
+        "status": status,
+        "error": if ok { Value::Null } else { resp.get("msg").cloned().unwrap_or(json!("upgrade failed")) },
+        "warnings": resp.get("warnings").cloned().unwrap_or(json!([])),
+        "cleanup": resp.get("cleanup").cloned().unwrap_or(json!({"status": "completed"})),
+        "old_image_id": old_image_id,
+        "new_container_id": resp.get("container_id").cloned().unwrap_or(Value::Null)
+    })
+}
+
+pub async fn docker_image_upgrade_containers_async(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let req = parse_body(&body);
+    let image_ref = req
+        .get("image_ref")
+        .or_else(|| req.get("image"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if image_ref.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image_ref is required"}));
+    }
+    let ids: Vec<String> = req
+        .get("container_ids")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .unwrap_or_default();
+    let task = docker_new_task("image_upgrade", &format!("upgrading containers to {image_ref}"));
+    let task_id = docker_task_push(task.clone());
+    let state2 = state.clone();
+    let image_ref2 = image_ref.clone();
+    let task_id2 = task_id.clone();
+    tokio::spawn(async move {
+        docker_task_set_progress(&task_id2, 4, "preparing image upgrade");
+        let (repo, tag) = docker_ref_parts(&image_ref2);
+        let mut pull_error = String::new();
+        if let Err(e) = docker_pull_stream(&state2, &repo, Some(tag.as_str())).await {
+            pull_error = e;
+        }
+        let local = docker_inspect_image(&state2, &image_ref2).await;
+        if local.is_none() {
+            let msg = if pull_error.is_empty() {
+                format!("image not available: {image_ref2}")
+            } else {
+                format!("image pull failed: {pull_error}")
+            };
+            docker_task_update(&task_id2, "failed", 100, &msg, Some(json!({"error": msg, "results": [], "summary": {}})));
+            return;
+        }
+        let target_id = local
+            .as_ref()
+            .and_then(|v| v.get("Id"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        docker_task_set_progress(&task_id2, 12, "image ready");
+        let mut container_ids = ids.clone();
+        if container_ids.is_empty() {
+            let found = docker_containers_using_image(&state2, &image_ref2, &target_id).await;
+            container_ids = found
+                .iter()
+                .filter_map(|c| c.get("Id").and_then(|v| v.as_str()).map(|s| s.to_string()))
+                .collect();
+        }
+        let self_ids = docker_self_container_ids(&state2).await;
+        let total = container_ids.len().max(1);
+        let mut results: Vec<Value> = Vec::new();
+        let mut old_images: Vec<String> = Vec::new();
+        for (idx, cid) in container_ids.iter().enumerate() {
+            let progress = 15 + (((idx as u64) * 80) / total as u64);
+            docker_task_set_progress(&task_id2, progress, &format!("upgrading container {cid}"));
+            if self_ids.iter().any(|s| s == cid) {
+                docker_task_append_output(&task_id2, &format!("skip self container {cid}"));
+                results.push(json!({
+                    "container_id": cid,
+                    "container_name": "",
+                    "status": "skipped",
+                    "error": Value::Null,
+                    "warnings": ["self_container_requires_manual_restart"],
+                    "cleanup": {"status": "completed"}
+                }));
+                continue;
+            }
+            let row = docker_upgrade_one_container(&state2, cid, &image_ref2).await;
+            if let Some(old) = row.get("old_image_id").and_then(|v| v.as_str()) {
+                if !old.is_empty() && old != target_id {
+                    old_images.push(old.to_string());
+                }
+            }
+            let ok = row.get("status").and_then(|v| v.as_str()).map(|s| s != "failed").unwrap_or(false);
+            docker_task_append_output(
+                &task_id2,
+                &format!(
+                    "{} {}: {}",
+                    if ok { "ok" } else { "failed" },
+                    cid,
+                    row.get("error").and_then(|v| v.as_str()).unwrap_or("")
+                ),
+            );
+            results.push(row);
+        }
+        let failed = results.iter().filter(|r| r.get("status").and_then(|v| v.as_str()) == Some("failed")).count();
+        let skipped = results.iter().filter(|r| r.get("status").and_then(|v| v.as_str()) == Some("skipped")).count();
+        let upgraded = results.iter().filter(|r| r.get("status").and_then(|v| v.as_str()) == Some("upgraded")).count();
+        let rebuilt = results.iter().filter(|r| r.get("status").and_then(|v| v.as_str()) == Some("rebuilt")).count();
+        old_images.sort();
+        old_images.dedup();
+        let summary = json!({
+            "total": results.len(),
+            "upgraded": upgraded,
+            "rebuilt": rebuilt,
+            "skipped": skipped,
+            "failed": failed
+        });
+        let status = if failed == 0 { "success" } else if failed < results.len() { "partial" } else { "failed" };
+        let message = format!("upgrade finished: {upgraded} upgraded, {rebuilt} rebuilt, {skipped} skipped, {failed} failed");
+        docker_task_update(
+            &task_id2,
+            status,
+            100,
+            &message,
+            Some(json!({
+                "results": results,
+                "summary": summary,
+                "old_image_ids": old_images,
+                "image_ref": image_ref2,
+                "target_image_id": target_id,
+                "pull_error": pull_error
+            })),
+        );
+    });
+    let t = docker_tasks_store()
+        .lock()
+        .iter()
+        .find(|t| t.get("id").and_then(|v| v.as_str()) == Some(task_id.as_str()))
+        .cloned()
+        .unwrap_or(task);
+    json_resp(json!({"ret": 0, "task_id": task_id, "task": t}))
+}
+
+// ---- advanced image operations: build / import / load / push / save / filesystem ----
+
+fn docker_build_context_from_request(b: &Value) -> Result<(Vec<(String, Vec<u8>)>, String), String> {
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut dockerfile_name = b
+        .get("dockerfile_name")
+        .or_else(|| b.get("dockerfile"))
+        .and_then(|v| v.as_str())
+        .filter(|s| s.contains("Dockerfile") || s.contains('/'))
+        .unwrap_or("Dockerfile")
+        .to_string();
+    if let Some(obj) = b.get("files").or_else(|| b.get("context_files")).and_then(|v| v.as_object()) {
+        for (name, content) in obj {
+            let data = match content {
+                Value::String(s) => {
+                    if let Some(rest) = s.strip_prefix("base64:") {
+                        base64::engine::general_purpose::STANDARD.decode(rest).map_err(|e| format!("invalid base64 in {name}: {e}"))?
+                    } else {
+                        s.as_bytes().to_vec()
+                    }
+                }
+                _ => content.to_string().into_bytes(),
+            };
+            files.push((name.trim_start_matches('/').to_string(), data));
+        }
+    }
+    let dockerfile_text = b.get("dockerfile_content").or_else(|| b.get("dockerfile_text")).and_then(|v| v.as_str());
+    if let Some(text) = dockerfile_text {
+        if !files.iter().any(|(n, _)| n == &dockerfile_name) {
+            files.push((dockerfile_name.clone(), text.as_bytes().to_vec()));
+        }
+    }
+    if files.is_empty() {
+        if let Some(text) = b.get("dockerfile").and_then(|v| v.as_str()) {
+            if text.contains('\n') {
+                files.push(("Dockerfile".to_string(), text.as_bytes().to_vec()));
+                dockerfile_name = "Dockerfile".to_string();
+            }
+        }
+    }
+    if files.is_empty() {
+        return Err("build requires files or dockerfile content".to_string());
+    }
+    Ok((files, dockerfile_name))
+}
+
+pub async fn docker_image_build(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let mut tag = String::new();
+    let mut dockerfile_name = "Dockerfile".to_string();
+    let mut nocache = false;
+    let mut pull = false;
+    let mut buildargs = Value::Null;
+    let mut labels = Value::Null;
+    let mut target = String::new();
+    let mut networkmode = String::new();
+    let context: Vec<u8>;
+    if ct.contains("multipart/form-data") {
+        let parsed = docker_parse_multipart_fields(&ct, &body);
+        let Some(file) = parsed.file else {
+            return json_resp(json!({"ret": 1, "msg": "missing build context archive"}));
+        };
+        context = file;
+        tag = parsed.fields.get("tag").cloned().unwrap_or_default();
+        if let Some(v) = parsed.fields.get("dockerfile") {
+            dockerfile_name = v.clone();
+        }
+        nocache = parsed.fields.get("nocache").map(|v| v == "true" || v == "1").unwrap_or(false);
+        pull = parsed.fields.get("pull").map(|v| v == "true" || v == "1").unwrap_or(false);
+        if let Some(v) = parsed.fields.get("buildargs") {
+            buildargs = serde_json::from_str(v).unwrap_or(Value::Null);
+        }
+        if let Some(v) = parsed.fields.get("labels") {
+            labels = serde_json::from_str(v).unwrap_or(Value::Null);
+        }
+        if let Some(v) = parsed.fields.get("target") {
+            target = v.clone();
+        }
+        if let Some(v) = parsed.fields.get("networkmode") {
+            networkmode = v.clone();
+        }
+    } else {
+        let b = parse_body(&body);
+        tag = b
+            .get("tag")
+            .or_else(|| b.get("image"))
+            .or_else(|| b.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if let (true, Some(repo),) = (tag.is_empty(), b.get("repository").and_then(|v| v.as_str())) {
+            let t = b.get("version").or_else(|| b.get("image_tag")).and_then(|v| v.as_str()).unwrap_or("latest");
+            tag = format!("{repo}:{t}");
+        }
+        nocache = b.get("nocache").and_then(|v| v.as_bool()).unwrap_or(false);
+        pull = b.get("pull").and_then(|v| v.as_bool()).unwrap_or(false);
+        buildargs = b.get("buildargs").or_else(|| b.get("build_args")).cloned().unwrap_or(Value::Null);
+        labels = b.get("labels").cloned().unwrap_or(Value::Null);
+        target = b.get("target").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        networkmode = b.get("networkmode").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if let Some(b64) = b
+            .get("context_tar_base64")
+            .or_else(|| b.get("context_tar"))
+            .or_else(|| b.get("tar_base64"))
+            .and_then(|v| v.as_str())
+        {
+            let payload = b64.split_once("base64,").map(|(_, r)| r).unwrap_or(b64);
+            match base64::engine::general_purpose::STANDARD.decode(payload.trim()) {
+                Ok(v) => context = v,
+                Err(e) => return json_resp(json!({"ret": 1, "msg": format!("invalid context_tar_base64: {e}")})),
+            }
+        } else {
+            match docker_build_context_from_request(&b) {
+                Ok((files, name)) => {
+                    dockerfile_name = name;
+                    context = docker_tar_build(&files);
+                }
+                Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+            }
+        }
+    }
+    if tag.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "tag is required"}));
+    }
+    let mut path = format!("/build?t={}&dockerfile={}&rm=1&forcerm=1&q=0", docker_enc(&tag), docker_enc(&dockerfile_name));
+    if nocache {
+        path.push_str("&nocache=1");
+    }
+    if pull {
+        path.push_str("&pull=1");
+    }
+    if !target.is_empty() {
+        path.push_str(&format!("&target={}", docker_enc(&target)));
+    }
+    if !networkmode.is_empty() {
+        path.push_str(&format!("&networkmode={}", docker_enc(&networkmode)));
+    }
+    if buildargs.is_object() {
+        path.push_str(&format!("&buildargs={}", docker_enc(&buildargs.to_string())));
+    }
+    if labels.is_object() {
+        path.push_str(&format!("&labels={}", docker_enc(&labels.to_string())));
+    }
+    docker_build_run(&state, &tag, &dockerfile_name, context, nocache, pull, buildargs, labels, target, networkmode).await
+}
+
+async fn docker_build_run(
+    state: &Arc<AppState>,
+    tag: &str,
+    dockerfile_name: &str,
+    context: Vec<u8>,
+    nocache: bool,
+    pull: bool,
+    buildargs: Value,
+    labels: Value,
+    target: String,
+    networkmode: String,
+) -> Response {
+    let mut path = format!("/build?t={}&dockerfile={}&rm=1&forcerm=1&q=0", docker_enc(tag), docker_enc(dockerfile_name));
+    if nocache {
+        path.push_str("&nocache=1");
+    }
+    if pull {
+        path.push_str("&pull=1");
+    }
+    if !target.is_empty() {
+        path.push_str(&format!("&target={}", docker_enc(&target)));
+    }
+    if !networkmode.is_empty() {
+        path.push_str(&format!("&networkmode={}", docker_enc(&networkmode)));
+    }
+    if buildargs.is_object() {
+        path.push_str(&format!("&buildargs={}", docker_enc(&buildargs.to_string())));
+    }
+    if labels.is_object() {
+        path.push_str(&format!("&labels={}", docker_enc(&labels.to_string())));
+    }
+    docker_build_execute(state, &path, tag, context).await
+}
+
+async fn docker_build_execute(state: &Arc<AppState>, path: &str, tag: &str, context: Vec<u8>) -> Response {
+    let task = docker_new_task("image_build", &format!("building {tag}"));
+    let task_id = docker_task_push(task);
+    let (status, mut rx) = match docker_stream(state, Method::POST, path, Some("application/x-tar"), Bytes::from(context)).await {
+        Ok(v) => v,
+        Err(e) => {
+            docker_task_update(&task_id, "failed", 100, &e, Some(json!({"error": e})));
+            return json_resp(json!({"ret": 1, "msg": e, "task_id": task_id}));
+        }
+    };
+    let bytes = match docker_stream_collect(&mut rx, 16 * 1024 * 1024).await {
+        Ok(v) => v,
+        Err(e) => {
+            docker_task_update(&task_id, "failed", 100, &e, Some(json!({"error": e})));
+            return json_resp(json!({"ret": 1, "msg": e, "task_id": task_id}));
+        }
+    };
+    let (lines, errors) = docker_stream_lines(&bytes);
+    let output = lines.join("\n");
+    let mut image_id = String::new();
+    let text = String::from_utf8_lossy(&bytes).to_string();
+    for line in text.lines() {
+        if let Ok(v) = serde_json::from_str::<Value>(line) {
+            if let Some(id) = v.pointer("/aux/ID").and_then(|x| x.as_str()) {
+                image_id = id.to_string();
+            }
+        }
+    }
+    if !errors.is_empty() || !(200..300).contains(&status) {
+        let msg = if !errors.is_empty() {
+            errors.join("; ")
+        } else {
+            let tail: String = lines.iter().rev().take(6).cloned().collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" | ");
+            format!("docker build HTTP {status}: {tail}")
+        };
+        docker_task_update(&task_id, "failed", 100, &msg, Some(json!({"error": msg, "output": output})));
+        return json_resp(json!({"ret": 1, "msg": msg, "tag": tag, "output": output, "task_id": task_id}));
+    }
+    if image_id.is_empty() {
+        if let Some(insp) = docker_inspect_image(state, tag).await {
+            image_id = insp.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        }
+    }
+    let result = json!({"status": "success", "tag": tag, "image_id": image_id, "output": output});
+    docker_task_update(&task_id, "success", 100, "image built", Some(result.clone()));
+    json_resp(json!({"ret": 0, "tag": tag, "image_id": image_id, "output": output, "result": result, "task_id": task_id}))
+}
+
+fn docker_zip_extract(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    if bytes.len() < 22 || &bytes[..4] != b"PK\x03\x04" {
+        if bytes.len() < 4 || &bytes[..2] != b"PK" {
+            return Err("not a zip archive".to_string());
+        }
+    }
+    let mut eocd = None;
+    let min = bytes.len().saturating_sub(66000);
+    let mut i = bytes.len().saturating_sub(22);
+    while i > min {
+        if &bytes[i..i + 4] == b"PK\x05\x06" {
+            eocd = Some(i);
+            break;
+        }
+        i -= 1;
+    }
+    let Some(eocd) = eocd else {
+        return Err("zip end of central directory not found".to_string());
+    };
+    let count = u16::from_le_bytes([bytes[eocd + 10], bytes[eocd + 11]]) as usize;
+    let cd_off = u32::from_le_bytes([
+        bytes[eocd + 16],
+        bytes[eocd + 17],
+        bytes[eocd + 18],
+        bytes[eocd + 19],
+    ]) as usize;
+    let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut pos = cd_off;
+    for _ in 0..count {
+        if pos + 46 > bytes.len() || &bytes[pos..pos + 4] != b"PK\x01\x02" {
+            break;
+        }
+        let method = u16::from_le_bytes([bytes[pos + 10], bytes[pos + 11]]);
+        let comp_size = u32::from_le_bytes([bytes[pos + 20], bytes[pos + 21], bytes[pos + 22], bytes[pos + 23]]) as usize;
+        let name_len = u16::from_le_bytes([bytes[pos + 28], bytes[pos + 29]]) as usize;
+        let extra_len = u16::from_le_bytes([bytes[pos + 30], bytes[pos + 31]]) as usize;
+        let comment_len = u16::from_le_bytes([bytes[pos + 32], bytes[pos + 33]]) as usize;
+        let local_off = u32::from_le_bytes([bytes[pos + 42], bytes[pos + 43], bytes[pos + 44], bytes[pos + 45]]) as usize;
+        let name = String::from_utf8_lossy(&bytes[pos + 46..pos + 46 + name_len]).to_string();
+        pos += 46 + name_len + extra_len + comment_len;
+        if name.ends_with('/') {
+            continue;
+        }
+        if local_off + 30 > bytes.len() || &bytes[local_off..local_off + 4] != b"PK\x03\x04" {
+            continue;
+        }
+        let l_name = u16::from_le_bytes([bytes[local_off + 26], bytes[local_off + 27]]) as usize;
+        let l_extra = u16::from_le_bytes([bytes[local_off + 28], bytes[local_off + 29]]) as usize;
+        let data_start = local_off + 30 + l_name + l_extra;
+        if data_start + comp_size > bytes.len() {
+            continue;
+        }
+        let raw = &bytes[data_start..data_start + comp_size];
+        let data = match method {
+            0 => raw.to_vec(),
+            8 => {
+                let mut d = flate2::read::DeflateDecoder::new(raw);
+                let mut v = Vec::new();
+                match d.read_to_end(&mut v) {
+                    Ok(_) => v,
+                    Err(e) => return Err(format!("zip deflate entry {name}: {e}")),
+                }
+            }
+            other => return Err(format!("unsupported zip compression method {other} for {name}")),
+        };
+        let clean = name.trim_start_matches("./").trim_start_matches('/').to_string();
+        if clean.is_empty() || clean.split('/').any(|s| s == "..") {
+            continue;
+        }
+        out.push((clean, data));
+    }
+    if out.is_empty() {
+        return Err("zip archive contains no files".to_string());
+    }
+    Ok(out)
+}
+
+pub async fn docker_image_build_from_zip(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, uri: Uri, body: Bytes) -> Response {
+    let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let mut tag = String::new();
+    let mut dockerfile_name = "Dockerfile".to_string();
+    let mut nocache = false;
+    let mut pull = false;
+    let mut buildargs = Value::Null;
+    let mut labels = Value::Null;
+    let mut target = String::new();
+    let mut networkmode = String::new();
+    let zip_bytes: Vec<u8>;
+    if ct.contains("multipart/form-data") {
+        let parsed = docker_parse_multipart_fields(&ct, &body);
+        let Some(f) = parsed.file else {
+            return json_resp(json!({"ret": 1, "msg": "missing zip archive"}));
+        };
+        zip_bytes = f;
+        tag = parsed.fields.get("tag").cloned().unwrap_or_default();
+        if let Some(v) = parsed.fields.get("dockerfile") {
+            dockerfile_name = v.clone();
+        }
+        nocache = parsed.fields.get("nocache").map(|v| v == "true" || v == "1").unwrap_or(false);
+        pull = parsed.fields.get("pull").map(|v| v == "true" || v == "1").unwrap_or(false);
+        if let Some(v) = parsed.fields.get("buildargs") {
+            buildargs = serde_json::from_str(v).unwrap_or(Value::Null);
+        }
+        if let Some(v) = parsed.fields.get("labels") {
+            labels = serde_json::from_str(v).unwrap_or(Value::Null);
+        }
+    } else if ct.contains("json") || body.first() == Some(&b'{') {
+        let b = parse_body(&body);
+        tag = b.get("tag").or_else(|| b.get("image")).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+        nocache = b.get("nocache").and_then(|v| v.as_bool()).unwrap_or(false);
+        pull = b.get("pull").and_then(|v| v.as_bool()).unwrap_or(false);
+        buildargs = b.get("buildargs").cloned().unwrap_or(Value::Null);
+        labels = b.get("labels").cloned().unwrap_or(Value::Null);
+        target = b.get("target").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        networkmode = b.get("networkmode").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if let Some(name) = b.get("dockerfile").and_then(|v| v.as_str()) {
+            if !name.contains('\n') {
+                dockerfile_name = name.to_string();
+            }
+        }
+        let b64 = b
+            .get("file_base64")
+            .or_else(|| b.get("zip_base64"))
+            .or_else(|| b.get("data_base64"))
+            .and_then(|v| v.as_str());
+        let Some(b64) = b64 else {
+            return json_resp(json!({"ret": 1, "msg": "file_base64 (zip archive) is required"}));
+        };
+        match base64::engine::general_purpose::STANDARD.decode(b64.trim()) {
+            Ok(v) => zip_bytes = v,
+            Err(e) => return json_resp(json!({"ret": 1, "msg": format!("invalid file_base64: {e}")})),
+        }
+    } else {
+        // Raw zip upload: tag/dockerfile come from the query string.
+        tag = q(&uri, "tag").or_else(|| q(&uri, "image")).unwrap_or_default();
+        if let Some(v) = q(&uri, "dockerfile") {
+            dockerfile_name = v;
+        }
+        nocache = q(&uri, "nocache").map(|v| matches!(v.as_str(), "1" | "true" | "yes")).unwrap_or(false);
+        pull = q(&uri, "pull").map(|v| matches!(v.as_str(), "1" | "true" | "yes")).unwrap_or(false);
+        zip_bytes = body.to_vec();
+    }
+    if tag.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "tag is required"}));
+    }
+    let files = match docker_zip_extract(&zip_bytes) {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let context = docker_tar_build(&files);
+    docker_build_run(&state, &tag, &dockerfile_name, context, nocache, pull, buildargs, labels, target, networkmode).await
+}
+
+pub async fn docker_image_build_from_git(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let repo_url = b
+        .get("repo")
+        .or_else(|| b.get("url"))
+        .or_else(|| b.get("git"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if repo_url.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "repo url is required"}));
+    }
+    let tag = b.get("tag").or_else(|| b.get("image")).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if tag.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "tag is required"}));
+    }
+    let git_ref = b.get("ref").or_else(|| b.get("branch")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let subdir = b.get("context_dir").or_else(|| b.get("subdir")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let dockerfile_name = b.get("dockerfile").and_then(|v| v.as_str()).unwrap_or("Dockerfile").to_string();
+    let nocache = b.get("nocache").and_then(|v| v.as_bool()).unwrap_or(false);
+    let pull = b.get("pull").and_then(|v| v.as_bool()).unwrap_or(false);
+    let buildargs = b.get("buildargs").cloned().unwrap_or(Value::Null);
+    let labels = b.get("labels").cloned().unwrap_or(Value::Null);
+    let mut remote = repo_url.clone();
+    if !git_ref.is_empty() || !subdir.is_empty() {
+        remote.push('#');
+        if !git_ref.is_empty() {
+            remote.push_str(&git_ref);
+        }
+        if !subdir.is_empty() {
+            remote.push(':');
+            remote.push_str(&subdir);
+        }
+    }
+    let mut path = format!("/build?remote={}&t={}&dockerfile={}&rm=1&forcerm=1", docker_enc(&remote), docker_enc(&tag), docker_enc(&dockerfile_name));
+    if nocache {
+        path.push_str("&nocache=1");
+    }
+    if pull {
+        path.push_str("&pull=1");
+    }
+    if buildargs.is_object() {
+        path.push_str(&format!("&buildargs={}", docker_enc(&buildargs.to_string())));
+    }
+    if labels.is_object() {
+        path.push_str(&format!("&labels={}", docker_enc(&labels.to_string())));
+    }
+    docker_build_execute(&state, &path, &tag, Vec::new()).await
+}
+
+pub async fn docker_image_import(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let mut repository = String::new();
+    let mut tag = "latest".to_string();
+    let tar: Vec<u8>;
+    if ct.contains("multipart/form-data") {
+        let parsed = docker_parse_multipart_fields(&ct, &body);
+        let Some(file) = parsed.file else {
+            return json_resp(json!({"ret": 1, "msg": "missing image archive"}));
+        };
+        tar = file;
+        repository = parsed.fields.get("repository").or_else(|| parsed.fields.get("repo")).cloned().unwrap_or_default();
+        if let Some(t) = parsed.fields.get("tag") {
+            tag = t.clone();
+        }
+    } else if ct.contains("json") {
+        let b = parse_body(&body);
+        repository = b.get("repository").or_else(|| b.get("repo")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if let Some(t) = b.get("tag").and_then(|v| v.as_str()) {
+            tag = t.to_string();
+        }
+        let Some(b64) = b.get("file_base64").or_else(|| b.get("data_base64")).and_then(|v| v.as_str()) else {
+            return json_resp(json!({"ret": 1, "msg": "file_base64 is required for JSON import"}));
+        };
+        match base64::engine::general_purpose::STANDARD.decode(b64.trim()) {
+            Ok(v) => tar = v,
+            Err(e) => return json_resp(json!({"ret": 1, "msg": format!("invalid file_base64: {e}")})),
+        }
+    } else {
+        tar = body.to_vec();
+    }
+    if tar.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "empty image archive"}));
+    }
+    let mut path = String::from("/images/create?fromSrc=-");
+    if !repository.is_empty() {
+        path.push_str(&format!("&repo={}", docker_enc(&repository)));
+        if !tag.is_empty() {
+            path.push_str(&format!("&tag={}", docker_enc(&tag)));
+        }
+    }
+    let (status, mut rx) = match docker_stream(&state, Method::POST, &path, Some("application/x-tar"), Bytes::from(tar)).await {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let bytes = match docker_stream_collect(&mut rx, 8 * 1024 * 1024).await {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let (lines, errors) = docker_stream_lines(&bytes);
+    if !errors.is_empty() || !(200..300).contains(&status) {
+        let msg = if !errors.is_empty() { errors.join("; ") } else { format!("docker import HTTP {status}: {}", String::from_utf8_lossy(&bytes).trim()) };
+        return json_resp(json!({"ret": 1, "msg": msg, "output": lines.join("\n")}));
+    }
+    let mut image_id = String::new();
+    let reference = if repository.is_empty() { String::new() } else { format!("{repository}:{tag}") };
+    if !reference.is_empty() {
+        if let Some(insp) = docker_inspect_image(&state, &reference).await {
+            image_id = insp.get("Id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        }
+    }
+    json_resp(json!({
+        "ret": 0,
+        "repository": repository,
+        "tag": tag,
+        "image_ref": reference,
+        "image_id": image_id,
+        "output": lines.join("\n")
+    }))
+}
+
+pub async fn docker_image_load(State(state): State<Arc<AppState>>, headers: axum::http::HeaderMap, body: Bytes) -> Response {
+    let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let tar = if ct.contains("multipart/form-data") {
+        let parsed = docker_parse_multipart_fields(&ct, &body);
+        match parsed.file {
+            Some(f) => f,
+            None => return json_resp(json!({"ret": 1, "msg": "missing image archive"})),
+        }
+    } else {
+        body.to_vec()
+    };
+    if tar.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "empty image archive"}));
+    }
+    let quiet = ct.contains("quiet");
+    let path = format!("/images/load?quiet={}", if quiet { 1 } else { 0 });
+    let (status, mut rx) = match docker_stream(&state, Method::POST, &path, Some("application/x-tar"), Bytes::from(tar)).await {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let bytes = match docker_stream_collect(&mut rx, 8 * 1024 * 1024).await {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let (lines, errors) = docker_stream_lines(&bytes);
+    if !errors.is_empty() || !(200..300).contains(&status) {
+        let msg = if !errors.is_empty() { errors.join("; ") } else { format!("docker load HTTP {status}: {}", String::from_utf8_lossy(&bytes).trim()) };
+        return json_resp(json!({"ret": 1, "msg": msg, "output": lines.join("\n")}));
+    }
+    let loaded: Vec<String> = lines
+        .iter()
+        .filter_map(|l| l.strip_prefix("Loaded image: ").map(|s| s.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .collect();
+    json_resp(json!({"ret": 0, "loaded": loaded, "output": lines.join("\n")}))
+}
+
+pub async fn docker_image_push(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
+    let b = parse_body(&body);
+    let image = b
+        .get("image")
+        .or_else(|| b.get("image_ref"))
+        .or_else(|| b.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if image.is_empty() {
+        return json_resp(json!({"ret": 1, "msg": "image is required"}));
+    }
+    let (repo, ref_tag) = docker_ref_parts(&image);
+    let tag = b
+        .get("tag")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(ref_tag);
+    let asked_ref = format!("{repo}:{tag}");
+    let path = format!("/images/{}/push?tag={}", docker_enc(&repo), docker_enc(&tag));
+    let mut auth_header: Option<String> = None;
+    let username = b.get("username").and_then(|v| v.as_str()).unwrap_or("");
+    let password = b.get("password").and_then(|v| v.as_str()).unwrap_or("");
+    if !username.is_empty() {
+        let raw = json!({"username": username, "password": password, "serveraddress": repo.split('/').next().unwrap_or("")});
+        auth_header = Some(base64::engine::general_purpose::STANDARD.encode(raw.to_string()));
+    }
+    let (status, mut rx) = {
+        let builder_path = path.clone();
+        match auth_header {
+            Some(a) => {
+                let socket = docker_socket(&state);
+                let connect = match tokio::time::timeout(Duration::from_secs(3), tokio::net::UnixStream::connect(&socket)).await {
+                    Ok(Ok(c)) => c,
+                    Ok(Err(e)) => return json_resp(json!({"ret": 1, "msg": format!("docker socket {socket}: {e}")})),
+                    Err(_) => return json_resp(json!({"ret": 1, "msg": format!("docker socket connect timeout: {socket}")})),
+                };
+                let io = hyper_util::rt::TokioIo::new(connect);
+                let (mut sender, conn) = match hyper::client::conn::http1::handshake(io).await {
+                    Ok(v) => v,
+                    Err(e) => return json_resp(json!({"ret": 1, "msg": format!("docker http handshake: {e}")})),
+                };
+                tokio::spawn(async move {
+                    let _ = conn.await;
+                });
+                let req = match hyper::Request::builder()
+                    .method(Method::POST)
+                    .uri(&builder_path)
+                    .header(header::HOST, "localhost")
+                    .header(header::CONNECTION, "close")
+                    .header("X-Registry-Auth", a)
+                    .body(Full::new(Bytes::new()))
+                {
+                    Ok(r) => r,
+                    Err(e) => return json_resp(json!({"ret": 1, "msg": format!("docker request build: {e}")})),
+                };
+                let resp = match tokio::time::timeout(Duration::from_secs(60), sender.send_request(req)).await {
+                    Ok(Ok(r)) => r,
+                    Ok(Err(e)) => return json_resp(json!({"ret": 1, "msg": format!("docker request: {e}")})),
+                    Err(_) => return json_resp(json!({"ret": 1, "msg": "docker push request timeout"})),
+                };
+                let st = resp.status().as_u16();
+                let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+                tokio::spawn(async move {
+                    let mut body = resp.into_body();
+                    loop {
+                        match tokio::time::timeout(Duration::from_secs(300), body.frame()).await {
+                            Err(_) => {
+                                let _ = tx.send(Err("docker response idle timeout".to_string()));
+                                break;
+                            }
+                            Ok(None) => break,
+                            Ok(Some(Ok(frame))) => {
+                                if let Some(data) = frame.data_ref() {
+                                    if tx.send(Ok(Bytes::copy_from_slice(data))).is_err() {
+                                        break;
+                                    }
+                                }
+                            }
+                            Ok(Some(Err(e))) => {
+                                let _ = tx.send(Err(format!("docker response body: {e}")));
+                                break;
+                            }
+                        }
+                    }
+                });
+                (st, rx)
+            }
+            None => match docker_stream(&state, Method::POST, &path, None, Bytes::new()).await {
+                Ok(v) => v,
+                Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+            },
+        }
+    };
+    let bytes = match docker_stream_collect(&mut rx, 8 * 1024 * 1024).await {
+        Ok(v) => v,
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+    };
+    let (lines, errors) = docker_stream_lines(&bytes);
+    let mut digest = String::new();
+    for line in String::from_utf8_lossy(&bytes).lines() {
+        if let Ok(v) = serde_json::from_str::<Value>(line) {
+            if let Some(d) = v.pointer("/aux/Digest").and_then(|x| x.as_str()) {
+                digest = d.to_string();
+            }
+        }
+    }
+    if !errors.is_empty() || !(200..300).contains(&status) {
+        let msg = if !errors.is_empty() { errors.join("; ") } else { format!("docker push HTTP {status}: {}", String::from_utf8_lossy(&bytes).trim()) };
+        return json_resp(json!({"ret": 1, "msg": msg, "image": image, "output": lines.join("\n")}));
+    }
+    json_resp(json!({"ret": 0, "image": image, "reference": asked_ref, "digest": digest, "output": lines.join("\n")}))
+}
+
+fn docker_tar_entries(bytes: &[u8], base: &str) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    let base_trim = base.trim_matches('/');
+    while i + 512 <= bytes.len() {
+        let h = &bytes[i..i + 512];
+        if h.iter().all(|b| *b == 0) {
+            break;
+        }
+        let mut name = String::from_utf8_lossy(&h[0..100]).trim_end_matches('\0').to_string();
+        let prefix = String::from_utf8_lossy(&h[345..500]).trim_end_matches('\0').trim().to_string();
+        if !prefix.is_empty() {
+            name = format!("{prefix}/{name}");
+        }
+        let size_str = String::from_utf8_lossy(&h[124..136]).trim_matches('\0').trim().to_string();
+        let size = usize::from_str_radix(&size_str, 8).unwrap_or(0);
+        let mode_str = String::from_utf8_lossy(&h[100..108]).trim_matches('\0').trim().to_string();
+        let mode = u64::from_str_radix(&mode_str, 8).unwrap_or(0o644);
+        let mtime_str = String::from_utf8_lossy(&h[136..148]).trim_matches('\0').trim().to_string();
+        let mtime = u64::from_str_radix(&mtime_str, 8).unwrap_or(0);
+        let typeflag = h[156];
+        let linkname = String::from_utf8_lossy(&h[157..257]).trim_end_matches('\0').trim().to_string();
+        let clean = name.trim_start_matches("./").trim_start_matches('/');
+        let rel = if !base_trim.is_empty() && clean.starts_with(base_trim) {
+            clean.trim_start_matches(base_trim).trim_start_matches('/')
+        } else {
+            clean
+        };
+        if !rel.is_empty() {
+            let kind = match typeflag {
+                b'5' => "directory",
+                b'2' => "symlink",
+                b'1' => "hardlink",
+                _ => "file",
+            };
+            out.push(json!({
+                "name": rel,
+                "path": format!("/{}", rel),
+                "type": kind,
+                "size": size,
+                "mode": format!("{:o}", mode),
+                "mtime": mtime,
+                "link": linkname
+            }));
+        }
+        let data_start = i + 512;
+        i = data_start + ((size + 511) / 512) * 512;
+    }
+    out
+}
+
+pub async fn docker_image_filesystem(State(state): State<Arc<AppState>>, Path(key): Path<String>, uri: Uri) -> Response {
+    let want_path = q(&uri, "path").unwrap_or_else(|| "/".to_string());
+    let want_download = q(&uri, "download")
+        .or_else(|| q(&uri, "export"))
+        .map(|v| matches!(v.as_str(), "1" | "true" | "yes"))
+        .unwrap_or(false);
+    if want_download {
+        let (status, mut rx) = match docker_stream(&state, Method::GET, &format!("/images/{}/get", docker_enc(&key)), None, Bytes::new()).await {
+            Ok(v) => v,
+            Err(e) => return json_resp(json!({"ret": 1, "msg": e})),
+        };
+        if !(200..300).contains(&status) {
+            let bytes = docker_stream_collect(&mut rx, 64 * 1024).await.unwrap_or_default();
+            return json_resp(json!({"ret": 1, "msg": format!("docker image save HTTP {status}: {}", String::from_utf8_lossy(&bytes).trim())}));
+        }
+        let mut rx_opt = Some(rx);
+        let mut done = false;
+        let stream = futures_util::stream::poll_fn(move |cx| {
+            use std::task::Poll;
+            if done {
+                return Poll::Ready(None);
+            }
+            let Some(rx) = rx_opt.as_mut() else {
+                return Poll::Ready(None);
+            };
+            match rx.poll_recv(cx) {
+                Poll::Ready(Some(Ok(b))) => Poll::Ready(Some(Ok::<Bytes, std::io::Error>(b))),
+                Poll::Ready(Some(Err(e))) => {
+                    done = true;
+                    Poll::Ready(Some(Err(std::io::Error::new(std::io::ErrorKind::Other, e))))
+                }
+                Poll::Ready(None) => {
+                    done = true;
+                    rx_opt = None;
+                    Poll::Ready(None)
+                }
+                Poll::Pending => Poll::Pending,
+            }
+        });
+        let filename = format!("{}.tar", key.replace(['/', ':'], "_"));
+        return Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "application/x-tar")
+            .header(header::CONTENT_DISPOSITION, format!("attachment; filename=\"{filename}\""))
+            .body(Body::from_stream(stream))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+    }
+    let temp_name = format!("lucky-imgfs-{}", random_key(10));
+    let create_body = json!({"Image": key, "Cmd": ["true"], "Tty": false, "NetworkDisabled": true});
+    let created = match docker_http(&state, Method::POST, &format!("/containers/create?name={}", docker_enc(&temp_name)), Some(create_body)).await {
+        Ok((s, b)) if (200..300).contains(&s) => docker_json_body(s, &b),
+        Ok((s, b)) => Err(format!("docker create HTTP {s}: {}", String::from_utf8_lossy(&b))),
+        Err(e) => Err(e),
+    };
+    let cid = match created {
+        Ok(v) => v.get("Id").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+        Err(e) => return json_resp(json!({"ret": 1, "msg": e, "image": key})),
+    };
+    let archive_path = format!("/containers/{}/archive?path={}", docker_enc(&cid), docker_enc(&want_path));
+    let archive = docker_http(&state, Method::GET, &archive_path, None).await;
+    let _ = docker_http(&state, Method::DELETE, &format!("/containers/{}?force=true&v=0", docker_enc(&cid)), None).await;
+    match archive {
+        Ok((s, bytes)) if (200..300).contains(&s) => {
+            let entries = docker_tar_entries(&bytes, &want_path);
+            json_resp(json!({"ret": 0, "image": key, "path": want_path, "entries": entries, "files": entries}))
+        }
+        Ok((s, bytes)) => json_resp(json!({"ret": 1, "msg": format!("docker archive HTTP {s}: {}", String::from_utf8_lossy(&bytes).trim()), "image": key, "path": want_path})),
+        Err(e) => json_resp(json!({"ret": 1, "msg": e, "image": key, "path": want_path})),
+    }
+}
+
 
 pub async fn docker_unsupported(uri: Uri) -> Response {
     json_resp(json!({"ret": 1, "msg": format!("docker endpoint is not available in this build: {}", uri.path()), "path": uri.path()}))
