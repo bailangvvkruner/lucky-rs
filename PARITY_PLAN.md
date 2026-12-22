@@ -811,13 +811,14 @@ clean.
 - [x] README sync: sizes/checksums/startup, benchmark table, `LUCKY_HTTPS_LISTEN`,
       static zstd note, T16 UI rows, T17 release state, Docker/io_uring
       limitations.
-- [ ] Push to GitHub: blocked pending credentials — `/tmp/gh_token` and
-      `/tmp/gh_askpass.sh` were cleared by the host restart. All commits are
-      local on `main`; once credentials are re-provisioned run
-      `git push origin main` and upload `dist/` artifacts as release assets.
+- [x] Push to GitHub: credentials re-provisioned and persisted under
+      `/workspace/.lucky-rs-git-credentials` (mode 600, outside the repo);
+      `main` pushed, release `v3.10.0-rs` created with
+      `lucky-rs-linux-x86_64-musl`, `lucky-rs-linux-x86_64-musl.raw` and
+      `SHA256SUMS.txt` assets.
 - Acceptance: local acceptance met except items explicitly blocked by the
-      workspace environment (Docker daemon, io_uring seccomp, GitHub
-      credentials) and optional ARM/MIPS cross-builds.
+      workspace environment (Docker daemon, io_uring seccomp) and optional
+      ARM/MIPS cross-builds.
 
 ## Current baseline (after T0.2)
 
