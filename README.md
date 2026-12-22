@@ -1,6 +1,9 @@
 # lucky-rs
 
-A Rust rewrite of the Lucky 3.10.0 reverse proxy / DDNS / network toolbox. The default web console is the complete official Lucky Vue SPA live build (238 JS chunks synced from the official 16601 frontend server, including DockerManagement) served at `/` and `/lucky/`; the pure-Rust **Yew / WebAssembly** SPA in `wasm-ui/` remains available at `/lucky/wasm/`. The backend is an Axum + Tokio + Hyper control plane with an io_uring / Quinn data plane, designed for static builds on OpenWrt and for low-latency, real-time hot reload.
+A Rust rewrite of the Lucky 3.10.0 reverse proxy / DDNS / network toolbox.
+
+**Branches**: `main` is this Rust rewrite. The standalone Go reconstruction of the same Lucky 3.10.0 backend lives on the **`restored-go` branch** (70 Go files, 24 official modules, `GO_BIN=go ./build.sh`, `go test ./...`, 26 behavioural E2E suites — clone it directly, it needs no Rust tree); its static binary is published as `lucky-restored-go-linux-amd64` in the release assets.
+The default web console is the complete official Lucky Vue SPA live build (238 JS chunks synced from the official 16601 frontend server, including DockerManagement) served at `/` and `/lucky/`; the pure-Rust **Yew / WebAssembly** SPA in `wasm-ui/` remains available at `/lucky/wasm/`. The backend is an Axum + Tokio + Hyper control plane with an io_uring / Quinn data plane, designed for static builds on OpenWrt and for low-latency, real-time hot reload.
 
 ## Highlights
 

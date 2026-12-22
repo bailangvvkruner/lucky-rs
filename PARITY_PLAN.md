@@ -875,6 +875,17 @@ clean.
       now pulls a missing target image before touching the old container
       (`code:"image_pull_failed"`), so changing a container's base image from
       the edit dialog works.
+- [x] **Go reconstruction published as a branch** — the `restored-go/` tree is
+      also published standalone on the `restored-go` branch (repository root =
+      this directory, 142 files, Go 1.27.4, `GO_BIN=go ./build.sh`,
+      `go test ./...`), verified by a fresh shallow clone that builds and runs
+      (24 modules, login/`/api/info` = go1.27.4). Its static binary
+      `lucky-restored-go-linux-amd64` (18,948,256 B, sha256
+      `4dae35b32cf189edf02b2fd08e43d2f210f8b45ec7cdfc1569a236cfb6c82408`) is a
+      release asset and passes all 26 behavioural suites (3,953/0). The two
+      module-inventory assertions in `restored-go/test/e2e_core.mjs` and
+      `e2e_g25.mjs` now accept 24 modules (Go) or 25 (Rust incl. Docker) so the
+      same harness validates both binaries.
 - [x] **Advanced image operations** — real `images/build` (inline
       Dockerfile/files, tar or base64 context, buildargs/labels/target/
       nocache/pull), `images/build-from-zip` (in-tree ZIP reader, stored +
