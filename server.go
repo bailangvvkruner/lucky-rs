@@ -56,6 +56,7 @@ type Server struct {
 	webterminal *webTerminalManager
 	lc          *logsCenterManager
 	ipf         *ipfilterManager
+	docker      *dockerManager
 	httpPort    int
 	httpsPort   int
 	g25         *g25State
@@ -79,7 +80,7 @@ func newServer(cfg *ConfigManager, auth *AuthManager, webDir string, logs *LogBu
 	ipf := newIPFilterManager(cfg.dataDir)
 	ddns := newDDNSManager(cfg.dataDir)
 	absWeb, _ := filepath.Abs(webDir)
-	return &Server{cfg: cfg, auth: auth, webDir: webDir, webDirAbs: absWeb, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), ddns: ddns, icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, ipf: ipf, httpPort: httpPort, httpsPort: httpsPort, g25: newG25State(cfg.dataDir)}
+	return &Server{cfg: cfg, auth: auth, webDir: webDir, webDirAbs: absWeb, logs: logs, tickets: tickets, wol: newWOLManager(cfg.dataDir), ddns: ddns, icons: newIconManager(cfg.dataDir), ssl: ssl, rp: rp, webdav: newWebDAVManager(cfg.dataDir), storage: storage, ftp: ftp, cron: newCronManager(cfg.dataDir), pf: newPortForwardManager(cfg.dataDir), stun: newStunManager(cfg.dataDir), ipdb: ipdb, ing: ing, mc: mc, ec: ec, luckyid: newLuckyIDManager(cfg.dataDir), sg: newSecurityGroupManager(cfg.dataDir), lp: newLuckyPanelManager(cfg), tpa: newTPAManager(cfg.dataDir), np: newNativePasskeyManager(cfg.dataDir), webterminal: wm, lc: lc, ipf: ipf, docker: newDockerManager(cfg.dataDir), httpPort: httpPort, httpsPort: httpsPort, g25: newG25State(cfg.dataDir)}
 }
 
 func addCors(w http.ResponseWriter, r *http.Request) {
@@ -263,9 +264,11 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 			authorized = true
 		}
 		if !authorized && r.Method == http.MethodGet && s.lc != nil {
-			if ticket := r.URL.Query().Get("Lucky-Temp-Access-Ticket"); ticket != "" && s.lc.supportsTempTicket(path, r.Method) {
-				if s.tickets != nil && s.tickets.consume(ticket, path, r.Method) {
-					authorized = true
+			if ticket := r.URL.Query().Get("Lucky-Temp-Access-Ticket"); ticket != "" {
+				if s.tickets != nil && (s.lc.supportsTempTicket(path, r.Method) || strings.HasPrefix(path, "/api/docker/")) {
+					if s.tickets.consume(ticket, path, r.Method) {
+						authorized = true
+					}
 				}
 			}
 		}
@@ -401,6 +404,9 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	case strings.HasPrefix(path, "/api/login/passkey/"):
 		s.handlePasskeyLogin(w, r, path)
+		return
+	case path == "/api/docker" || strings.HasPrefix(path, "/api/docker/"):
+		s.docker.handle(w, r, path)
 		return
 	case path == "/api/stunrulelist" || path == "/api/stunrulelist_lite" || path == "/api/stunrule" || strings.HasPrefix(path, "/api/stunrule/") || path == "/api/stun/configure" || strings.HasPrefix(path, "/api/stun/"):
 		s.stun.handle(w, r, path)

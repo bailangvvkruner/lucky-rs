@@ -178,7 +178,7 @@ function rawExchange(port, first, after) {
         clearTimeout(timer);
         sock.destroy();
         resolve({ ok: true, text: buf.toString('utf8') });
-      } else if (stage === 1 && buf.toString('utf8').includes('\r\n\r\n') && buf.length > 200) {
+      } else if (stage === 1 && buf.toString('utf8').includes('\r\n\r\n') && buf.toString('utf8').includes('hello')) {
         clearTimeout(timer);
         sock.destroy();
         resolve({ ok: true, text: buf.toString('utf8') });

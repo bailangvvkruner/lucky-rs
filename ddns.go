@@ -695,7 +695,6 @@ func (m *ddnsManager) normalizeRecord(rec *ddnsSyncRecord, existing *ddnsSyncRec
 	if existing != nil && existing.meta != nil {
 		rec.meta = existing.meta
 	}
-	rec.Disable = rec.Disable
 	return "", full
 }
 

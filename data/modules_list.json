@@ -23,7 +23,8 @@
     "reverseproxy",
     "stun",
     "luckypanel",
-    "ipdb"
+    "ipdb",
+    "docker"
   ],
   "baseURL": "",
   "detailedModules": [
@@ -338,6 +339,19 @@
       "verified": true,
       "verifyEnabled": false,
       "verifySupported": true
+    },
+    {
+      "available": true,
+      "hasKey": false,
+      "key": "docker",
+      "lifecycleReason": "",
+      "lifecycleState": "running",
+      "name": "Docker管理",
+      "statusError": "",
+      "verificationReason": "",
+      "verified": true,
+      "verifyEnabled": false,
+      "verifySupported": true
     }
   ],
   "extraModules": [
@@ -371,7 +385,8 @@
     "thirdPartyAuthManager": false,
     "webdav": false,
     "webterminal": false,
-    "wol": false
+    "wol": false,
+    "docker": false
   },
   "noSetSafeURL": true,
   "ret": 0,

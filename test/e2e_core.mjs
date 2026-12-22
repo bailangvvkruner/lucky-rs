@@ -232,8 +232,8 @@ async function main() {
   r = await req('GET', '/api/info', { token });
   check('/api/info shape', r.status === 200 && r.json?.ret === 0 && r.json?.info?.Version === '3.10.0' && r.json?.info?.GoVersion === 'go1.27.4');
   r = await req('GET', '/api/modules/list', { token });
-  check('/api/modules/list module inventory (24 Go restoration / 25 Rust incl. Docker)', r.status === 200 && Array.isArray(r.json?.Modules) &&
-    (r.json.Modules.length === 24 || r.json.Modules.length === 25) && r.json.Modules.includes('reverseproxy') &&
+  check('/api/modules/list module inventory (25 modules incl. Docker)', r.status === 200 && Array.isArray(r.json?.Modules) &&
+    r.json.Modules.length === 25 && r.json.Modules.includes('reverseproxy') && r.json.Modules.includes('docker') &&
     r.json.detailedModules?.length === r.json.Modules.length, `count=${r.json?.Modules?.length}`);
   r = await req('GET', '/api/baseconfigure', { token });
   check('/api/baseconfigure shape + masked password', r.status === 200 && r.json?.ret === 0 && r.json?.baseconfigure?.AdminPassword === '********' && r.json?.baseconfigure?.AdminAccount === 'lucky');
