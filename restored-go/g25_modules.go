@@ -472,6 +472,8 @@ func g25ModuleFileCandidates(key string) []string {
 		return []string{"luckypanel", "lucky_luckypanel.lkcf"}
 	case "ipdb":
 		return []string{"lucky_ipdb.lkcf", "ipdb"}
+	case "docker":
+		return []string{"lucky_docker.lkcf"}
 	}
 	return []string{"lucky_" + key + ".lkcf"}
 }

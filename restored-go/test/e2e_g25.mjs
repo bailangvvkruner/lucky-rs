@@ -287,7 +287,7 @@ async function main() {
   {
     let r = await req('GET', '/api/modules/list');
     check('GET /api/modules/list module inventory (24 Go / 25 Rust) and metadata', r.json?.ret === 0 && Array.isArray(r.json?.Modules) &&
-      (r.json.Modules.length === 24 || r.json.Modules.length === 25) && r.json?.detailedModules?.length === r.json.Modules.length &&
+      r.json.Modules.length === 25 && r.json.Modules.includes('docker') && r.json?.detailedModules?.length === r.json.Modules.length &&
       r.json?.modulesVerifyStatus && r.json?.noSetSafeURL === true && Array.isArray(r.json?.extraModules), JSON.stringify(r.json).slice(0, 300));
     r = await req('GET', '/api/modules/probe/2fa/status');
     check('GET unknown module 2fa status ret 3', r.json?.ret === 3, r.text);

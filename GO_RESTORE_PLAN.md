@@ -353,13 +353,94 @@ Not recoverable from the binary alone:
   `e2e_webterminal.mjs` **150/0**, `e2e_ingressprotection.mjs` **169/0**,
   `e2e_nativepasskey.mjs` **166/0**, `e2e_logscenter.mjs` **306/0**,
   `e2e_eventcenter.mjs` **356/0**, `e2e_ipfilter.mjs` **247/0**,
-  `e2e_ddns.mjs` **364/0**, `e2e_g25.mjs` **183/0**; all suites 0 failed;
+  `e2e_ddns.mjs` **364/0**, `e2e_docker.mjs` **106/0**, `e2e_g25.mjs`
+  **183/0**; all 27 suites 0 failed;
   Go unit tests pass; LKCF v2 compatible; official Vue UI renders module pages
   cleanly. G25 route audit: 619/619 covered (601 implemented, 1 alias, 17
   intentionally unsupported). Remaining module polish (G4 provider/router SDKs,
   G8 archive/remote/auto-retention, G15 port-trap pipeline).
 - Rust parity baseline: 315 core / 30 HTTP3 / 49 WASM UI tests green; many
   modules are still stubs or partial, tracked in `PARITY_PLAN.md`.
+
+## G26. Docker management module (25th module, Go parity with Rust `main`)
+
+The Rust rewrite registers Docker management as its 25th module; the Go
+reconstruction now implements the same module so **both backends expose the
+full 25-module inventory** (`/api/modules/list` `Modules.length === 25`,
+`detailedModules` includes `docker`, name `Docker管理`, `verifySupported:true`).
+
+Implemented files (all real Docker Engine API calls over the configurable Unix
+socket, no stubs):
+
+- `docker.go` — manager + LKCF persistence (`lucky_docker.lkcf`), config
+  (socket/paths/view mode), summary/info/system-info/disk-usage/runtime
+  reconnect/nodes, self-container detection, container groups (CRUD,
+  collapsed states, counts), labels, registry mirrors/credentials/check,
+  settings paths (roots/list), monitor status/diagnostics, prune,
+  tasks (list/get/clear/image-pull active), fallback for unknown endpoints.
+- `docker_containers.go` — list/view enrichment (compose project/service,
+  networks, ports, health), create, delete, start/stop/restart/pause/unpause/
+  kill, rename, logs (demux), processes (BusyBox-safe `ps` fallback), stats
+  (`metrics_schema_version:1` + per-metric `{state,unit,value}` + legacy flat
+  keys, cached stats with deltas), **edit/recreate** (compose-drift
+  acknowledgement, missing-image pull before rename, user-network
+  preservation, rollback on failure, `request_key` idempotency),
+  compose-config export, copy/commit/export, group assignment, sort
+  config/update, files router.
+- `docker_files.go` — ustar tar build/parse helpers, `docker exec`-based
+  metadata + mutations (list/read/write/mkdir/touch/rename/chmod/delete/copy/
+  search/resolve-link), archive-API download/upload/preview, compress and
+  decompress (sync + async tasks), path traversal rejection.
+- `docker_images.go` — list/inspect/tag/history/tags/remove/pull/pull-async/
+  pull-with-backup/search/push, `backup-tag`
+  (`repo:tag_YYYYMMDD_<8hex>_luckydocker`), the **image upgrade
+  ("换底层镜像") pipeline**: `upgrade-check`, `upgrade-check-metadata`
+  (RepoDigests vs daemon `GET /distribution/{name}/json`, 60 s failure cache,
+  container image drift detection via `Config.Image`),
+  `upgrade-status`/`upgrade-dismiss`/`upgrade-cleanup`/
+  `remove-saved-digest`, `upgrade-check-ws` (temp-ticket protected WebSocket
+  streaming `progress` → `complete`), `upgrade-plan`
+  (`schema_version:1`, deterministic `revision`, `upgrade`/`rebuild` rows,
+  self-container flag) and `upgrade-containers-async` (pull + per-container
+  recreate through the edit engine, `upgraded`/`rebuilt`/`skipped`/`failed`
+  summary, `old_image_ids`); advanced operations `images/build` (files or
+  base64 tar context), `images/build-from-zip` (archive/zip, stored+deflate),
+  `images/build-from-git` (daemon remote context), `images/import`,
+  `images/load`, `images/push` (registry auth header), and
+  `images/{key}/filesystem` (browse via temporary container + archive API,
+  `?download=1` streams `GET /images/{key}/get`).
+- `docker_volumes.go` — networks (list/create/inspect/delete) and volumes
+  (list/create/inspect/delete) plus **volume import/export and backups**:
+  helper-container `tar -czf` export, archive-API import, async backup queue
+  (`/volumes/backup/status`, `backup`, `backup/cancel`, backups list/download/
+  upload/restore/delete) with per-volume retention.
+- `docker_compose.go` — `gopkg.in/yaml.v3` compose parser (services,
+  environment, ports, volumes, networks, restart, labels, caps, memory/cpus,
+  deploy limits), project store with `meta.json`, config read/save with
+  sha256 revision conflict detection, preflight (`schema_version:1`,
+  `input_revision` `v2:<sha256>`, `build_runtime`), discover, projects list
+  (running/partial/stopped + stored projects without containers),
+  containers-for-cron, ps/logs, up/down/start/stop/restart (sync + async
+  tasks), apply engine (network/volume/image ensure, deterministic container
+  creation with compose labels, multi-network connect, force-recreate) and
+  compose backups/download/upload/restore/import + Dockerfile read/save.
+
+Verification:
+
+- `restored-go/test/e2e_docker.mjs` (port of `tests/e2e-docker.mjs`,
+  disposable `alpine:3.20` containers only) — **106 passed / 0 failed**
+  against the Go binary: modules inventory, config/summary, container
+  lifecycle, edit/recreate + idempotent retry, rename, groups, sort, stats/
+  logs/processes, full file-manager round trip, images, network/volume
+  create, volume import/export/backup/download/upload/restore/delete, compose
+  preflight/up/rebuild/down/config conflict/backups/restore/import, tasks,
+  self-container, nodes, image build v1 → container → rebuild v2 → drift
+  detection → plan → async upgrade (binds/env/network/running preserved),
+  dismiss/remove-saved-digest, image filesystem browse + save stream, load,
+  import, push honest error, build-from-zip, and the upgrade-check WebSocket.
+- Entire restored-go batch: **27 suites, 0 failed** (against both the Go
+  binary and the static Rust `dist/lucky-rs-linux-x86_64-musl.raw`).
+- `go build`, `go vet`, `go test ./...` clean.
 
 ## Performance optimization (restored-go, post-G25)
 
