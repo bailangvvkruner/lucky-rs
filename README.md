@@ -72,7 +72,7 @@ All six passed. The workspace container's Docker daemon is reachable again (Engi
 
 ### Benchmarks (final static musl raw artifact)
 
-Measured on the T17 final `dist/lucky-rs-linux-x86_64-musl.raw` binary, 2 vCPU / ~8.2 GiB RAM Linux x86_64 container, loopback networking. Those T17 benchmark runs used the Tokio/epoll fallback because the container seccomp profile at that time blocked `io_uring_setup`. The data plane now auto-detects io_uring; in the current workspace container (seccomp disabled) `LUCKY_IO_URING=1` enables monoio thread-per-core workers, and `LUCKY_IO_URING=0` forces Tokio/epoll. All 19 Rust E2E suites and the restored-go 26 suites were re-run against the final static binary with io_uring auto-detection active.
+Measured on the T17 final `dist/lucky-rs-linux-x86_64-musl.raw` binary, 2 vCPU / ~8.2 GiB RAM Linux x86_64 container, loopback networking. Those T17 benchmark runs used the Tokio/epoll fallback because the container seccomp profile at that time blocked `io_uring_setup`. The data plane now auto-detects io_uring; in the current workspace container (seccomp disabled) `LUCKY_IO_URING=1` enables monoio thread-per-core workers, and `LUCKY_IO_URING=0` forces Tokio/epoll. All 19 Rust E2E suites and the 27 restored-go suites were re-run against the final static binary with io_uring auto-detection active.
 
 HTTP/1.1 admin/static server (`tests/bench.mjs`, 64 keep-alive connections, 5 s, 34k+ requests per run):
 

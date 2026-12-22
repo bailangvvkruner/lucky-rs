@@ -881,9 +881,10 @@ clean.
       `go test ./...`), verified by a fresh shallow clone that builds and runs
       (then 24 modules, login/`/api/info` = go1.27.4; now 25 after the Docker
       module port). Its static binary
-      `lucky-restored-go-linux-amd64` (18,948,256 B, sha256
-      `4dae35b32cf189edf02b2fd08e43d2f210f8b45ec7cdfc1569a236cfb6c82408`) is a
-      release asset and passes all behavioural suites. The module-inventory
+      `lucky-restored-go-linux-amd64` (20,144,288 B, sha256
+      `b45e24551d2939d770a96691080d07a9d1a55a31b175fcced87f53629e93280b`) is a
+      release asset and passes all behavioural suites (27 suites after the
+      Docker port). The module-inventory
       assertions in `restored-go/test/e2e_core.mjs` and `e2e_g25.mjs` were
       first relaxed to accept 24 (Go) or 25 (Rust) modules and are now back to
       a strict 25 after the Go Docker port, so the same harness validates both
@@ -930,8 +931,8 @@ clean.
       container edit/recreate env change, logs, processes, volume create +
       backup manager, Compose deploy from CodeMirror, and the full 镜像升级 flow
       检查更新 → 镜像升级 → 升级容器 → 确认容器更新计划 → 按此计划更新). Full Rust backend suites
-      **19 suites / 4,742 assertions, 0 failed**; restored-go 26 suites
-      **3,953/0** against the Rust binary; official Vue UI E2E **109/0**
+      **19 suites / 4,742 assertions, 0 failed**; restored-go 27 suites
+      **0 failed** against both the Rust and Go binaries; official Vue UI E2E **109/0**
       (38 route states, 18 UI flows, 53 screenshots), official UI smoke
       **35/0**, WASM UI **49/0**, root smoke **35/0** (same routes served at `/`).
 - [x] **Release artifacts** — final musl raw / UPX sizes and sha256 are
@@ -972,13 +973,13 @@ clean.
 
 ## Final Rust ↔ restored-go parity and release acceptance (update)
 
-- **Behavioural parity harness**: restored-go's own 26 suites were run unmodified against the final static musl Rust binary (`dist/lucky-rs-linux-x86_64-musl.raw`): **26/26 suites rc=0, 3,953 passed, 0 failed**:
-  core 49, cron 113, ddns 364, eventcenter 356, ftpserver 113, g25 183, iconlib 51, ingressprotection 169, ipdb 155, ipfilter 247, logscenter 306, luckyid 134, luckypanel 269, messagechannels 147, nativepasskey 166, portforward 70, reverseproxy 194, reverseproxy_raw 26, securitygroups 175, ssl 65, storage 59, stun 69, thirdparty 194, webdav 83, webterminal 150, wol 46.
+- **Behavioural parity harness**: restored-go's own 27 suites were run unmodified against the final static musl Rust binary (`dist/lucky-rs-linux-x86_64-musl.raw`) **and** against the Go release binary (`dist/lucky-restored-go-linux-amd64`): **27/27 suites rc=0, 0 failed** on both:
+  core 49, cron 113, ddns 364, docker 106, eventcenter 356, ftpserver 113, g25 183, iconlib 51, ingressprotection 169, ipdb 155, ipfilter 247, logscenter 306, luckyid 134, luckypanel 269, messagechannels 147, nativepasskey 166, portforward 70, reverseproxy 194, reverseproxy_raw 26, securitygroups 175, ssl 65, storage 59, stun 69, thirdparty 194, webdav 83, webterminal 150, wol 46.
 - **Rust's own 19 E2E backend suites** against the final musl raw binary: **19/19 suites rc=0, 4,742 passed, 0 failed**: core 345, ssl 161, ftpserver 136, webdav 174, iconlib 51, http3 30, ddns 414, docker 106, storage 172, misc 404, l4-wol 199, cron 195, logscenter 320, message-event 461, webterminal 174, protection 502, auth-advanced 234, ipfilter 304, webservice 360. Suites were reconciled to the restored-go contract where they conflicted (Local timezone / cron baseline removed / group error codes / AliyunPan auth_check contract / statistics thresholds + unsupported JSON 404s / PF UDP goroutine default 1024 / webterminal defaults 20,60 / SSL ACME email / ingress endpoints 31 / official Vue default at root and WASM shell at `/lucky/wasm/`). Core `tests/e2e.mjs` also passes **345/0** against the final UPX binary.
 - **Docker management (25th module)**: 142 `/docker` routes + catch-all implemented against the real Engine socket; `tests/e2e-docker.mjs` **106/0** covers containers/edit-recreate/logs/stats/processes/file manager, images, networks, volumes import/export/backup/restore, Compose preflight/up/config conflict/rebuild/down/backups/restore, tasks and nodes, plus the **image upgrade pipeline** (build v1 → container → rebuild v2 → `upgrade-check-metadata` drift detection → `upgrade-plan` schema/revision → `upgrade-containers-async` → container recreated on the new image with binds/env/network/state preserved) and **advanced image ops** (build/build-from-zip/import/load/push/filesystem browse/save download). `tests/ui-docker-e2e.mjs` **50/0** drives the live official panel in Chromium (edit/recreate env through UI, logs, processes, volume create + backup manager, Compose deploy from CodeMirror, and the full 镜像升级 flow 检查更新 → 镜像升级 → 升级容器 → 确认容器更新计划 → 按此计划更新 with the real WS check). `images/build-from-git` needs daemon Git + network; `images/push` returns the daemon's honest registry error when offline; volume/compose backup cancel return idle success; Docker node proxy/peers remain unimplemented.
 - **Frontend (live official build)**: `web/static/` now holds the live official frontend synced from the 16601 server: 238 JS chunks, 380 official asset files + 3 optional WASM files (383 total, including `lucky_main-BgJxAnwy.js` with DockerManagement); `web/official.html` implements the base-URL bootstrap. Official Vue UI E2E **109/0** (38/38 route states, 18 UI flows, 53 screenshots / 2.39 MiB), official UI smoke **35/0**, root-path smoke **35/0**, WASM UI E2E **49/0**.
 - **Route inventory** regenerated against the live frontend JS and official repaired ELF (`/tmp/lucky.elf`, 62770 funcs): official backend routes 619, Rust route registrations 599, **619/619 official backend routes covered (0 missing)**, 155 wildcard-covered, 63 extra Rust-only routes; frontend API refs 536 (357 also in official backend, 179 frontend-only, 10 JS-only missing).
 - **Parity snapshot** (`--use-fixtures`, final raw): **151/162 matched, 11 diffs, 0 official errors, 0 rust errors**. Diffs are environment/runtime state (netinterface/HWAddr, storage-capacity warmup, cron boot baseline/logs, iconlib in-memory logs, SSL random default email, ingress endpoint count 31 vs 33, message-channels queue fields, lightpanel usedBytes) plus the intentional 25-module `/api/modules/list` change (24 fixtures → 25 live incl. Docker).
-- **io_uring**: verified in the main container (seccomp disabled): `LUCKY_IO_URING=1` enables monoio thread-per-core/REUSEPORT data plane, `LUCKY_IO_URING=0` falls back to Tokio/epoll. Reload/delete worker shutdown now duplicates and `shutdown(SHUT_RDWR)`s accepted client fds + wakes accept via TCP connect; io_uring `textoutput` renders `{ClientIP}`/`{RemoteIP}`/`{time}` per request. All 19 Rust suites + 26 restored-go suites pass with io_uring active.
+- **io_uring**: verified in the main container (seccomp disabled): `LUCKY_IO_URING=1` enables monoio thread-per-core/REUSEPORT data plane, `LUCKY_IO_URING=0` falls back to Tokio/epoll. Reload/delete worker shutdown now duplicates and `shutdown(SHUT_RDWR)`s accepted client fds + wakes accept via TCP connect; io_uring `textoutput` renders `{ClientIP}`/`{RemoteIP}`/`{time}` per request. All 19 Rust suites + 27 restored-go suites pass with io_uring active.
 - **Memory / startup**: final musl raw idle **29,472 kB (~28.8 MiB)** RSS (RssAnon 7,424 kB, RssFile 22,048 kB); UPX **27,632 kB (~27.0 MiB)** (RssShmem 13,992 kB); spawn-to-ready median **962 ms raw / 1,926 ms UPX**. Official ~103.4 MiB, restored-go ~29 MiB.
-- **Release artifacts**: musl raw **34,533,792 B** sha256 `d29b13215902d96f84a147e743c7d526ce12520da913f56f4aad088f656d851c`; UPX 5.3.1 `--best --lzma` **9,421,248 B** (27.28%) sha256 `0a20af6b30b39c565f998223ae5078dd6566ffa8bb49897db162b7519ef1c8c7`, `upx -t` OK.
+- **Release artifacts**: Go reconstruction **20,144,288 B** sha256 `b45e24551d2939d770a96691080d07a9d1a55a31b175fcced87f53629e93280b` (reproducible via `GO_BIN=go ./build.sh`, `-buildvcs=false`); musl raw **34,533,792 B** sha256 `d29b13215902d96f84a147e743c7d526ce12520da913f56f4aad088f656d851c`; UPX 5.3.1 `--best --lzma` **9,421,248 B** (27.28%) sha256 `0a20af6b30b39c565f998223ae5078dd6566ffa8bb49897db162b7519ef1c8c7`, `upx -t` OK.

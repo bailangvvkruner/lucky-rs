@@ -527,5 +527,5 @@ median (restored-go 0 errors):
 - Artifacts/docs: `bench/index.html` (reverse-proxy section), `bench/rpbench.go`
   (reproducible raw client), `restored-go/test/e2e_reverseproxy_raw.mjs`
   **26/0** (covers raw GET/POST/chunked/splice/Upgrade/502/keepalive/log ring
-  wrap 1005 requests/stats/concurrency), full restored-go batch **26 suites 0
+  wrap 1005 requests/stats/concurrency), full restored-go batch **27 suites 0
   failed**; `go test ./...` pass.
