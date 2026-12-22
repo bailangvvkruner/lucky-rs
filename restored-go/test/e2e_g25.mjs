@@ -286,7 +286,7 @@ async function main() {
   // E. Modules inventory, per-module 2FA, maintenance, backup/restore, reset/config.
   {
     let r = await req('GET', '/api/modules/list');
-    check('GET /api/modules/list includes 24 modules and metadata', r.json?.ret === 0 && Array.isArray(r.json?.Modules) && r.json.Modules.length === 24 &&
+    check('GET /api/modules/list includes 25 modules and metadata', r.json?.ret === 0 && Array.isArray(r.json?.Modules) && r.json.Modules.length === 25 &&
       r.json?.detailedModules && r.json?.modulesVerifyStatus && r.json?.noSetSafeURL === true && Array.isArray(r.json?.extraModules), JSON.stringify(r.json).slice(0, 300));
     r = await req('GET', '/api/modules/probe/2fa/status');
     check('GET unknown module 2fa status ret 3', r.json?.ret === 3, r.text);

@@ -316,12 +316,12 @@ async function main() {
   // Official Lucky v3.10.0 Vue console extracted from the official binary is
   // available at /lucky/official/ alongside the default Rust/Yew WASM console.
   r = await req('GET', '/lucky/official/');
-  check('official Vue console served', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-DE1hSYYI.js') && r.text.includes('__lucky_rs_official_base'), r.text.slice(0, 160));
+  check('official Vue console served', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-BgJxAnwy.js') && r.text.includes('__lucky_rs_official_base'), r.text.slice(0, 160));
   r = await req('GET', '/lucky/official/status');
-  check('official Vue console SPA fallback', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-DE1hSYYI.js'));
+  check('official Vue console SPA fallback', r.status === 200 && r.text.includes('/lucky/static/js/lucky_main-BgJxAnwy.js'));
   r = await req('GET', '/lucky/static/css/lucky_loginInfoChange-uPNMI3ps.css');
   check('official Vue console lazy CSS served', r.status === 200 && r.text.length > 10000 && r.text.includes('{'), 'len=' + r.text.length);
-  r = await req('GET', '/lucky/static/js/lucky_Login-yEYJjEzg.js');
+  r = await req('GET', '/lucky/static/js/lucky_Login-DPYVBpgW.js');
   check('official Vue console lazy JS served', r.status === 200 && r.text.length > 1000, 'len=' + r.text.length);
   r = await req('GET', '/lucky/api/status');
   check('unauth API returns ret -1', r.status === 200 && r.json?.ret === -1 && r.json?.msg === 'login invalid', r.text);
@@ -372,7 +372,7 @@ async function main() {
   });
   check('authenticated status warms up to live values', !!statusLive && statusLive.json.data.maxTCPConnections === '1024', statusLive?.text?.slice(0, 120));
   r = await req('GET', '/lucky/api/modules/list', { token });
-  check('modules list shape', Array.isArray(r.json?.Modules) && r.json.Modules.includes('reverseproxy') && !r.json.Modules.includes('docker') && r.json.detailedModules.length === 24 && r.json.baseURL === '' && r.json.noSetSafeURL === true && Array.isArray(r.json?.extraModules) && r.json.extraModules.includes('web_snirouting') && r.json.extraModules.includes('web_ech'));
+  check('modules list shape', Array.isArray(r.json?.Modules) && r.json.Modules.includes('reverseproxy') && r.json.Modules.includes('docker') && r.json.detailedModules.length === 25 && r.json.baseURL === '' && r.json.noSetSafeURL === true && Array.isArray(r.json?.extraModules) && r.json.extraModules.includes('web_snirouting') && r.json.extraModules.includes('web_ech'));
   r = await req('GET', '/lucky/api/baseconfigure', { token });
   check('baseconfigure shape', r.json?.ret === 0 && r.json?.baseconfigure?.AdminAccount === 'lucky' && r.json?.baseconfigure?.AdminPassword === '********');
   r = await req('GET', `/lucky/api/status/host-processes`, { token });

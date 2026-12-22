@@ -7,8 +7,8 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 ## Summary
 
 - Endpoints compared: **162**
-- Exact structural/value matches: **159**
-- Endpoints with differences: **3**
+- Exact structural/value matches: **151**
+- Endpoints with differences: **11**
 - Official fetch/non-JSON errors: **0**
 - Rust fetch/non-JSON errors: **0**
 
@@ -16,30 +16,30 @@ Volatile fields (tokens, timestamps, runtime gauges, temp paths) are normalized 
 
 | Module | Endpoints | Matched | Diff | Official errors | Rust errors |
 |---|---:|---:|---:|---:|---:|
-| core | 21 | 19 | 2 | 0 | 0 |
+| core | 21 | 17 | 4 | 0 | 0 |
 | ddns | 11 | 11 | 0 | 0 | 0 |
 | reverseproxy | 13 | 13 | 0 | 0 | 0 |
-| cron | 7 | 7 | 0 | 0 | 0 |
-| ssl | 7 | 7 | 0 | 0 | 0 |
+| cron | 7 | 5 | 2 | 0 | 0 |
+| ssl | 7 | 6 | 1 | 0 | 0 |
 | stun | 2 | 2 | 0 | 0 | 0 |
 | ftpserver | 3 | 3 | 0 | 0 | 0 |
 | webdav | 2 | 2 | 0 | 0 | 0 |
 | storage | 6 | 6 | 0 | 0 | 0 |
 | webterminal | 7 | 7 | 0 | 0 | 0 |
 | wol | 4 | 4 | 0 | 0 | 0 |
-| iconlib | 2 | 2 | 0 | 0 | 0 |
+| iconlib | 2 | 1 | 1 | 0 | 0 |
 | ipdb | 5 | 5 | 0 | 0 | 0 |
 | portforward | 4 | 4 | 0 | 0 | 0 |
 | ipfilter | 11 | 11 | 0 | 0 | 0 |
-| ingressprotection | 7 | 7 | 0 | 0 | 0 |
+| ingressprotection | 7 | 6 | 1 | 0 | 0 |
 | securitygroups | 6 | 6 | 0 | 0 | 0 |
 | luckyid | 6 | 6 | 0 | 0 | 0 |
-| messagechannels | 8 | 8 | 0 | 0 | 0 |
+| messagechannels | 8 | 7 | 1 | 0 | 0 |
 | eventcenter | 15 | 15 | 0 | 0 | 0 |
-| logscenter | 5 | 4 | 1 | 0 | 0 |
+| logscenter | 5 | 5 | 0 | 0 | 0 |
 | nativepasskey | 4 | 4 | 0 | 0 | 0 |
 | thirdPartyAuthManager | 3 | 3 | 0 | 0 | 0 |
-| luckypanel | 2 | 2 | 0 | 0 | 0 |
+| luckypanel | 2 | 1 | 1 | 0 | 0 |
 | firewall | 1 | 1 | 0 | 0 | 0 |
 
 ## Differences
@@ -50,13 +50,55 @@ Detailed diffs are capped at 12 entries per endpoint here; full details are in `
 
 - `/api/baseconfigure` official=200 rust=200, 3 diff(s)
   - `netinterfaces` array-length official=5 rust=4
-  - `netinterfaces[3].addrs` array-length official=2 rust=1
-  - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
+  - `netinterfaces[3].addrs[1].addr` value official="fe80::bc30:1dff:fe6e:ea9b/64" rust="fe80::d0ba:a9ff:fe14:a645/64"
+  - `netinterfaces[3].hardwareAddr` value official="be:30:1d:6e:ea:9b" rust="d2:ba:a9:14:a6:45"
+- `/api/status/storage-capacity` official=200 rust=200, 3 diff(s)
+  - `capacity.choices` array-length official=0 rust=8
+  - `capacity.state` value official="waiting" rust="available"
+  - `capacity.volumes` array-length official=0 rust=8
+- `/api/modules/list` official=200 rust=200, 3 diff(s)
+  - `Modules` array-length official=24 rust=25
+  - `detailedModules` array-length official=24 rust=25
+  - `modulesVerifyStatus.docker` missing-in-official rust=false
 - `/api/netinterfaces` official=200 rust=200, 1 diff(s)
-  - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="be:6d:13:e6:df:ea"
+  - `data.IPv4NewInterfaces[1].HardwareAddr` value official="be:30:1d:6e:ea:9b" rust="d2:ba:a9:14:a6:45"
 
-### logscenter
+### cron
 
-- `/api/logscenter/stats` official=200 rust=200, 1 diff(s)
-  - `stats.memoryRecords` value official=42 rust=43
+- `/api/cron/boot-status` official=200 rust=200, 1 diff(s)
+  - `status.reason` value official="baseline" rust="ready"
+- `/api/cron/logs` official=200 rust=200, 4 diff(s)
+  - `loadedCount` value official=2 rust=1
+  - `logs` array-length official=2 rust=1
+  - `logs[0].LogContent` value official="已建立本机启动基线，本次不执行开机任务，等待下次系统开机" rust="ServiceStarted [cronTimeCheck]"
+  - `total` value official=2 rust=1
+
+### ssl
+
+- `/api/ssl/setting` official=200 rust=200, 1 diff(s)
+  - `defaultACMEEMail` value official="b4ifjrtl@acme.lucky666.cn" rust="nyrwqcbo@acme.lucky666.cn"
+
+### iconlib
+
+- `/api/iconlib/logs` official=200 rust=200, 2 diff(s)
+  - `logs` type official="array" rust="null"
+  - `total` value official=1 rust=0
+
+### ingressprotection
+
+- `/api/ingress-protection/runtime` official=200 rust=200, 1 diff(s)
+  - `runtime.endpoints` array-length official=33 rust=31
+
+### messagechannels
+
+- `/api/message-channels/queue-storage` official=200 rust=200, 4 diff(s)
+  - `inflight` missing-in-official rust=0
+  - `pendingUsage` missing-in-official rust={"Bytes":0,"Count":0}
+  - `retainedReceipts` missing-in-official rust=0
+  - `status` missing-in-official rust={"attemptCount":0,"capacity":{"limitBytes":4194304,"state":"ready","usedBytes":0},"circuitCount":0,"
+
+### luckypanel
+
+- `/api/lightpanel/v1/settings` official=200 rust=200, 1 diff(s)
+  - `data.usedBytes` value official=429 rust=1916
 

@@ -19,8 +19,8 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::path::Path;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tracing::{debug, info, warn};
 
@@ -145,16 +145,65 @@ pub fn bind_worker_listeners(
     Ok(out)
 }
 
+struct ConnFdGuard {
+    id: u64,
+    dup_fd: i32,
+    registry: Arc<Mutex<HashMap<u64, i32>>>,
+}
+
+impl Drop for ConnFdGuard {
+    fn drop(&mut self) {
+        if let Ok(mut m) = self.registry.lock() {
+            m.remove(&self.id);
+        }
+        // SAFETY: dup_fd is an owned dup of the connection socket.
+        unsafe { libc::close(self.dup_fd); }
+    }
+}
+
 pub struct UringGuard {
     stop: Arc<AtomicBool>,
     threads: Vec<std::thread::JoinHandle<()>>,
+    wake: Option<SocketAddr>,
+    conns: Arc<Mutex<HashMap<u64, i32>>>,
 }
 
 impl UringGuard {
     pub fn stop_and_join(self) {
         self.stop.store(true, Ordering::SeqCst);
+        // Wake any keep-alive / in-flight connections so the old runtime's
+        // handler tasks finish and release their sockets before the rule is
+        // replaced or re-enabled.
+        if let Ok(m) = self.conns.lock() {
+            for fd in m.values() {
+                // SAFETY: fd is a live dup owned by the connection guard.
+                unsafe { libc::shutdown(*fd, libc::SHUT_RDWR); }
+            }
+        }
+        if let Some(addr) = self.wake {
+            let peer = if addr.ip().is_unspecified() {
+                match addr {
+                    SocketAddr::V4(v4) => SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), v4.port()),
+                    SocketAddr::V6(v6) => SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), v6.port()),
+                }
+            } else {
+                addr
+            };
+            for _ in 0..(64 + self.threads.len() * 16) {
+                if self.threads.iter().all(|t| t.is_finished()) {
+                    break;
+                }
+                let _ = std::net::TcpStream::connect_timeout(&peer, Duration::from_millis(20));
+            }
+        }
         for t in self.threads {
             let _ = t.join();
+        }
+        if let Ok(mut m) = self.conns.lock() {
+            for (_, fd) in m.drain() {
+                // SAFETY: any task left behind after join only holds this dup.
+                unsafe { libc::close(fd); }
+            }
         }
     }
 }
@@ -167,12 +216,17 @@ pub fn spawn_workers(
 ) -> UringGuard {
     let stop = Arc::new(AtomicBool::new(false));
     let ctx = Arc::new(ctx);
+    let wake = listeners.first().and_then(|l| l.local_addr().ok());
+    let conns: Arc<Mutex<HashMap<u64, i32>>> = Arc::new(Mutex::new(HashMap::new()));
+    let conn_seq = Arc::new(AtomicU64::new(1));
     let mut threads = Vec::with_capacity(listeners.len());
     for (idx, std_listener) in listeners.into_iter().enumerate() {
         let stop = stop.clone();
         let handle = handle.clone();
         let ctx = ctx.clone();
         let key = key.clone();
+        let conns = conns.clone();
+        let conn_seq = conn_seq.clone();
         let name = format!("lucky-uring-{}-{}", key, idx);
         let th = std::thread::Builder::new().name(name).spawn(move || {
             let rt = monoio::RuntimeBuilder::<monoio::FusionDriver>::new()
@@ -194,7 +248,7 @@ pub fn spawn_workers(
                         return;
                     }
                 };
-                worker_loop(listener, handle, ctx, stop, key, idx).await;
+                worker_loop(listener, handle, ctx, stop, conns, conn_seq, key, idx).await;
             });
         });
         match th {
@@ -202,7 +256,7 @@ pub fn spawn_workers(
             Err(e) => warn!("io_uring worker spawn failed: {e}"),
         }
     }
-    UringGuard { stop, threads }
+    UringGuard { stop, threads, wake, conns }
 }
 
 async fn worker_loop(
@@ -210,6 +264,8 @@ async fn worker_loop(
     handle: Arc<ArcSwap<CompiledRule>>,
     ctx: Arc<ProxyCtx>,
     stop: Arc<AtomicBool>,
+    conns: Arc<Mutex<HashMap<u64, i32>>>,
+    conn_seq: Arc<AtomicU64>,
     key: String,
     _worker: usize,
 ) {
@@ -218,28 +274,42 @@ async fn worker_loop(
         if stop.load(Ordering::Relaxed) {
             break;
         }
-        match monoio::time::timeout(Duration::from_millis(20), listener.accept()).await {
-            Ok(Ok((stream, peer))) => {
+        match listener.accept().await {
+            Ok((stream, peer)) => {
+                if stop.load(Ordering::Relaxed) {
+                    break;
+                }
                 let _ = stream.set_nodelay(true);
+                let id = conn_seq.fetch_add(1, Ordering::Relaxed);
+                let dup_fd = unsafe { libc::dup(stream.as_raw_fd()) };
+                let conn_guard = if dup_fd >= 0 {
+                    if let Ok(mut m) = conns.lock() {
+                        m.insert(id, dup_fd);
+                    }
+                    Some(ConnFdGuard { id, dup_fd, registry: conns.clone() })
+                } else {
+                    None
+                };
                 let handle = handle.clone();
                 let ctx = ctx.clone();
                 let pool = pool.clone();
                 let key = key.clone();
                 monoio::spawn(async move {
+                    let _conn_guard = conn_guard;
                     handle_conn(stream, peer, handle, ctx, pool, key).await;
                 });
             }
-            Ok(Err(e)) => {
+            Err(e) => {
+                if stop.load(Ordering::Relaxed) {
+                    break;
+                }
                 debug!("io_uring accept error: {e}");
+                monoio::time::sleep(Duration::from_millis(5)).await;
             }
-            Err(_) => {}
         }
     }
-    // The last accept future was cancelled when its timeout fired; let monoio submit
-    // the cancellation and reap the completion so the listener's SharedFd is no longer
-    // held by an in-flight op. Then drop the listener while the runtime is still active
-    // (queues IORING_OP_CLOSE) and give the ring a tick to complete the close. Without
-    // this the listener fd can leak in the process fd table after hot reload.
+    // Give the runtime a tick to reap cancelled ops, then drop the listener
+    // while the runtime is still active (queues IORING_OP_CLOSE).
     monoio::time::sleep(Duration::from_millis(5)).await;
     drop(listener);
     monoio::time::sleep(Duration::from_millis(5)).await;
@@ -1362,7 +1432,15 @@ async fn handle_request(
         }
         "fileServer" => file_server(io, req, sub).await,
         "textoutput" => {
-            let resp = if head_only {
+            let dynamic = sub.custom_output_text.contains("{ClientIP}")
+                || sub.custom_output_text.contains("{RemoteIP}")
+                || sub.custom_output_text.contains("{time}");
+            let resp = if dynamic {
+                let client_ip = ip_cache.clone().unwrap_or_else(|| client_ip_from_req(&req, peer));
+                let body = handler::render_custom_text(&sub.custom_output_text, &client_ip, &peer.ip().to_string());
+                let cors = if sub.enable_cors { Some((sub.cors_origin.as_str(), sub.cors_methods.as_str())) } else { None };
+                super::build_cached_text_response(sub.text_status, &sub.text_content_type, cors, body.as_bytes(), head_only, req.keep_alive)
+            } else if head_only {
                 if req.keep_alive { sub.text_resp_head_keep.clone() } else { sub.text_resp_head_close.clone() }
             } else if req.keep_alive {
                 sub.text_resp_get_keep.clone()

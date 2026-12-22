@@ -8,35 +8,26 @@
     "pageUrl": "http://127.0.0.1:19601/lucky/official/",
     "httpsOrigin": "https://127.0.0.1:19602",
     "httpsPageUrl": "https://127.0.0.1:19602/lucky/official/",
-    "dataDir": "/tmp/lucky-t16-ui-VK10fd/data"
+    "dataDir": "/tmp/lucky-t16-ui-hqzDNv/data"
   },
   "config": {
     "httpPort": 19601,
     "httpsPort": 19602,
     "cdpPort": 9222,
-    "shots": "/workspace/wt-t16/tests/parity/screenshots",
+    "shots": "/workspace/lucky-rs/tests/parity/screenshots",
     "allowExternal": false,
     "passwordSource": "default"
   },
   "counts": {
-    "passed": 107,
+    "passed": 109,
     "failed": 0,
-    "routes": 37,
-    "routeStates": 37,
-    "checks": 107,
-    "screenshots": 52,
-    "screenshotTotalBytes": 2438982
+    "routes": 38,
+    "routeStates": 38,
+    "checks": 109,
+    "screenshots": 53,
+    "screenshotTotalBytes": 2501010
   },
   "allowlist": [
-    {
-      "status": [
-        404,
-        503
-      ],
-      "path": "/^\\/lucky\\/api\\/docker(?:\\/|$)/",
-      "reason": "Docker socket/daemon intentionally not exposed (no official Vue Docker route)",
-      "hit": 0
-    },
     {
       "status": [
         400,
@@ -78,7 +69,7 @@
       "apiShape": true,
       "detail": "about-content: HTTP 200",
       "title": "Lucky | 关于",
-      "textLen": 1526
+      "textLen": 1547
     },
     {
       "hash": "#/status",
@@ -89,7 +80,7 @@
       "apiShape": true,
       "detail": "status/storage-capacity: HTTP 200",
       "title": "Lucky | 总览",
-      "textLen": 1322
+      "textLen": 1347
     },
     {
       "hash": "#/log",
@@ -100,7 +91,7 @@
       "apiShape": true,
       "detail": "logs: HTTP 200",
       "title": "Lucky | 程序日志",
-      "textLen": 963
+      "textLen": 984
     },
     {
       "hash": "#/set",
@@ -111,7 +102,7 @@
       "apiShape": true,
       "detail": "baseconfigure: HTTP 200",
       "title": "Lucky | 设置",
-      "textLen": 1852
+      "textLen": 1873
     },
     {
       "hash": "#/web",
@@ -122,7 +113,7 @@
       "apiShape": true,
       "detail": "webservice/rules: HTTP 200",
       "title": "Lucky | Web服务",
-      "textLen": 866
+      "textLen": 887
     },
     {
       "hash": "#/ddns",
@@ -133,7 +124,7 @@
       "apiShape": true,
       "detail": "ddnstasklist: HTTP 200",
       "title": "Lucky | 动态域名",
-      "textLen": 836
+      "textLen": 857
     },
     {
       "hash": "#/stun",
@@ -144,7 +135,7 @@
       "apiShape": true,
       "detail": "stunrulelist: HTTP 200",
       "title": "Lucky | STUN穿透",
-      "textLen": 832
+      "textLen": 853
     },
     {
       "hash": "#/ssl",
@@ -155,7 +146,7 @@
       "apiShape": true,
       "detail": "ssl: HTTP 200",
       "title": "Lucky | SSL/TLS证书",
-      "textLen": 826
+      "textLen": 847
     },
     {
       "hash": "#/cron",
@@ -166,7 +157,7 @@
       "apiShape": true,
       "detail": "cron/list: HTTP 200",
       "title": "Lucky | 计划任务",
-      "textLen": 797
+      "textLen": 818
     },
     {
       "hash": "#/webterminal",
@@ -177,7 +168,18 @@
       "apiShape": true,
       "detail": "webterminal/connections: HTTP 200",
       "title": "Lucky | Web终端",
-      "textLen": 813
+      "textLen": 834
+    },
+    {
+      "hash": "#/docker",
+      "module": "docker",
+      "finalHash": "#/docker#containers",
+      "ok": true,
+      "renderClean": true,
+      "apiShape": true,
+      "detail": "docker/containers: HTTP 200",
+      "title": "Lucky | Docker管理",
+      "textLen": 1791
     },
     {
       "hash": "#/webdav",
@@ -188,7 +190,7 @@
       "apiShape": true,
       "detail": "webdav/configure: HTTP 200",
       "title": "Lucky | WebDAV",
-      "textLen": 893
+      "textLen": 914
     },
     {
       "hash": "#/ftpserver",
@@ -199,7 +201,7 @@
       "apiShape": true,
       "detail": "ftpserver/configure: HTTP 200",
       "title": "Lucky | FTP服务",
-      "textLen": 890
+      "textLen": 911
     },
     {
       "hash": "#/wol",
@@ -210,7 +212,7 @@
       "apiShape": true,
       "detail": "wol/devices: HTTP 200",
       "title": "Lucky | 网络唤醒",
-      "textLen": 837
+      "textLen": 858
     },
     {
       "hash": "#/iconlib",
@@ -221,7 +223,7 @@
       "apiShape": true,
       "detail": "iconlib/sources: HTTP 200",
       "title": "Lucky | 图标库",
-      "textLen": 849
+      "textLen": 870
     },
     {
       "hash": "#/ipdb",
@@ -232,7 +234,7 @@
       "apiShape": true,
       "detail": "ipdb/items: HTTP 200",
       "title": "Lucky | IP地址库",
-      "textLen": 808
+      "textLen": 829
     },
     {
       "hash": "#/portforward",
@@ -243,7 +245,7 @@
       "apiShape": true,
       "detail": "portforwards: HTTP 200",
       "title": "Lucky | 端口转发",
-      "textLen": 812
+      "textLen": 833
     },
     {
       "hash": "#/ipfilter",
@@ -254,7 +256,7 @@
       "apiShape": true,
       "detail": "ipfliter/list: HTTP 200",
       "title": "Lucky | IP过滤",
-      "textLen": 948
+      "textLen": 969
     },
     {
       "hash": "#/porttrap",
@@ -265,7 +267,7 @@
       "apiShape": true,
       "detail": "porttrapconf: HTTP 200",
       "title": "Lucky | 诱捕",
-      "textLen": 891
+      "textLen": 912
     },
     {
       "hash": "#/ingress-protection",
@@ -276,7 +278,7 @@
       "apiShape": true,
       "detail": "ingress-protection/runtime: HTTP 200",
       "title": "Lucky | 入口防护",
-      "textLen": 1089
+      "textLen": 1110
     },
     {
       "hash": "#/securitygroups",
@@ -287,7 +289,7 @@
       "apiShape": true,
       "detail": "security-groups: HTTP 200",
       "title": "Lucky | 用户与安全组",
-      "textLen": 773
+      "textLen": 794
     },
     {
       "hash": "#/luckyid",
@@ -298,7 +300,7 @@
       "apiShape": true,
       "detail": "luckyid/state: HTTP 200",
       "title": "Lucky | LuckyID",
-      "textLen": 828
+      "textLen": 849
     },
     {
       "hash": "#/thirdPartyAuthManager",
@@ -309,7 +311,7 @@
       "apiShape": true,
       "detail": "thirdPartyAuthManager/list: HTTP 200",
       "title": "Lucky | 第三方认证",
-      "textLen": 807
+      "textLen": 828
     },
     {
       "hash": "#/messagechannels",
@@ -320,7 +322,7 @@
       "apiShape": true,
       "detail": "message-channels/channels: HTTP 200",
       "title": "Lucky | 消息渠道",
-      "textLen": 853
+      "textLen": 874
     },
     {
       "hash": "#/eventcenter",
@@ -331,7 +333,7 @@
       "apiShape": true,
       "detail": "eventcenter/config: HTTP 200",
       "title": "Lucky | 事件中心",
-      "textLen": 803
+      "textLen": 824
     },
     {
       "hash": "#/logscenter",
@@ -342,7 +344,7 @@
       "apiShape": true,
       "detail": "logscenter/streams: HTTP 200",
       "title": "Lucky | 日志中心",
-      "textLen": 2775
+      "textLen": 2796
     },
     {
       "hash": "#/nativepasskey",
@@ -353,7 +355,7 @@
       "apiShape": true,
       "detail": "nativepasskey/state: HTTP 200",
       "title": "Lucky | Passkey 管理",
-      "textLen": 879
+      "textLen": 900
     },
     {
       "hash": "#/luckypanel",
@@ -364,7 +366,7 @@
       "apiShape": true,
       "detail": "lightpanel/settings: HTTP 200",
       "title": "Lucky | LuckyPanel",
-      "textLen": 746
+      "textLen": 767
     },
     {
       "hash": "#/storagemanagement",
@@ -375,7 +377,7 @@
       "apiShape": true,
       "detail": "storagemanagement/list: HTTP 200",
       "title": "Lucky | 存储管理",
-      "textLen": 801
+      "textLen": 822
     },
     {
       "hash": "#/directory",
@@ -386,7 +388,7 @@
       "apiShape": true,
       "detail": "frontend-preferences/directory-pins: HTTP 200",
       "title": "Lucky | 功能导航",
-      "textLen": 1831
+      "textLen": 1897
     },
     {
       "hash": "#/systemfirewall",
@@ -397,7 +399,7 @@
       "apiShape": true,
       "detail": "baseconfigure: HTTP 200",
       "title": "Lucky | 设置",
-      "textLen": 1852
+      "textLen": 1873
     },
     {
       "hash": "#/",
@@ -408,7 +410,7 @@
       "apiShape": true,
       "detail": "about-content: HTTP 200",
       "title": "Lucky | 关于",
-      "textLen": 1526
+      "textLen": 1547
     },
     {
       "hash": "#/t16-not-a-real-route",
@@ -419,7 +421,7 @@
       "apiShape": true,
       "detail": "status/storage-capacity: HTTP 200",
       "title": "Lucky | 总览",
-      "textLen": 1321
+      "textLen": 1344
     },
     {
       "hash": "#/securitygroups?view=users",
@@ -430,7 +432,7 @@
       "apiShape": true,
       "detail": "security-groups: HTTP 200",
       "title": "Lucky | 用户与安全组",
-      "textLen": 816
+      "textLen": 837
     },
     {
       "hash": "#/ipfilter?ruleKey=globalblacklist",
@@ -441,7 +443,7 @@
       "apiShape": true,
       "detail": "ipfliter/list: HTTP 200",
       "title": "Lucky | IP过滤",
-      "textLen": 948
+      "textLen": 969
     },
     {
       "hash": "#/logscenter?stream=lucky",
@@ -452,7 +454,7 @@
       "apiShape": true,
       "detail": "logscenter/streams: HTTP 200",
       "title": "Lucky | 日志中心",
-      "textLen": 2775
+      "textLen": 2796
     },
     {
       "hash": "#/eventcenter?view=processors",
@@ -463,7 +465,7 @@
       "apiShape": true,
       "detail": "eventcenter/config: HTTP 200",
       "title": "Lucky | 事件中心",
-      "textLen": 782
+      "textLen": 803
     }
   ],
   "flows": [
@@ -490,7 +492,7 @@
     {
       "name": "ddns-drawer",
       "ok": true,
-      "detail": "{\"tabs\":[\"DNS 服务商设置\",\"IP 变量\",\"域名记录\\n0\",\"Webhook\",\"高级设置\"],\"providerCount\":30,\"providerFound\":true,\"closed\":true}"
+      "detail": "{\"tabs\":[\"DNS 服务商设置\",\"IP 变量\",\"域名记录\\n0\",\"Webhook\",\"高级设置\"],\"providerCount\":31,\"providerFound\":true,\"closed\":true}"
     },
     {
       "name": "ssl-dialog",
@@ -559,8 +561,8 @@
     }
   ],
   "screenshots": {
-    "dir": "/workspace/wt-t16/tests/parity/screenshots",
-    "totalBytes": 2438982,
+    "dir": "/workspace/lucky-rs/tests/parity/screenshots",
+    "totalBytes": 2501010,
     "files": [
       {
         "name": "flow-about-page.jpg",
@@ -568,11 +570,11 @@
       },
       {
         "name": "flow-cron-created.jpg",
-        "bytes": 41516
+        "bytes": 41417
       },
       {
         "name": "flow-cron-reloaded.jpg",
-        "bytes": 39854
+        "bytes": 39748
       },
       {
         "name": "flow-ddns-drawer.jpg",
@@ -588,7 +590,7 @@
       },
       {
         "name": "flow-logs-page.jpg",
-        "bytes": 45498
+        "bytes": 45500
       },
       {
         "name": "flow-messagechannels-dialog.jpg",
@@ -596,7 +598,7 @@
       },
       {
         "name": "flow-settings-reloaded.jpg",
-        "bytes": 73440
+        "bytes": 73433
       },
       {
         "name": "flow-settings-saved.jpg",
@@ -608,7 +610,7 @@
       },
       {
         "name": "flow-status-overview.jpg",
-        "bytes": 62603
+        "bytes": 62190
       },
       {
         "name": "flow-webservice-created.jpg",
@@ -620,7 +622,7 @@
       },
       {
         "name": "official-about.jpg",
-        "bytes": 72539
+        "bytes": 72519
       },
       {
         "name": "official-cron.jpg",
@@ -629,6 +631,10 @@
       {
         "name": "official-ddns.jpg",
         "bytes": 39211
+      },
+      {
+        "name": "official-docker.jpg",
+        "bytes": 63156
       },
       {
         "name": "official-eventcenter-processors.jpg",
@@ -652,7 +658,7 @@
       },
       {
         "name": "official-ingressprotection.jpg",
-        "bytes": 50172
+        "bytes": 50176
       },
       {
         "name": "official-ipdb.jpg",
@@ -668,7 +674,7 @@
       },
       {
         "name": "official-log.jpg",
-        "bytes": 36947
+        "bytes": 36969
       },
       {
         "name": "official-login.jpg",
@@ -676,11 +682,11 @@
       },
       {
         "name": "official-logscenter-stream.jpg",
-        "bytes": 78994
+        "bytes": 78997
       },
       {
         "name": "official-logscenter.jpg",
-        "bytes": 78861
+        "bytes": 78846
       },
       {
         "name": "official-luckyid.jpg",
@@ -692,7 +698,7 @@
       },
       {
         "name": "official-messagechannels.jpg",
-        "bytes": 39009
+        "bytes": 39010
       },
       {
         "name": "official-module-directory.jpg",
@@ -700,7 +706,7 @@
       },
       {
         "name": "official-nativepasskey.jpg",
-        "bytes": 40494
+        "bytes": 40470
       },
       {
         "name": "official-portforward.jpg",
@@ -712,7 +718,7 @@
       },
       {
         "name": "official-route-fallback.jpg",
-        "bytes": 62837
+        "bytes": 62595
       },
       {
         "name": "official-route-root.jpg",
@@ -740,7 +746,7 @@
       },
       {
         "name": "official-status.jpg",
-        "bytes": 63360
+        "bytes": 63126
       },
       {
         "name": "official-storage.jpg",
@@ -939,6 +945,18 @@
       "name": "route #/webterminal (webterminal) major API shape",
       "ok": true,
       "extra": "webterminal/connections: HTTP 200",
+      "group": "routes-api"
+    },
+    {
+      "name": "route #/docker (docker) renders cleanly",
+      "ok": true,
+      "extra": "",
+      "group": "routes"
+    },
+    {
+      "name": "route #/docker (docker) major API shape",
+      "ok": true,
+      "extra": "docker/containers: HTTP 200",
       "group": "routes-api"
     },
     {
@@ -1256,7 +1274,7 @@
     {
       "name": "visited every official router entry plus query detail views",
       "ok": true,
-      "extra": "37/37",
+      "extra": "38/38",
       "group": "routes"
     },
     {
@@ -1310,7 +1328,7 @@
     {
       "name": "DDNS drawer opens with provider catalog and closes",
       "ok": true,
-      "extra": "{\"title\":\"新增 DDNS 任务\\nclose\\n基础设置\\ntips_and_updates\\n新手引导\\nauto_fix_high\\n快速填写\\n任务名称\\n任务\",\"tabs\":[\"DNS 服务商设置\",\"IP 变量\",\"域名记录\\n0\",\"Webhook\",\"高级设置\"],\"providerTriggerClicked\":true,\"providerFound\":true,\"providerCount\":30,\"providerSample\":\"选择 DNS 服务商\\n\\n选择托管服务商，支持按名称和关键字筛选。\\n\\nclose\\nsearch\\n阿里云 DNS\\nalidns\\n阿里云 ESA\\naliesa\\n百度云 DNS\\nbaiducloud\\nCloudflare\\ncloudflare\\nEd\",\"closed\":true}",
+      "extra": "{\"title\":\"新增 DDNS 任务\\nclose\\n基础设置\\ntips_and_updates\\n新手引导\\nauto_fix_high\\n快速填写\\n任务名称\\n任务\",\"tabs\":[\"DNS 服务商设置\",\"IP 变量\",\"域名记录\\n0\",\"Webhook\",\"高级设置\"],\"providerTriggerClicked\":true,\"providerFound\":true,\"providerCount\":31,\"providerSample\":\"选择 DNS 服务商\\n\\n选择托管服务商，支持按名称和关键字筛选。\\n\\nclose\\nsearch\\n阿里云 DNS\\nalidns\\n阿里云 ESA\\naliesa\\n百度云 DNS\\nbaiducloud\\nCloudflare\\ncloudflare\\nEd\",\"closed\":true}",
       "group": "flow"
     },
     {

@@ -403,7 +403,7 @@ pub struct SubRule {
     match_domains: Vec<CompiledDomain>,
 }
 
-fn build_cached_text_response(
+pub(crate) fn build_cached_text_response(
     status: u16,
     content_type: &str,
     cors: Option<(&str, &str)>,

@@ -1,1 +1,0 @@
-import{e6 as o}from"./lucky_main-DE1hSYYI.js";import"./lucky_vendor-quasar-Cp5e3gQ8.js";import"./lucky_vendor-utils-fNKl954b.js";import"./lucky_vendor-vue-routing-64qJ30Pm.js";import"./lucky_locale-core-BxX2n4T3.js";import"./lucky_vendor-vue-i18n-XpEeu53E.js";import"./lucky_vendor-dnd-KadrB4li.js";export{o as default};

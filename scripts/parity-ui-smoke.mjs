@@ -38,8 +38,7 @@ function check(name, cond, extra = '') {
 }
 // Official Vue console routes (hash mode). Covers all module pages registered
 // by the official 3.10.0 frontend router plus core status/settings/log/about
-// pages. Note: Docker has no route in the official 3.10.0 frontend router (the
-// /docker status link falls back to /status when no module route is mounted),
+// pages. Docker is a first-class official Vue route in the live 3.10.0 build;
 // /messagecenter is a query target inside message channels, and
 // /systemfirewall is an alias redirecting to /set.
 const ROUTES = [
@@ -53,6 +52,7 @@ const ROUTES = [
   ['#/ssl', 'ssl'],
   ['#/cron', 'cron'],
   ['#/webterminal', 'webterminal'],
+  ['#/docker', 'docker'],
   ['#/webdav', 'webdav'],
   ['#/ftpserver', 'ftpserver'],
   ['#/wol', 'wol'],
@@ -183,7 +183,7 @@ try {
       const apiErrors = newApi.filter(x => x.status >= 400);
       const jsErrors = consoleErrors.slice(consoleStart);
       const apiCalls = newApi.length;
-      const renderOk = info.hash === hash && info.appChildren > 0 && info.textLen > 20 && !info.hasLogin && !/not found|404|页面不存在/i.test(info.sample);
+      const renderOk = (info.hash === hash || info.hash.startsWith(hash + '#')) && info.appChildren > 0 && info.textLen > 20 && !info.hasLogin && !/not found|404|页面不存在/i.test(info.sample);
       const ok = renderOk && apiErrors.length === 0 && jsErrors.length === 0;
       const result = {
         hash, module, ok, renderOk,

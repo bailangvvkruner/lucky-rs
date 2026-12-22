@@ -93,9 +93,10 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       content, no uncaught JS exceptions/console errors, and no same-origin API
       responses with HTTP >= 400. Baseline: **34 passed, 0 failed**; report
       committed at `tests/parity/UI_SMOKE.md` +
-      `tests/parity/ui_smoke_report.json`. (Docker has no route in the
-      official 3.10.0 frontend router; /messagecenter is a query target and
-      /systemfirewall redirects to /set.)
+      `tests/parity/ui_smoke_report.json`. (The original 3.10.0 frontend router had no Docker
+      route; the live official frontend synced in T18 adds `#/docker` /
+      DockerManagement, so the current smoke run covers 35 routes including it.
+      /messagecenter is a query target and /systemfirewall redirects to /set.)
 - Acceptance: `node scripts/check-official-oracle.mjs` + parity runner baseline
   report committed; current Rust deviations listed per module.
 
@@ -107,7 +108,7 @@ UI_SHOTS=/tmp/ui-shots ./scripts/ui-e2e.sh
       success `msg:"管理员后台登录成功。"` + `safeURL` + frontendsetting subset,
       HS256 JWT 303-char token, logout revocation. Covered by
       `tests/e2e.mjs` (challenge/login contract block).
-- [x] `/api/modules/list` (24 modules official order/names/verify flags,
+- [x] `/api/modules/list` (25 modules official order/names/verify flags incl. Docker,
       extraModules, hiddenModules, modulesVerifyStatus), `/api/baseconfigure`
       (official defaults, LoginAppearance, ClientIdentity, IngressProtection,
       netinterfaces, resourceCapacity, snapshotRevision), `/api/info`,
@@ -820,6 +821,62 @@ clean.
       workspace environment (Docker daemon, io_uring seccomp) and optional
       ARM/MIPS cross-builds.
 
+### T18. Docker management panel + live official frontend (post-T17)
+- [x] **Live official frontend build synced** — replaced bundled `web/static/`
+      with the live official frontend from the 16601 server (238 JS chunks,
+      383 static files, `lucky_main-BgJxAnwy.js` incl. DockerManagement),
+      regenerated `web/official.html` with the base-URL bootstrap
+      (`app_lucky_currentBaseURL` / `app_lucky_lucky.currentBaseURL`), updated
+      hash assertions and route inventory; `#/docker` resolves to
+      `#/docker#containers` and is accepted by tolerant hash checks.
+- [x] **Docker module registered as 25th module** — `/api/modules/list` now
+      returns 25 modules (official order, Docker management verified flag);
+      module counts updated in Rust and restored-go harness tests.
+- [x] **Docker Engine API backend implemented** (141 `/docker` route
+      registrations + catch-all; real `/var/run/docker.sock` integration):
+      container inspect/list/create/actions, **edit+recreate** with config URL
+      merge and `request_key` idempotency, logs, metrics-schema-v1 stats +
+      cached/all-stats, processes (BusyBox `ps` fallback `aux`/`w`, nested
+      `processes.Titles/Processes`), labels, container **file manager** (18
+      endpoints: list/read/download/write/upload/mkdir/touch/rename/chmod/
+      delete/copy/search/resolve-link/preview-archive/compress/decompress/
+      compress-async/decompress-async via Docker exec + archive + hand-built
+      tar), container groups/sort config, images list/inspect/pull/remove/tag/
+      history/tags/containers/upgrade-status, networks, volumes + **volume
+      export/import and backups** (async queue, download/upload/restore/delete,
+      helper container + archive gzip), **Compose** (projects, config
+      read/save + sha256 revision conflict, preflight `schema_version:1`
+      `v2:<sha256>` validation, discover, YAML via `serde_yaml`, async
+      up/down/start/stop/restart deploy with networks/volumes/env/ports/labels,
+      ps/logs, backup/list/download/upload/restore/delete-all, restore import,
+      Dockerfile read/save), tasks, monitor, prune, registry mirrors/
+      credentials, settings paths/list, nodes capabilities. Default config
+      paths are populated under `<data_dir>/docker-data`. Image push/build/
+      import/load/filesystem routes remain compatibility stubs.
+- [x] **io_uring parity fixes** — rule stop now shuts down duplicated client
+      fds (`ConnFdGuard` + `shutdown(SHUT_RDWR)`) and wakes the accept loop
+      with a TCP connect before joining workers (fixes accept-cancellation leak
+      on reload/delete); uring `textoutput` now renders `{ClientIP}`/
+      `{RemoteIP}`/`{time}` per request like the Hyper path. Debug
+      instrumentation removed.
+- [x] **Verified counts** — `tests/e2e-docker.mjs` **82/0** (real daemon,
+      disposable containers only, skips when socket absent); new
+      `tests/ui-docker-e2e.mjs` **36/0** (Chromium live official panel:
+      container edit/recreate env change, logs, processes, volume create +
+      backup manager, Compose deploy from CodeMirror). Full Rust backend suites
+      **19 suites / 4,718 assertions, 0 failed**; restored-go 26 suites
+      **3,953/0** against the Rust binary; official Vue UI E2E **109/0**
+      (38 route states, 18 UI flows, 53 screenshots), official UI smoke
+      **35/0**, WASM UI **49/0**, root smoke **35/0** (same routes served at `/`).
+- [x] **Release artifacts** — final musl raw / UPX sizes and sha256 are
+      recorded in README and the bottom parity section after rebuild,
+      commit/push and release asset refresh.
+- [ ] Residual Docker compatibility stubs: image push/build/import/load/FS;
+      compose backup cancel and volume backup cancel return idle success;
+      volume backup/restore helper container requires an available alpine
+      image (backend prefers `alpine:3.20`, falls back to `alpine:latest`;
+      the official UI's backup dialog checks for `alpine:latest`).
+
 ## Current baseline (after T0.2)
 
 - Route inventory (T0.2): official backend **619**, frontend refs **531**,
@@ -849,7 +906,11 @@ clean.
 
 - **Behavioural parity harness**: restored-go's own 26 suites were run unmodified against the final static musl Rust binary (`dist/lucky-rs-linux-x86_64-musl.raw`): **26/26 suites rc=0, 3,953 passed, 0 failed**:
   core 49, cron 113, ddns 364, eventcenter 356, ftpserver 113, g25 183, iconlib 51, ingressprotection 169, ipdb 155, ipfilter 247, logscenter 306, luckyid 134, luckypanel 269, messagechannels 147, nativepasskey 166, portforward 70, reverseproxy 194, reverseproxy_raw 26, securitygroups 175, ssl 65, storage 59, stun 69, thirdparty 194, webdav 83, webterminal 150, wol 46.
-- **Rust's own 18 E2E suites** were reconciled to the restored-go contract where they conflicted (Local timezone / cron baseline removed / group error codes / AliyunPan auth_check contract / statistics thresholds + unsupported JSON 404s / PF UDP goroutine default 1024 / webterminal defaults 20,60 / SSL ACME email / ingress endpoints 31 / official Vue default at root and WASM shell at `/lucky/wasm/`): all suites 0 failed (core 345, ssl 161, etc.).
-- **Frontend**: `web/static/` official assets hash-compared with official 3.10.0 site: 370/370 identical, 0 content diffs (Rust additionally keeps 3 WASM files for the optional Yew console). Default `/` and `/lucky/` serve the official Vue SPA; root smoke 34/0, official Vue E2E 107/0.
-- **Memory**: final musl raw idle **23,828 kB (~23.3 MiB)** RSS (anon 6,952 kB, file 16,876 kB); UPX **25,440 kB (~24.8 MiB)**; earlier stale pre-lazy musl artifact was ~44.8 MiB. Official ~103.4 MiB, restored-go ~29 MiB.
-- **Release artifacts**: musl raw 32,736,704 B sha256 `4b614b1b38e3c03e79c19384bebfe2f2134934bc22a4b60f966886eab6a48b15`; UPX 8,997,556 B sha256 `de5d68873794ceaf6c6391d3f6ad2326fa81257c29d9239f2354972aa3ab9965`; ready-to-serve ~649 ms raw / ~1,962 ms UPX.
+- **Rust's own 19 E2E backend suites** against the final musl raw binary: **19/19 suites rc=0, 4,718 passed, 0 failed**: core 345, ssl 161, ftpserver 136, webdav 174, iconlib 51, http3 30, ddns 414, docker 82, storage 172, misc 404, l4-wol 199, cron 195, logscenter 320, message-event 461, webterminal 174, protection 502, auth-advanced 234, ipfilter 304, webservice 360. Suites were reconciled to the restored-go contract where they conflicted (Local timezone / cron baseline removed / group error codes / AliyunPan auth_check contract / statistics thresholds + unsupported JSON 404s / PF UDP goroutine default 1024 / webterminal defaults 20,60 / SSL ACME email / ingress endpoints 31 / official Vue default at root and WASM shell at `/lucky/wasm/`). Core `tests/e2e.mjs` also passes **345/0** against the final UPX binary.
+- **Docker management (25th module)**: 141 `/docker` routes + catch-all implemented against the real Engine socket; `tests/e2e-docker.mjs` **82/0** covers containers/edit-recreate/logs/stats/processes/file manager, images, networks, volumes import/export/backup/restore, Compose preflight/up/config conflict/rebuild/down/backups/restore, tasks and nodes; `tests/ui-docker-e2e.mjs` **36/0** drives the live official panel in Chromium (edit/recreate env through UI, logs, processes, volume create + backup manager, Compose deploy from CodeMirror). Image push/build/import/load/FS routes remain compatibility stubs; volume/compose backup cancel return idle success.
+- **Frontend (live official build)**: `web/static/` now holds the live official frontend synced from the 16601 server: 238 JS chunks, 380 official asset files + 3 optional WASM files (383 total, including `lucky_main-BgJxAnwy.js` with DockerManagement); `web/official.html` implements the base-URL bootstrap. Official Vue UI E2E **109/0** (38/38 route states, 18 UI flows, 53 screenshots / 2.39 MiB), official UI smoke **35/0**, root-path smoke **35/0**, WASM UI E2E **49/0**.
+- **Route inventory** regenerated against the live frontend JS and official repaired ELF (`/tmp/lucky.elf`, 62770 funcs): official backend routes 619, Rust route registrations 599, **619/619 official backend routes covered (0 missing)**, 155 wildcard-covered, 63 extra Rust-only routes; frontend API refs 536 (357 also in official backend, 179 frontend-only, 10 JS-only missing).
+- **Parity snapshot** (`--use-fixtures`, final raw): **151/162 matched, 11 diffs, 0 official errors, 0 rust errors**. Diffs are environment/runtime state (netinterface/HWAddr, storage-capacity warmup, cron boot baseline/logs, iconlib in-memory logs, SSL random default email, ingress endpoint count 31 vs 33, message-channels queue fields, lightpanel usedBytes) plus the intentional 25-module `/api/modules/list` change (24 fixtures → 25 live incl. Docker).
+- **io_uring**: verified in the main container (seccomp disabled): `LUCKY_IO_URING=1` enables monoio thread-per-core/REUSEPORT data plane, `LUCKY_IO_URING=0` falls back to Tokio/epoll. Reload/delete worker shutdown now duplicates and `shutdown(SHUT_RDWR)`s accepted client fds + wakes accept via TCP connect; io_uring `textoutput` renders `{ClientIP}`/`{RemoteIP}`/`{time}` per request. All 19 Rust suites + 26 restored-go suites pass with io_uring active.
+- **Memory / startup**: final musl raw idle **27,440 kB (~26.8 MiB)** RSS (RssAnon 7,240 kB, RssFile 20,200 kB); UPX **27,192 kB (~26.6 MiB)** (RssShmem 13,736 kB); spawn-to-ready median **823 ms raw / 1,980 ms UPX**. Official ~103.4 MiB, restored-go ~29 MiB.
+- **Release artifacts**: musl raw **34,179,520 B** sha256 `9eb1cd2176352f3056168f12c814e9d3bed6f70abe962afc5d1bcdd59ebac103`; UPX 5.3.1 `--best --lzma` **9,334,072 B** (27.31%) sha256 `2a7a1a939f1fbb946279ac1dad7b5c6e4bd5417cd2f4da7236ba0b8b17eb4d9d`, `upx -t` OK.

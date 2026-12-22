@@ -4,8 +4,8 @@
   "rustSource": "spawned-lucky-rs",
   "counts": {
     "endpoints": 162,
-    "matched": 159,
-    "diff": 3,
+    "matched": 151,
+    "diff": 11,
     "officialErrors": 0,
     "rustErrors": 0
   },
@@ -13,8 +13,8 @@
     {
       "module": "core",
       "endpoints": 21,
-      "matched": 19,
-      "diff": 2,
+      "matched": 17,
+      "diff": 4,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -37,16 +37,16 @@
     {
       "module": "cron",
       "endpoints": 7,
-      "matched": 7,
-      "diff": 0,
+      "matched": 5,
+      "diff": 2,
       "officialErrors": 0,
       "rustErrors": 0
     },
     {
       "module": "ssl",
       "endpoints": 7,
-      "matched": 7,
-      "diff": 0,
+      "matched": 6,
+      "diff": 1,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -101,8 +101,8 @@
     {
       "module": "iconlib",
       "endpoints": 2,
-      "matched": 2,
-      "diff": 0,
+      "matched": 1,
+      "diff": 1,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -133,8 +133,8 @@
     {
       "module": "ingressprotection",
       "endpoints": 7,
-      "matched": 7,
-      "diff": 0,
+      "matched": 6,
+      "diff": 1,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -157,8 +157,8 @@
     {
       "module": "messagechannels",
       "endpoints": 8,
-      "matched": 8,
-      "diff": 0,
+      "matched": 7,
+      "diff": 1,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -173,8 +173,8 @@
     {
       "module": "logscenter",
       "endpoints": 5,
-      "matched": 4,
-      "diff": 1,
+      "matched": 5,
+      "diff": 0,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -197,8 +197,8 @@
     {
       "module": "luckypanel",
       "endpoints": 2,
-      "matched": 2,
-      "diff": 0,
+      "matched": 1,
+      "diff": 1,
       "officialErrors": 0,
       "rustErrors": 0
     },
@@ -251,8 +251,8 @@
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 1,
-        "arrayLengthDiffs": 2
+        "valueDiffs": 2,
+        "arrayLengthDiffs": 1
       },
       "diffs": [
         {
@@ -262,16 +262,16 @@
           "rust": 4
         },
         {
-          "path": "netinterfaces[3].addrs",
-          "kind": "array-length",
-          "official": 2,
-          "rust": 1
+          "path": "netinterfaces[3].addrs[1].addr",
+          "kind": "value",
+          "official": "fe80::bc30:1dff:fe6e:ea9b/64",
+          "rust": "fe80::d0ba:a9ff:fe14:a645/64"
         },
         {
           "path": "netinterfaces[3].hardwareAddr",
           "kind": "value",
           "official": "be:30:1d:6e:ea:9b",
-          "rust": "be:6d:13:e6:df:ea"
+          "rust": "d2:ba:a9:14:a6:45"
         }
       ],
       "diffCount": 3
@@ -324,17 +324,36 @@
     {
       "module": "core",
       "path": "/api/status/storage-capacity",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
+        "valueDiffs": 1,
+        "arrayLengthDiffs": 2
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "capacity.choices",
+          "kind": "array-length",
+          "official": 0,
+          "rust": 8
+        },
+        {
+          "path": "capacity.state",
+          "kind": "value",
+          "official": "waiting",
+          "rust": "available"
+        },
+        {
+          "path": "capacity.volumes",
+          "kind": "array-length",
+          "official": 0,
+          "rust": 8
+        }
+      ],
+      "diffCount": 3
     },
     {
       "module": "core",
@@ -369,17 +388,35 @@
     {
       "module": "core",
       "path": "/api/modules/list",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 0,
+        "extraKeys": 1,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 0
+        "arrayLengthDiffs": 2
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "Modules",
+          "kind": "array-length",
+          "official": 24,
+          "rust": 25
+        },
+        {
+          "path": "detailedModules",
+          "kind": "array-length",
+          "official": 24,
+          "rust": 25
+        },
+        {
+          "path": "modulesVerifyStatus.docker",
+          "kind": "missing-in-official",
+          "rust": false
+        }
+      ],
+      "diffCount": 3
     },
     {
       "module": "core",
@@ -413,7 +450,7 @@
           "path": "data.IPv4NewInterfaces[1].HardwareAddr",
           "kind": "value",
           "official": "be:30:1d:6e:ea:9b",
-          "rust": "be:6d:13:e6:df:ea"
+          "rust": "d2:ba:a9:14:a6:45"
         }
       ],
       "diffCount": 1
@@ -931,17 +968,24 @@
     {
       "module": "cron",
       "path": "/api/cron/boot-status",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "status.reason",
+          "kind": "value",
+          "official": "baseline",
+          "rust": "ready"
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "cron",
@@ -991,17 +1035,42 @@
     {
       "module": "cron",
       "path": "/api/cron/logs",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
-        "arrayLengthDiffs": 0
+        "valueDiffs": 3,
+        "arrayLengthDiffs": 1
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "loadedCount",
+          "kind": "value",
+          "official": 2,
+          "rust": 1
+        },
+        {
+          "path": "logs",
+          "kind": "array-length",
+          "official": 2,
+          "rust": 1
+        },
+        {
+          "path": "logs[0].LogContent",
+          "kind": "value",
+          "official": "已建立本机启动基线，本次不执行开机任务，等待下次系统开机",
+          "rust": "ServiceStarted [cronTimeCheck]"
+        },
+        {
+          "path": "total",
+          "kind": "value",
+          "official": 2,
+          "rust": 1
+        }
+      ],
+      "diffCount": 4
     },
     {
       "module": "cron",
@@ -1036,17 +1105,24 @@
     {
       "module": "ssl",
       "path": "/api/ssl/setting",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "defaultACMEEMail",
+          "kind": "value",
+          "official": "b4ifjrtl@acme.lucky666.cn",
+          "rust": "nyrwqcbo@acme.lucky666.cn"
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "ssl",
@@ -1501,17 +1577,30 @@
     {
       "module": "iconlib",
       "path": "/api/iconlib/logs",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "logs",
+          "kind": "type",
+          "official": "array",
+          "rust": "null"
+        },
+        {
+          "path": "total",
+          "kind": "value",
+          "official": 1,
+          "rust": 0
+        }
+      ],
+      "diffCount": 2
     },
     {
       "module": "ipdb",
@@ -1846,17 +1935,24 @@
     {
       "module": "ingressprotection",
       "path": "/api/ingress-protection/runtime",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
         "valueDiffs": 0,
-        "arrayLengthDiffs": 0
+        "arrayLengthDiffs": 1
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "runtime.endpoints",
+          "kind": "array-length",
+          "official": 33,
+          "rust": 31
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "ingressprotection",
@@ -2146,17 +2242,69 @@
     {
       "module": "messagechannels",
       "path": "/api/message-channels/queue-storage",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
-        "extraKeys": 0,
+        "extraKeys": 4,
         "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "inflight",
+          "kind": "missing-in-official",
+          "rust": 0
+        },
+        {
+          "path": "pendingUsage",
+          "kind": "missing-in-official",
+          "rust": {
+            "Bytes": 0,
+            "Count": 0
+          }
+        },
+        {
+          "path": "retainedReceipts",
+          "kind": "missing-in-official",
+          "rust": 0
+        },
+        {
+          "path": "status",
+          "kind": "missing-in-official",
+          "rust": {
+            "attemptCount": 0,
+            "capacity": {
+              "limitBytes": 4194304,
+              "state": "ready",
+              "usedBytes": 0
+            },
+            "circuitCount": 0,
+            "deadLetterCount": 0,
+            "deliveryCount": 0,
+            "eventCount": 0,
+            "eventLogicalBytes": 0,
+            "evictedDeliveryCount": 0,
+            "expiredDeliveryCount": 0,
+            "failedDeliveryCount": 0,
+            "healthCount": 0,
+            "incidentCount": 0,
+            "incidentLogicalBytes": 0,
+            "logicalBytes": 0,
+            "mode": "memory",
+            "pendingDeliveryCount": 0,
+            "pendingEventCount": 0,
+            "pendingLogicalBytes": 0,
+            "physicalBytes": 0,
+            "queuedDeliveryCount": 0,
+            "retryingDeliveryCount": 0,
+            "terminalDeliveryCount": 0,
+            "unknownDeliveryCount": 0
+          }
+        }
+      ],
+      "diffCount": 4
     },
     {
       "module": "messagechannels",
@@ -2461,24 +2609,17 @@
     {
       "module": "logscenter",
       "path": "/api/logscenter/stats",
-      "matched": false,
+      "matched": true,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 1,
+        "valueDiffs": 0,
         "arrayLengthDiffs": 0
       },
-      "diffs": [
-        {
-          "path": "stats.memoryRecords",
-          "kind": "value",
-          "official": 42,
-          "rust": 43
-        }
-      ],
-      "diffCount": 1
+      "diffs": [],
+      "diffCount": 0
     },
     {
       "module": "logscenter",
@@ -2648,17 +2789,24 @@
     {
       "module": "luckypanel",
       "path": "/api/lightpanel/v1/settings",
-      "matched": true,
+      "matched": false,
       "officialStatus": 200,
       "rustStatus": 200,
       "stats": {
         "missingKeys": 0,
         "extraKeys": 0,
-        "valueDiffs": 0,
+        "valueDiffs": 1,
         "arrayLengthDiffs": 0
       },
-      "diffs": [],
-      "diffCount": 0
+      "diffs": [
+        {
+          "path": "data.usedBytes",
+          "kind": "value",
+          "official": 429,
+          "rust": 1916
+        }
+      ],
+      "diffCount": 1
     },
     {
       "module": "firewall",

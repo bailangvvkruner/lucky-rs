@@ -45,6 +45,7 @@ pub(crate) const MODULES: &[(&str, &str, bool)] = &[
     ("stun", "STUN内网穿透", true),
     ("luckypanel", "LuckyPanel", false),
     ("ipdb", "IP地址库", true),
+    ("docker", "Docker管理", true),
 ];
 
 const RESOURCE_CAPACITY: &str = include_str!("../../config/defaults/resource_capacity.json");

@@ -2375,7 +2375,7 @@ async fn serve_file(
     resp_builder.body(Body::from_stream(stream)).unwrap()
 }
 
-fn render_custom_text(raw: &str, client_ip: &str, remote_ip: &str) -> String {
+pub(crate) fn render_custom_text(raw: &str, client_ip: &str, remote_ip: &str) -> String {
     let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     raw.replace("{ClientIP}", client_ip)
         .replace("{RemoteIP}", remote_ip)

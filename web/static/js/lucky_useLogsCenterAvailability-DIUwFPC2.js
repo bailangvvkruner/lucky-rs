@@ -1,1 +1,0 @@
-import{ar as s}from"./lucky_main-DE1hSYYI.js";import{c as t}from"./lucky_vendor-quasar-Cp5e3gQ8.js";function n(){const e=s(),o=t(()=>e.isInventoryCurrent()&&!e.moduleListReadFailed);return{logsCenterAvailable:t(()=>o.value&&(e.hasModule("logscenter")||e.hasModule("logs"))),logsCenterStatusKnown:o}}export{n as u};
