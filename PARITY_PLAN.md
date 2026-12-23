@@ -770,10 +770,19 @@ clean.
       `0dbc9699195e191b5c97f1761d9bf1240fb22aeca8a25beba2dc61dd00a77e9f`).
       Startup spawn-to-first-admin-200 (fresh data dir, median of 3):
       **757 ms raw**, **1,690 ms UPX**.
-- [ ] ARM/MIPS OpenWRT cross-builds (optional): not built in this workspace
-      (x86_64 build host/toolchain); `scripts/build-openwrt.sh` accepts
-      `TARGET` and Zig is present for cross C linking when a target sysroot is
-      supplied.
+- [x] ARM / RISC-V cross-builds (`scripts/build-cross.sh`, Zig + rust-lld):
+      fully static musl binaries for `aarch64-unknown-linux-musl` (Raspberry Pi
+      3/4/5 64-bit), `armv7-unknown-linux-musleabihf` (Pi 2/3/4 32-bit,
+      `-mcpu=cortex_a7` NEON/VFPv4), `riscv64gc-unknown-linux-musl` (RV64GC,
+      needs `+crt-static`) and `x86_64`. Each was exercised under qemu-user
+      (qemu 7.2 static) with the restored-go `e2e_core.mjs` (49/0, incl. HTTPS
+      admin listener) and `e2e_g25.mjs` (183/0). Build notes: `armv7` uses thin
+      LTO (fat LTO peaked >5 GiB RSS on this 8 GiB host); `riscv64` uses LTO
+      off, `ring` crate `opt-level=0` and ring C forced to `-O3` to work around
+      a rustc/LLVM riscv64 miscompilation of ring's Rust glue at opt-level >= 1
+      (TLS handshake records failed with bad MAC; reproduced with an isolated
+      rustls server). MIPS Rust targets are not available in rustup (the Go
+      reconstruction does cross-build mips/mipsle/mips64le).
 - [x] HTTP/1.1 + HTTP/3 benchmarks after feature completion, final static raw
       artifact, 2 vCPU / ~8.2 GiB container, loopback, Tokio/epoll data plane
       (seccomp blocks io_uring):
@@ -818,8 +827,21 @@ clean.
       `lucky-rs-linux-x86_64-musl`, `lucky-rs-linux-x86_64-musl.raw` and
       `SHA256SUMS.txt` assets.
 - Acceptance: local acceptance met except items explicitly blocked by the
-      workspace environment (Docker daemon, io_uring seccomp) and optional
-      ARM/MIPS cross-builds.
+      workspace environment (Docker daemon, io_uring seccomp); optional ARM/MIPS
+      cross-builds are now covered for Rust ARM/RISC-V (`aarch64`, `armv7`,
+      `riscv64`) as well as Go MIPS, with hardware deployment still requiring a
+      real device.
+- [x] **System-level OpenWrt x86_64 VM smoke test** (`scripts/test-openwrt-vm.mjs`,
+      `scripts/docker-vm-test.sh`, Dockerfile `vm-test` target): boots an
+      OpenWrt x86_64 combined image under QEMU (KVM + `kernel-irqchip=split`
+      when `/dev/kvm` is available, TCG fallback), installs the static musl
+      binary + `web/` + `scripts/openwrt/lucky.init` inside the guest, starts
+      the procd service and verifies `/LoginPageConfig` (ret=0) and the official
+      UI served from `/etc/lucky-web`. Verified locally with both OpenWrt 24.10.4
+      and the openwrt-7.X release image under KVM and TCG; QEMU/e2fsprogs live in
+      the container, so the host only needs Docker + optional `/dev/kvm`.
+      `scripts/openwrt/lucky.init` now passes `-cd /etc/lucky -web /etc/lucky-web`
+      and procd env vars so a fresh deploy actually finds the web assets.
 
 ### T18. Docker management panel + live official frontend (post-T17)
 - [x] **Live official frontend build synced** — replaced bundled `web/static/`

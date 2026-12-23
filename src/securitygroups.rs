@@ -675,7 +675,7 @@ fn fail(msg: &str) -> Response {
 }
 
 fn not_found() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 fn ok_json(v: Value) -> Response {

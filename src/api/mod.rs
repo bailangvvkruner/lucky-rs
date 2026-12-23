@@ -148,7 +148,7 @@ pub fn api_router() -> Router<Arc<AppState>> {
         .route("/account-recovery/status", any(compat::account_recovery_method))
         .route("/account-recovery/complete", any(compat::account_recovery_method))
         .route("/firewall/status", get(system::firewall_status))
-        .route("/firewall/detect", get(system::firewall_status).post(system::firewall_status))
+        .route("/firewall/detect", post(system::firewall_status))
         .route("/firewall/recovery", any(compat::firewall_unsupported))
         .route("/firewall/recovery/{key}", any(compat::firewall_unsupported))
         .route("/firewall/recovery/apply", any(compat::firewall_unsupported))
@@ -729,7 +729,7 @@ async fn lucky_login_page_config_alias(State(state): State<Arc<AppState>>, uri: 
 async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Response {
     let path = req.uri().path().to_string();
     if path.starts_with("/lucky/api/") || path.starts_with("/api/") || path == "/lucky/api" || path == "/api" {
-        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+        return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response();
     }
     if req.method() != Method::GET && req.method() != Method::HEAD {
         return (StatusCode::METHOD_NOT_ALLOWED, "method not allowed").into_response();
@@ -737,7 +737,7 @@ async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Respo
     if path == "/lucky/wasm" || path == "/lucky/wasm/" || path.starts_with("/lucky/wasm/") {
         index_html(State(state)).await
     } else if path.starts_with("/static/") {
-        (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+        (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
     } else {
         official_html(State(state)).await
     }
@@ -746,7 +746,7 @@ async fn spa_fallback(State(state): State<Arc<AppState>>, req: Request) -> Respo
 async fn acme_challenge_http(State(state): State<Arc<AppState>>, axum::extract::Path(token): axum::extract::Path<String>) -> Response {
     match state.ssl.acme_challenge(&token) {
         Some(body) => ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response(),
-        None => (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
+        None => (StatusCode::NOT_FOUND, "Are you ok？\n").into_response(),
     }
 }
 
@@ -776,7 +776,7 @@ async fn static_asset(State(state): State<Arc<AppState>>, axum::extract::Path(pa
 pub async fn serve_cached_file(state: &Arc<AppState>, path: PathBuf, no_cache: bool) -> Response {
     let meta = match tokio::fs::metadata(&path).await {
         Ok(m) if m.is_file() => m,
-        _ => return (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
+        _ => return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response(),
     };
     let modified = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
     if let Some(cached) = state.assets.get(&path) {
@@ -789,7 +789,7 @@ pub async fn serve_cached_file(state: &Arc<AppState>, path: PathBuf, no_cache: b
     }
     let data = match tokio::fs::read(&path).await {
         Ok(d) => Bytes::from(d),
-        Err(_) => return (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
+        Err(_) => return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response(),
     };
     let content_type = mime_guess::from_path(&path).first_or_octet_stream().to_string();
     state.assets.insert(path, CachedAsset { modified, data: data.clone(), content_type: content_type.clone() });
@@ -835,7 +835,7 @@ fn is_public_path(path: &str) -> bool {
 }
 
 fn plain_404_ok_response() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 pub async fn auth_middleware(State(state): State<Arc<AppState>>, req: Request, next: Next) -> Response {

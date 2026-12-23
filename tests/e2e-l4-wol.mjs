@@ -781,13 +781,13 @@ try {
   r = await api('GET', '/api/wol/client/state', { token });
   check('WOL client state enabled disconnected', r.json?.enabled === true && r.json?.state === 'disconnected');
   r = await api('GET', '/api/wol/quickcontrol', { token });
-  check('WOL quickcontrol unsupported shape', r.status === 404 && r.json?.code === 'unsupported' && r.json?.ret === 1, r.status + ' ' + r.text);
+  check('WOL quickcontrol plain 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
 
   // Unknown routes (regression).
   r = await api('GET', '/api/portforwardsx', { token });
-  check('PF unknown route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('PF unknown route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
   r = await api('GET', '/api/stunrulex', { token });
-  check('STUN unknown route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('STUN unknown route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
 
   r = await api('GET', '/api/portforwards', { token });
   check('PF pre-restart rule count/list', (r.json?.list || []).some(x => x.Key === keyA) && (r.json?.list || []).some(x => x.Key === keyB) && (r.json?.list || []).some(x => x.Key === keyP), JSON.stringify((r.json?.list || []).map(x => [x.Name, x.Key])));

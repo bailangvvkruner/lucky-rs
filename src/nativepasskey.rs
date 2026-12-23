@@ -67,7 +67,7 @@ pub fn random_b64url(n: usize) -> String {
 
 pub fn np_err(msg: impl Into<String>) -> Response { Json(json!({"msg": msg.into(), "ret": 1})).into_response() }
 fn plain_404() -> Response { Response::builder().status(StatusCode::NOT_FOUND).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(Body::from("Are you ok？\n")).unwrap() }
-pub fn plain_404_ok() -> Response { (StatusCode::NOT_FOUND, "Are you ok？").into_response() }
+pub fn plain_404_ok() -> Response { (StatusCode::NOT_FOUND, "Are you ok？\n").into_response() }
 pub async fn np_not_found_handler() -> Response { plain_404() }
 
 // ---------------------------------------------------------------------------

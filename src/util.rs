@@ -34,7 +34,7 @@ pub fn unauthorized(msg: impl Into<String>) -> Response {
 }
 
 pub fn not_found() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 const ALNUM: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";

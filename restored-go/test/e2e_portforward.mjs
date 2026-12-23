@@ -349,7 +349,7 @@ try {
 
   // 12. unknown route
   r = await api('GET', '/api/portforwardsx', { token });
-  check('unknown portforward route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('unknown portforward route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
 } catch (e) {
   failed++;
   failures.push('EXCEPTION: ' + (e?.stack || e));

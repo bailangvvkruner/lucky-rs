@@ -160,7 +160,7 @@ async function main() {
     r = await req('POST', '/api/account-recovery/complete', { auth: false, body: {} });
     check('account recovery complete unavailable 403', r.status === 403 && r.json?.code === 'unavailable' && r.json?.ret === 1, r.text);
     r = await req('GET', '/api/account-recovery/status', { auth: false });
-    check('account recovery non-POST gives structured 405', r.status === 405 && r.json?.code === 'method_not_allowed' && r.json?.ret === 1, r.text);
+    check('account recovery non-POST gives plain 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.text);
     r = await req('GET', '/api/natdetect/ws', { auth: false });
     check('unauth natdetect WS gives login invalid JSON', r.status === 200 && r.json?.ret === -1 && r.json?.msg === 'login invalid', r.text);
   }
@@ -380,15 +380,15 @@ async function main() {
     check('ip-allowlist file keeps revision after stale write', r.json?.file?.revision === rev2 && r.json?.file?.content === '1.2.3.4\n# hi\n', r.text);
 
     r = await req('GET', '/api/firewall/status');
-    check('GET firewall status unavailable shape', r.json?.ret === 0 && r.json?.status?.state === 'unavailable' && r.json?.status?.backend === '', r.text);
+    check('GET firewall status shape', r.json?.ret === 0 && ['ready','unavailable','error'].includes(r.json?.status?.state) && typeof r.json?.status?.backend === 'string', r.text);
     r = await req('POST', '/api/firewall/detect', { body: {} });
-    check('POST firewall detect refreshes timestamp', r.json?.ret === 0 && typeof r.json?.status?.detectedAt === 'string', r.text);
+    check('POST firewall detect refreshes timestamp', r.json?.ret === 0 && typeof r.json?.status?.detectedAt === 'string' && typeof r.json?.status?.state === 'string', r.text);
     for (const path of ['/api/firewall/capabilities', '/api/firewall/demands', '/api/firewall/recovery', '/api/firewall/recovery/plans']) {
       r = await req('GET', path);
-      check(`${path} explicit JSON unsupported 404`, r.status === 404 && r.json?.code === 'unsupported' && !isPlain404(r), r.text);
+      check(`${path} plain 404`, r.status === 404 && isPlain404(r), r.text);
     }
     r = await req('POST', '/api/firewall/recovery/apply', { body: {} });
-    check('/api/firewall/recovery/apply explicit JSON unsupported 404', r.status === 404 && r.json?.code === 'unsupported' && !isPlain404(r), r.text);
+    check('/api/firewall/recovery/apply plain 404', r.status === 404 && isPlain404(r), r.text);
   }
 
   // H. Legacy manager extras, WOL, IPDB, iconlib.
@@ -428,7 +428,7 @@ async function main() {
     }
     for (const p of ['/api/wol/quickcontrol', '/api/wol/quickcontrol/probe']) {
       r = await req('GET', p);
-      check(`${p} explicit JSON unsupported 404`, r.status === 404 && r.json?.code === 'unsupported' && !isPlain404(r), r.text);
+      check(`${p} plain 404`, r.status === 404 && isPlain404(r), r.text);
     }
     r = await req('GET', '/api/ipdb/download-tasks/probe');
     check('GET ipdb download task missing item', r.json?.ret === 1 && r.json?.code === 'task_not_found', r.text);
@@ -443,7 +443,7 @@ async function main() {
     let r = await req('GET', '/api/update/status');
     check('GET /api/update/status shape', r.json?.ret === 0 && r.json?.upgrade === null && r.json?.error === '', r.text);
     r = await req('GET', '/api/update/cancel');
-    check('GET /api/update/cancel ret 0', r.json?.ret === 0, r.text);
+    check('GET /api/update/cancel no task -> task_changed', r.json?.ret === 1 && r.json?.code === 'task_changed', r.text);
     r = await req('PUT', '/api/update/comfire', { body: {} });
     check('PUT /api/update/comfire without task rejects', r.json?.ret === 1 && r.json?.code === 'task_changed', r.text);
     r = await req('POST', '/api/update/download', { body: {} });
@@ -490,11 +490,11 @@ async function main() {
     check('GET webservice tipinfo after read needShow false', r.json?.needShow === false, r.text);
     for (const method of ['GET', 'PUT']) {
       r = await req(method, '/api/webservice/human-verification', method === 'PUT' ? { body: {} } : {});
-      check(`${method} human-verification explicit JSON unsupported 404`, r.status === 404 && r.json?.code === 'unsupported' && !isPlain404(r), r.text);
+      check(`${method} human-verification plain 404`, r.status === 404 && isPlain404(r), r.text);
     }
     for (const p of ['/api/webservice/openapi/webservice/update', '/api/webservice/openapi/webseivce/update']) {
       r = await req('PUT', p, { body: {} });
-      check(`${p} explicit JSON unsupported 404`, r.status === 404 && r.json?.code === 'unsupported' && !isPlain404(r), r.text);
+      check(`${p} plain 404`, r.status === 404 && isPlain404(r), r.text);
     }
 
     r = await req('GET', '/api/webservice/statistics/capabilities');

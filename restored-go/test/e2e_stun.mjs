@@ -380,7 +380,7 @@ try {
 
   // 13. unknown route
   r = await api('GET', '/api/stunrulex', { token });
-  check('unknown route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('unknown route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
 } catch (e) {
   failed++;
   failures.push('EXCEPTION: ' + (e?.stack || e));

@@ -651,8 +651,8 @@ try {
   r = await api('GET', '/api/ssl/client-auth', { token });
   check('client-auth root ret2', r.json?.ret === 2 && r.json?.msg === 'ItemNotFoundForKey client-auth', r.text);
   r = await api('GET', '/api/ssl/client-auth/directory', { token });
-  check('client-auth directory shape', r.json?.ret === 0 && r.json?.directory?.default?.mode === 'off' &&
-    Array.isArray(r.json?.directory?.domains) && Array.isArray(r.json?.directory?.cas) && Array.isArray(r.json?.directory?.devices), r.text);
+  check('client-auth directory shape', r.json?.ret === 0 && typeof r.json?.directory?.revision === 'number' &&
+    Array.isArray(r.json?.directory?.cas) && Array.isArray(r.json?.directory?.devices) && Array.isArray(r.json?.directory?.denied), r.text);
   r = await api('GET', '/api/ssl/nope', { token });
   check('GET unknown cert key ret2', r.status === 200 && r.json?.ret === 2 && r.json?.msg === 'ItemNotFoundForKey nope', r.text);
 
@@ -725,7 +725,7 @@ try {
     zipContainsName(r.buf, 'one.test.crt') && zipContainsName(r.buf, 'one.test.pem') && zipContainsName(r.buf, 'one.test.key') &&
     r.buf.includes(c1.certPem) && r.buf.includes(c1.keyPem), `len=${r.buf.length}`);
   r = await api('GET', '/api/ssl/download?key=missing', { token });
-  check('download unknown key returns ret2 JSON', r.json?.ret === 2 && r.json?.msg === 'ItemNotFoundForKey missing', r.text);
+  check('download unknown key returns ret1 no found', r.json?.ret === 1 && r.json?.msg === 'no found:', r.text);
   r = await api('POST', `/api/ssl/${keys.file1}/ip-check`, { token });
   check('ip-check non-dynamic -> DynamicIPUnavailable', r.json?.ret === 1 && r.json?.msg === 'DynamicIPUnavailable', r.text);
   r = await api('DELETE', `/api/ssl/${keys.file1}/acmecancel`, { token });
@@ -1108,7 +1108,7 @@ try {
   r = await api('POST', '/api/ssl/client-auth/change', { token, body: {} });
   check('client-auth change POST ret1', r.json?.ret === 1 && r.json?.msg === 'unknown client certificate operation', r.text);
   r = await api('GET', '/api/ssl/client-auth/directory', { token });
-  check('client-auth directory remains stable at end', r.json?.ret === 0 && r.json?.directory?.default?.mode === 'off' &&
+  check('client-auth directory remains stable at end', r.json?.ret === 0 &&
     r.json?.directory?.revision === 0 && Array.isArray(r.json?.directory?.denied), r.text);
 } catch (e) {
   failed++;

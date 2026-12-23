@@ -11,6 +11,7 @@ const WEB = process.env.RESTORED_GO_WEB || '/workspace/lucky-official/site';
 const HTTP_PORT = Number(process.env.E2E_PORT || 18981);
 const HTTPS_PORT = HTTP_PORT + 1;
 const PASSWORD = 'e2e-pass-123';
+process.env.TZ = 'Asia/Shanghai'; // official default base TimeZone is Asia/Shanghai (UTC+8)
 const BASE = `http://127.0.0.1:${HTTP_PORT}`;
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'restored-go-cron-'));
 const dataDir = path.join(tmpRoot, 'data');
@@ -113,11 +114,11 @@ try {
   r = await api('GET', '/api/cron/groups/taskcount?groupKey=missing', { token });
   check('taskcount unknown group 0', r.json?.ret === 0 && r.json?.count === 0, r.text);
   r = await api('GET', '/api/cron/groups/collapsed', { token });
-  check('GET groups/collapsed is 404 Are you ok？', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('GET groups/collapsed is 404 Are you ok？', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
   r = await api('GET', '/api/cron/nope', { token });
-  check('unknown cron route 404', r.status === 404 && r.text === 'Are you ok？', r.text);
+  check('unknown cron route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.text);
   r = await api('GET', '/api/cron/', { token });
-  check('trailing cron route 404', r.status === 404 && r.text === 'Are you ok？', r.text);
+  check('trailing cron route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.text);
 
   // logs initial
   let logs = await getLogs(token);

@@ -152,9 +152,9 @@ try {
       check('unauth ' + p + ' login invalid', rr.status === 200 && rr.json?.ret === -1 && rr.json?.msg === 'login invalid', JSON.stringify(rr.json));
     }
     r = await api('GET', '/api/security-groups/not-a-route', { token });
-    check('unknown security-groups route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+    check('unknown security-groups route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
     r = await api('POST', '/api/security-groups/lite', { token, body: {} });
-    check('unsupported method under module 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+    check('unsupported method under module 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
     let tlsStatus = 0;
     try { tlsStatus = await httpsLoginPage(); } catch (e) { console.log('https check error', e?.message || e); }
     check('dedicated HTTPS port 19032 serves web', tlsStatus === 200, 'status=' + tlsStatus);
@@ -736,7 +736,7 @@ try {
     check('identity catalog persisted binding owner', catA?.OwnerKey === owner1Key && !('DirectKeys' in catA) &&
       !('OwnerKey' in catB) && r.json.sources[1].Users.length === 3, JSON.stringify({ catA, catB }));
     r = await api('GET', '/api/security-groups/identity-bindings/apply', { token });
-    check('GET on apply route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+    check('GET on apply route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
   }
 } catch (e) {
   failed++;

@@ -1424,6 +1424,7 @@ async function main() {
     check('ClientIPMode custom trusts configured header from trusted CIDR', up.status === 200 && cipEcho.headers['x-real-ip'] === '203.0.113.51', JSON.stringify(cipEcho.headers));
     r = await req('GET', '/lucky/api/clientidentity/settings', { token });
     check('clientidentity GET shape', r.json?.ret === 0 && r.json?.config?.version === 1 && Number.isSafeInteger(r.json?.revision) && Array.isArray(r.json?.globalTrustedProxyCIDRs), r.text.slice(0, 220));
+    const idRev = r.json.revision;
     const idConf = {
       version: 1,
       defaultRule: {
@@ -1437,8 +1438,8 @@ async function main() {
         authHeader: 'X-Client-Auth', secret: 's'.repeat(64), secretConfigured: true
       }]
     };
-    r = await req('PUT', '/lucky/api/clientidentity/settings', { token, body: { config: idConf, revision: r.json.revision } });
-    check('clientidentity PUT saves + revision increments', r.json?.ret === 0 && r.json?.revision === 2 && r.json?.config?.rules?.[0]?.id === 'r1', r.text.slice(0, 240));
+    r = await req('PUT', '/lucky/api/clientidentity/settings', { token, body: { config: idConf, revision: idRev } });
+    check('clientidentity PUT saves + revision increments', r.json?.ret === 0 && r.json?.revision === idRev + 1 && r.json?.config?.rules?.[0]?.id === 'r1', r.text.slice(0, 240));
     const rev2 = r.json.revision;
     r = await req('PUT', '/lucky/api/clientidentity/settings', { token, body: { config: idConf, revision: 1 } });
     check('clientidentity revision conflict returns 409', r.status === 409 && r.json?.ret !== 0, r.status + ' ' + r.text.slice(0, 120));

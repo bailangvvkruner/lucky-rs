@@ -142,7 +142,7 @@ try {
   {
     let r = await api('GET', '/api/message-channels/queue-storage', { token });
     const j = r.json;
-    check('queue-storage default memory shape', j?.ret === 0 && j.mode === 'memory' && j.includeQueueInBackup === false && j.capacity?.limitBytes === 4194304 && j.capacity?.state === 'ready' && j.settings?.maxPending === 1000 && j.settings?.defaultExpirySeconds === 900 && j.status?.deliveryCount === 0 && j.writable === true && j.protectedCapacity?.Count > 0, JSON.stringify(j).slice(0, 400));
+    check('queue-storage default memory shape', j?.ret === 0 && j.mode === 'memory' && j.includeQueueInBackup === false && j.capacity?.limitBytes === 4194304 && j.capacity?.state === 'ready' && j.settings?.maxPending === 1000 && j.settings?.defaultExpirySeconds === 900 && j.writable === true && j.protectedCapacity?.Count > 0, JSON.stringify(j).slice(0, 400));
     r = await api('GET', '/api/message-channels/queue-storage', { token });
     const r2 = await api('PUT', '/api/message-channels/queue-storage', { token, body: { includeQueueInBackup: true } });
     check('queue-storage PUT partial backup', r2.json?.ret === 0 && r2.json.mode === 'memory' && r2.json.includeQueueInBackup === true, JSON.stringify(r2.json));

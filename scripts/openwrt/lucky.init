@@ -5,11 +5,13 @@ START=95
 STOP=10
 PROG=/usr/bin/lucky-rs
 CONFIG_DIR=/etc/lucky
+WEB_DIR=/etc/lucky-web
 
 start_service() {
-    mkdir -p "$CONFIG_DIR"
+    mkdir -p "$CONFIG_DIR" "$WEB_DIR"
     procd_open_instance
-    procd_set_param command "$PROG" -cd "$CONFIG_DIR"
+    procd_set_param command "$PROG" -cd "$CONFIG_DIR" -web "$WEB_DIR"
+    procd_set_param env LUCKY_DATA_DIR="$CONFIG_DIR" LUCKY_WEB_DIR="$WEB_DIR"
     procd_set_param respawn 3600 5 5
     procd_set_param stdout 1
     procd_set_param stderr 1

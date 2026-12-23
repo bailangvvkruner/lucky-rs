@@ -7,7 +7,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 fn ok(v: Value) -> Response { (StatusCode::OK, Json(v)).into_response() }
 fn mc_err(code: &str) -> Response { ok(json!({"code":code,"msg":code,"ret":1})) }
@@ -220,7 +220,7 @@ pub async fn mc_dispatch(State(state): State<Arc<AppState>>, method: Method, uri
                 _ => return mc_invalid(),
             }
         }
-        "message-plans" => return handle_message_plans(&mgr,&method,&parts[1..],&body, &headers),
+        "message-plans" => return handle_message_plans(&mgr,&method,&parts[1..],&uri,&body, &headers),
         "native-templates" => {
             if parts.len()<2 { return mc_invalid(); }
             match parts[1].as_str() {
@@ -928,14 +928,19 @@ fn handle_queue_storage(mgr:&MessageChannelsManager, method:&Method, body:&Bytes
             let qd=mgr.queue_dir_path();
             let status=mc_queue_status(&st,&qs,&mode,limit,&qd.to_string_lossy());
             let retained=st.get("receipts").and_then(|v|v.as_object()).map(|o|o.len()).unwrap_or(0);
-            let out=json!({
+            let mut out=json!({
                 "capacity":{"usedBytes":logical,"limitBytes":limit,"state":if logical>=limit{"full"}else{"ready"}},
                 "includeQueueInBackup":st.get("includeQueueInBackup").and_then(|v|v.as_bool()).unwrap_or(false),
-                "inflight":0,"mode":mode,
-                "pendingUsage":{"Count":pending,"Bytes":pending_bytes},
+                "mode":mode,
                 "protectedCapacity":{"Bytes":prot_bytes,"Count":prot},
-                "retainedReceipts":retained,"ret":0,"settings":qs,"status":status,"writable":true
+                "ret":0,"settings":qs,"writable":true
             });
+            if mode=="persistent" {
+                out["inflight"]=json!(0);
+                out["pendingUsage"]=json!({"Count":pending,"Bytes":pending_bytes});
+                out["retainedReceipts"]=json!(retained);
+                out["status"]=status;
+            }
             return ok(out);
         }
         Method::PUT => {
@@ -1172,7 +1177,7 @@ fn handle_native_effective(mgr:&MessageChannelsManager, method:&Method, uri:&Uri
     if *method!=Method::GET{return mc_invalid();}
     let ct=q_get(uri,"channelType").unwrap_or_default(); let et=q_get(uri,"eventType").unwrap_or_default();
     let pid=q_get(uri,"profileId").unwrap_or_default(); let loc=q_get(uri,"locale").unwrap_or_default();
-    if ct.is_empty()||et.is_empty()||pid.is_empty()||loc.is_empty(){return mc_invalid();}
+    if ct.is_empty()||et.is_empty()||pid.is_empty()||loc.is_empty(){return mc_err("native_template_invalid");}
     if mgr.type_info(&ct).is_none(){return mc_err_detail("native_template_invalid","channelType is invalid");}
     if !mgr.events_by_type.contains_key(&et){return mc_err_detail("native_template_invalid","eventType is invalid");}
     let mut fields=mgr.default_fields(&ct,&pid); let mut custom=false;
@@ -1638,7 +1643,7 @@ fn handle_type_binding(mgr:&MessageChannelsManager,typ:&str, method:&Method, res
     mc_err("recipient_binding_unavailable")
 }
 
-fn handle_message_plans(mgr:&MessageChannelsManager, method:&Method, rest:&[String], body:&Bytes, _headers:&axum::http::HeaderMap)->Response {
+fn handle_message_plans(mgr:&MessageChannelsManager, method:&Method, rest:&[String], _uri:&Uri, body:&Bytes, _headers:&axum::http::HeaderMap)->Response {
     let mut st=mgr.inner.lock();
     if rest.is_empty() {
         match *method {
@@ -1674,6 +1679,15 @@ fn handle_message_plans(mgr:&MessageChannelsManager, method:&Method, rest:&[Stri
             }
             _=>return mc_invalid(),
         }
+    }
+    if rest[0]=="definition" {
+        if *method!=Method::GET { return mc_invalid(); }
+        static DEF: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../data/mc_message_plan_events.json")).unwrap_or_else(|_| json!({"events":[],"ret":0})));
+        return ok(DEF.clone());
+    }
+    if rest[0]=="presentation" {
+        if *method!=Method::GET { return mc_invalid(); }
+        return ok(json!({"presentation":{"configurationError":"channel_message_plan_invalid","eventFormats":{},"format":"","inherited":true,"locale":"","planId":"","planName":""},"ret":0}));
     }
     let id=&rest[0];
     if rest.len()>=2 && rest[1]=="impact" {

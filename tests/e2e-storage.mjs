@@ -409,8 +409,8 @@ try {
   check('aliyunpan auth key+url shape', r.json?.ret === 0 && typeof ak === 'string' && ak.length === 32 &&
     (r.json?.url || '').startsWith('https://openapi.alipan.com/oauth/authorize?') &&
     r.json.url.includes('client_id=39711a00367b490ca1e76912619e429a'), r.text);
-  check('aliyunpan auth url encoded callback/state', r.json?.url?.includes('redirect_uri=' + encodeURIComponent('https://cb.example.com/x')) &&
-    r.json?.url?.includes('state=' + encodeURIComponent('api/storagemanagement/aliyunpan_auth_post/' + ak)) &&
+  check('aliyunpan auth url raw callback/state', r.json?.url?.includes('redirect_uri=https://cb.example.com/x') &&
+    r.json?.url?.includes('state=http://lkapi/storagemanagement/aliyunpan_auth_post/' + ak) &&
     r.json?.url?.includes('scope=user:base,file:all:read,file:all:write'), r.json?.url);
   r = await api('GET', '/api/storagemanagement/aliyunpan_auth_check/' + ak, { token });
   check('auth_check pending -> -1 key isn\'t exist', r.json?.ret === -1 && r.json?.msg === "key isn't exist", r.text);

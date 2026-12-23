@@ -180,7 +180,7 @@ async function main() {
   check('T15 unsupported webservice removed list has 3 entries', routeInv.t15Audit.intentionallyUnsupportedOrRemoved.length === 3);
   for (const [method, pth] of [['GET', '/api/webservice/human-verification'], ['PUT', '/api/webservice/human-verification'], ['PUT', '/api/webservice/openapi/webseivce/update'], ['PUT', '/api/webservice/openapi/webservice/update']]) {
     const rr = await req(method, pth, { token });
-    check(`unsupported route explicit JSON 404 ${method} ${pth}`, rr.status === 404 && rr.json?.code === 'unsupported', `${rr.status} ${rr.text.slice(0, 80)}`);
+    check(`unsupported route plain 404 ${method} ${pth}`, rr.status === 404 && rr.text.trim() === 'Are you ok？', `${rr.status} ${rr.text.slice(0, 80)}`);
   }
 
   // ---- initial API surface ----

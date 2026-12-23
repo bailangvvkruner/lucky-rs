@@ -73,6 +73,9 @@ pub struct AppState {
 impl AppState {
     pub async fn new(data_dir: PathBuf, web_dir: PathBuf, listen_override: Option<String>) -> anyhow::Result<Arc<Self>> {
         std::fs::create_dir_all(&data_dir)?;
+        let pre_existing_data = data_dir.join("lucky.json").exists()
+            || data_dir.join("lucky_base.lkcf").exists()
+            || data_dir.join("lucky_cron.lkcf").exists();
         let config_path = data_dir.join("lucky.json");
         let config = ConfigManager::new(config_path).await?;
         let logs = LogStore::new(4000);
@@ -84,9 +87,11 @@ impl AppState {
             }));
         }
         logs.info("system", "LuckyWeb 启动成功");
+        logs.info("iconlib", "IconLibModuleStarted");
         logscenter.start();
         let metrics = Metrics::new();
         let status = StatusCollector::new();
+        status.set_timezone(config.snapshot().base().get("TimeZone").and_then(|v| v.as_str()).unwrap_or("Asia/Shanghai"));
         let auth = AuthManager::new();
         let (events, _) = broadcast::channel::<Value>(512);
         let certs_dir = data_dir.join("certs");
@@ -146,7 +151,7 @@ impl AppState {
         let portforward = PortForwardManager::new(data_dir.clone(), logs.clone());
         let stun = StunRuntimeManager::new(data_dir.clone(), logs.clone());
         let wol = WolManager::new(data_dir.clone(), logs.clone());
-        let cron = CronRuntime::new(config.clone(), logs.clone(), data_dir.clone());
+        let cron = CronRuntime::new(config.clone(), logs.clone(), data_dir.clone(), pre_existing_data);
         let ddns = DdnsRuntime::new(config.clone(), logs.clone(), data_dir.clone());
         let terminal = TerminalManager::new(data_dir.clone(), config.clone(), logs.clone());
         let webdav = WebDavRuntime::new(config.clone());

@@ -1403,7 +1403,7 @@ fn ok_json(v: Value) -> Response {
 }
 
 fn plain_404() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 fn parse_q_map(uri: &Uri) -> std::collections::HashMap<String, String> {

@@ -1077,7 +1077,7 @@ impl SslManager {
         let st = self.state.lock();
         let idx = match Self::find_idx(&st.certs, key) {
             Some(i) => i,
-            None => return Err(json!({"msg": format!("ItemNotFoundForKey {key}"), "ret": 2})),
+            None => return Err(json!({"msg": "no found:", "ret": 1})),
         };
         let c = &st.certs[idx];
         let cert_bytes = unb64_std(&c.cert_base64).unwrap_or_default();

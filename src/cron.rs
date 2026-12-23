@@ -219,6 +219,10 @@ fn format_log_time(tz: &str, utc_ms: i64) -> String {
     local_from_utc_ms(tz, utc_ms).format("%Y/%m/%d %H:%M:%S").to_string()
 }
 
+pub(crate) fn format_local_seconds(tz: &str, fmt: &str, utc_secs: i64) -> String {
+    local_from_utc_ms(tz, utc_secs.saturating_mul(1000)).format(fmt).to_string()
+}
+
 // ---------------------------------------------------------------------------
 // Cron expression parser (5/6 fields, robfig/cron compatible subset)
 // ---------------------------------------------------------------------------
@@ -734,7 +738,7 @@ impl CronRuntime {
         });
     }
 
-    pub fn new(config: Arc<ConfigManager>, logs: Arc<LogStore>, data_dir: PathBuf) -> Arc<Self> {
+    pub fn new(config: Arc<ConfigManager>, logs: Arc<LogStore>, data_dir: PathBuf, pre_existing_data: bool) -> Arc<Self> {
         let path = data_dir.join("lucky_cron.lkcf");
         let mut state = CronState::default();
         state.logs.clear();
@@ -801,7 +805,7 @@ impl CronRuntime {
             }
         }
         if existing_boot_id.is_empty() {
-            baseline = true;
+            baseline = pre_existing_data;
         } else if existing_boot_id != boot_id {
             boot_due = true;
         }
@@ -827,6 +831,14 @@ impl CronRuntime {
             let now = now_ms();
             let mut st = rt.state.lock();
             st.logs.clear();
+            if baseline {
+                st.logs.push_back(CronLogEntry {
+                    log_content: "已建立本机启动基线，本次不执行开机任务，等待下次系统开机".into(),
+                    log_time: format_log_time(&tz, now),
+                    show_time: false,
+                    level: "info".into(),
+                });
+            }
             st.logs.push_back(CronLogEntry {
                 log_content: "ServiceStarted [cronTimeCheck]".into(),
                 log_time: format_log_time(&tz, now),
@@ -923,7 +935,9 @@ impl CronRuntime {
     }
 
     fn timezone(&self) -> String {
-        "Local".to_string()
+        let cfg = self.config.snapshot();
+        let tz = cfg.base().get("TimeZone").and_then(|v| v.as_str()).unwrap_or("");
+        if tz.is_empty() { "Asia/Shanghai".to_string() } else { tz.to_string() }
     }
 
     fn save_locked(&self, st: &CronState) {
@@ -1441,7 +1455,8 @@ impl CronRuntime {
     }
 
     pub fn boot_status(&self) -> Value {
-        json!({"ret": 0, "status": {"available": true, "reason": "ready"}})
+        let reason = self.boot_reason.lock().clone();
+        json!({"ret": 0, "status": {"available": true, "reason": reason}})
     }
 
     pub fn odhcpd_clients(&self) -> Value {

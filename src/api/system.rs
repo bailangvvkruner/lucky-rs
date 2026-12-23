@@ -1,4 +1,4 @@
-use super::{page_params, parse_body, q, q_bool};
+use super::{compat, page_params, parse_body, q, q_bool};
 use crate::config::{map_defaults, RootConfig};
 use crate::state::AppState;
 use crate::util::{decode_base64, json_str, now_string, now_unix, ok, parse_bool, random_key};
@@ -1055,18 +1055,7 @@ pub async fn history(State(state): State<Arc<AppState>>, uri: Uri) -> Response {
     let legacy_sample = |item: &Value| -> Value {
         let t = item.get("time").and_then(|v| v.as_i64()).unwrap_or(0);
         let st = item.get("status").cloned().unwrap_or(json!({}));
-        json!({
-            "Time": t,
-            "SystemCPUPercent": st.get("usedCPU").and_then(|v| v.as_str()).and_then(|s| s.trim_end_matches('%').parse::<f64>().ok()).unwrap_or(0.0),
-            "ProcessCPUPercent": st.get("currentProcessUsedCPU").and_then(|v| v.as_str()).and_then(|s| s.trim_end_matches('%').parse::<f64>().ok()).unwrap_or(0.0),
-            "ProcessUsedMem": st.get("processUsedMem").cloned().unwrap_or(json!(0)),
-            "TotalMem": st.get("totleMem").cloned().unwrap_or(json!(0)),
-            "UsedMem": st.get("usedMem").cloned().unwrap_or(json!(0)),
-            "NetInTransfer": st.get("netin").cloned().unwrap_or(json!(0)),
-            "NetOutTransfer": st.get("netout").cloned().unwrap_or(json!(0)),
-            "NetInSpeed": st.get("lastNetInSpeed").cloned().unwrap_or(json!(0)),
-            "NetOutSpeed": st.get("lastNetOutSpeed").cloned().unwrap_or(json!(0)),
-        })
+        compat::legacy_status_sample(&st, t)
     };
     if start == 0 {
         let samples: Vec<Value> = hist.iter().map(&legacy_sample).collect();
@@ -1122,8 +1111,16 @@ pub async fn history_clear(State(state): State<Arc<AppState>>) -> Response {
     Json(json!({"msg": "ok", "ret": 0})).into_response()
 }
 
-pub async fn history_process_ranks() -> Response {
-    Json(json!({"ret": 0, "list": [], "ranks": []})).into_response()
+pub async fn history_process_ranks(uri: Uri) -> Response {
+    let start = q(&uri, "start").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    let end = q(&uri, "end").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    if start <= 0 || end <= 0 || end < start {
+        return Json(json!({"msg": "invalid time range", "ret": 1})).into_response();
+    }
+    if end - start > 8_027_008_i64 {
+        return Json(json!({"msg": "query range exceeds 93 days", "ret": 1})).into_response();
+    }
+    Json(json!({"available": false, "cpuPeak": null, "memoryPeak": null, "ret": 0})).into_response()
 }
 
 pub async fn status_ws(ws: WebSocketUpgrade, State(state): State<Arc<AppState>>) -> Response {
@@ -1614,10 +1611,28 @@ pub async fn frontend_preferences(State(state): State<Arc<AppState>>, body: Byte
     Json(json!({"ret": 0, "preferences": prefs})).into_response()
 }
 
+fn client_identity_public(normalized: &Value, rules_null: bool) -> Value {
+    let default_rule = normalized.get("defaultRule").cloned().unwrap_or_else(|| json!({}));
+    let mut dr = serde_json::Map::new();
+    if let Some(o) = default_rule.as_object() {
+        for k in ["action", "ipMode", "trustedProxyCIDRs", "clientIPHeaders", "authHeader"] {
+            if let Some(v) = o.get(k) { dr.insert(k.to_string(), v.clone()); }
+        }
+    }
+    let rules = if rules_null { Value::Null } else { normalized.get("rules").cloned().unwrap_or_else(|| json!([])) };
+    json!({
+        "version": normalized.get("version").cloned().unwrap_or_else(|| json!(1)),
+        "rules": rules,
+        "defaultRule": Value::Object(dr)
+    })
+}
+
 pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     if body.is_empty() {
         let cfg = state.config.snapshot();
-        let stored = cfg.value.get("clientIdentity").cloned().unwrap_or_else(|| {
+        let stored_raw = cfg.value.get("clientIdentity").filter(|v| v.is_object()).cloned();
+        let rules_null = stored_raw.as_ref().and_then(|v| v.get("rules")).map(|v| v.is_null()).unwrap_or(true);
+        let stored = stored_raw.unwrap_or_else(|| {
             json!({
                 "version": 1,
                 "defaultRule": {
@@ -1628,8 +1643,9 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
                 "rules": []
             })
         });
-        let config = crate::proxy::clientip::normalize_identity_config(&stored);
-        let revision = cfg.value.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(1);
+        let normalized = crate::proxy::clientip::normalize_identity_config(&stored);
+        let config = client_identity_public(&normalized, rules_null);
+        let revision = cfg.value.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(2);
         let global = cfg
             .value
             .get("globalTrustedProxyCIDRs")
@@ -1656,7 +1672,7 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
     let config_in = config_val.unwrap();
     let mut normalized = crate::proxy::clientip::normalize_identity_config(&config_in);
     let current_cfg = state.config.snapshot();
-    let current_rev = current_cfg.value.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(1);
+    let current_rev = current_cfg.value.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(2);
     if expected_rev != current_rev {
         return Response::builder()
             .status(StatusCode::CONFLICT)
@@ -1719,13 +1735,16 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
     if let Err(e) = crate::proxy::clientip::validate_identity_config(&normalized) {
         return Json(json!({"ret": 1, "msg": e})).into_response();
     }
-    let normalized_c = normalized.clone();
+    let rules_null = config_in.get("rules").map(|v| v.is_null()).unwrap_or(true);
+    let mut stored = normalized.clone();
+    if rules_null { stored["rules"] = Value::Null; }
+    let normalized_c = stored.clone();
     let current_rev_c = current_rev;
     let res = state
         .config
         .update(move |root| {
             let obj = root.as_object_mut().ok_or_else(|| anyhow::anyhow!("bad root"))?;
-            let live_rev = obj.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(1);
+            let live_rev = obj.get("clientIdentityRevision").and_then(|v| v.as_u64()).unwrap_or(2);
             if live_rev != current_rev_c {
                 anyhow::bail!("revision conflict");
             }
@@ -1740,7 +1759,7 @@ pub async fn clientidentity(State(state): State<Arc<AppState>>, body: Bytes) -> 
             let global = cfg.value.get("globalTrustedProxyCIDRs").cloned().unwrap_or_else(|| json!([]));
             Json(json!({
                 "ret": 0,
-                "config": normalized,
+                "config": client_identity_public(&stored, rules_null),
                 "revision": revision,
                 "globalTrustedProxyCIDRs": global
             }))
@@ -1789,16 +1808,26 @@ pub async fn account_recovery() -> Response {
     Json(json!({"ret": 0, "available": false, "status": "unavailable"})).into_response()
 }
 
-pub async fn firewall_status(_state: State<Arc<AppState>>) -> Response {
-    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, false);
-    Json(json!({
-        "ret": 0,
-        "status": {
-            "backend": "",
-            "detectedAt": now,
-            "lastChecked": now,
-            "state": "unavailable"
+pub async fn firewall_status() -> Response {
+    let now = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, false);
+    let mut tools = Vec::new();
+    for name in ["iptables", "ip6tables"] {
+        if let Ok(out) = std::process::Command::new(name).arg("--version").output() {
+            if out.status.success() {
+                let ver = String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().to_string();
+                if !ver.is_empty() { tools.push(json!({"name": name, "version": ver})); }
+            }
         }
-    }))
-    .into_response()
+    }
+    let backend = if tools.iter().any(|t| t.get("name").and_then(|v| v.as_str()) == Some("iptables")) { "iptables" } else { "" };
+    let state = if backend.is_empty() { "unavailable" } else { "ready" };
+    let mut status = json!({
+        "backend": backend,
+        "tools": tools,
+        "detectedAt": now,
+        "lastChecked": now,
+        "state": state
+    });
+    if backend.is_empty() { status["tools"] = json!([]); }
+    Json(json!({"ret": 0, "status": status})).into_response()
 }

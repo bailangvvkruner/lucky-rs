@@ -49,7 +49,7 @@ pub(super) fn plain(status: StatusCode, body: &str) -> Response {
 }
 
 pub(super) fn plain_404_ok() -> Response {
-    plain(StatusCode::NOT_FOUND, "Are you ok？")
+    plain(StatusCode::NOT_FOUND, "Are you ok？\n")
 }
 
 pub(super) fn json_status(status: StatusCode, v: Value) -> Response {

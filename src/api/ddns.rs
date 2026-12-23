@@ -161,7 +161,7 @@ pub async fn legacy_task(State(state): State<Arc<AppState>>, method: Method, uri
     if method == Method::PUT {
         return legacy_alter(State(state), uri, body).await;
     }
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 pub async fn legacy_alter(State(state): State<Arc<AppState>>, uri: Uri, body: Bytes) -> Response {
@@ -223,7 +223,7 @@ pub async fn ipsection_expanded(State(state): State<Arc<AppState>>, uri: Uri) ->
 
 pub async fn query_task(State(state): State<Arc<AppState>>, Path(key): Path<String>) -> Response {
     if key.is_empty() {
-        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+        return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response();
     }
     match state.ddns.query_task(&key) {
         Some(task) => resp(json!({"ret": 0, "task": task})),

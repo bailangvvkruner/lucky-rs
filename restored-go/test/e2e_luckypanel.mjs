@@ -201,7 +201,7 @@ try {
       ['DELETE', '/api/backgrounds', undefined],
     ]) {
       r = await api(m, p, { body });
-      check(`wrong method unauth ${m} ${p} plain 404`, r.status === 404 && r.text === 'Are you ok？', `${r.status} ${r.text.slice(0, 80)}`);
+      check(`wrong method unauth ${m} ${p} plain 404`, r.status === 404 && r.text.trim() === 'Are you ok？', `${r.status} ${r.text.slice(0, 80)}`);
     }
   }
 
@@ -224,7 +224,7 @@ try {
     check('about-content GET custom persisted', r.status === 200 && r.json?.version === 7 &&
       r.json?.display?.maxPromotionItems === 2 && r.json?.cards?.[0]?.title === 'Hello', r.text.slice(0, 200));
     r = await api('POST', '/api/about-content', { token, body: customAbout });
-    check('about-content POST 404 plain', r.status === 404 && r.text === 'Are you ok？', `${r.status} ${r.text}`);
+    check('about-content POST 404 plain', r.status === 404 && r.text.trim() === 'Are you ok？', `${r.status} ${r.text}`);
   }
 
   // ------------------------------------------------------------------ directory pins

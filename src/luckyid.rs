@@ -697,7 +697,7 @@ fn plain_404() -> Response {
     Response::builder()
         .status(StatusCode::NOT_FOUND)
         .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
-        .body(Body::from("Are you ok？"))
+        .body(Body::from("Are you ok？\n"))
         .unwrap()
 }
 

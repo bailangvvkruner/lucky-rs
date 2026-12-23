@@ -4219,16 +4219,16 @@ fn ws_plain_not_found() -> Response {
     Response::builder()
         .status(StatusCode::NOT_FOUND)
         .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
-        .body(Body::from("Are you ok？"))
+        .body(Body::from("Are you ok？\n"))
         .unwrap()
 }
 
 pub async fn human_verification() -> Response {
-    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "human verification is unavailable", "ret": 1}))).into_response()
+    ws_plain_not_found()
 }
 
 pub async fn removed_route_404() -> Response {
-    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "openapi update is unavailable", "ret": 1}))).into_response()
+    ws_plain_not_found()
 }
 
 fn ws_rule_exists(cfg: &crate::config::RootConfig, rule_key: &str) -> Option<Value> {

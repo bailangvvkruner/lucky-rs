@@ -266,35 +266,65 @@ pub async fn status_history_config(State(state): State<Arc<AppState>>, body: Byt
     Json(json!({"meta": meta, "ret": 0})).into_response()
 }
 
+pub(crate) fn legacy_percent(v: Option<&Value>) -> f64 {
+    match v {
+        Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0),
+        Some(Value::String(s)) => s.trim().trim_end_matches('%').parse::<f64>().unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+pub(crate) fn legacy_mem_bytes(v: Option<&Value>) -> Value {
+    match v {
+        Some(Value::Number(n)) => json!(n.as_u64().or_else(|| n.as_f64().map(|f| f as u64)).unwrap_or(0)),
+        Some(Value::String(s)) => {
+            let t = s.trim();
+            let lower = t.to_ascii_lowercase();
+            let (num, mul) = if let Some(x) = lower.strip_suffix("mb") {
+                (x, 1024.0 * 1024.0)
+            } else if let Some(x) = lower.strip_suffix("gb") {
+                (x, 1024.0 * 1024.0 * 1024.0)
+            } else if let Some(x) = lower.strip_suffix("kb") {
+                (x, 1024.0)
+            } else if let Some(x) = lower.strip_suffix('b') {
+                (x, 1.0)
+            } else {
+                (lower.as_str(), 1.0)
+            };
+            json!((num.trim().parse::<f64>().unwrap_or(0.0) * mul) as u64)
+        }
+        _ => json!(0),
+    }
+}
+
+pub(crate) fn legacy_status_sample(d: &Value, time: i64) -> Value {
+    json!({
+        "Time": time,
+        "SystemCPUPercent": legacy_percent(d.get("usedCPU").or_else(|| d.get("cpuPercent")).or_else(|| d.get("systemCpuPercent"))),
+        "ProcessCPUPercent": legacy_percent(d.get("currentProcessUsedCPU").or_else(|| d.get("processCpuPercent"))),
+        "ProcessUsedMem": legacy_mem_bytes(d.get("processUsedMem").or_else(|| d.get("memoryBytes"))),
+        "TotalMem": d.get("totleMem").or_else(|| d.get("totalMem")).cloned().unwrap_or(json!(0)),
+        "UsedMem": d.get("usedMem").cloned().unwrap_or(json!(0)),
+        "NetInTransfer": d.get("netin").or_else(|| d.get("NetInTransfer")).cloned().unwrap_or(json!(0)),
+        "NetOutTransfer": d.get("netout").or_else(|| d.get("NetOutTransfer")).cloned().unwrap_or(json!(0)),
+        "NetInSpeed": d.get("lastNetInSpeed").or_else(|| d.get("NetInSpeed")).cloned().unwrap_or(json!(0)),
+        "NetOutSpeed": d.get("lastNetOutSpeed").or_else(|| d.get("NetOutSpeed")).cloned().unwrap_or(json!(0)),
+    })
+}
+
 pub async fn status_history_legacy(State(state): State<Arc<AppState>>) -> Response {
     let hist = state.status_history.lock().clone();
     let mut data: Vec<Value> = Vec::new();
     for item in &hist {
-        let t = item.get("time").and_then(|v| v.as_u64()).unwrap_or(0);
+        let t = item.get("time").and_then(|v| v.as_i64()).unwrap_or(0);
         let st = item.get("status").cloned().unwrap_or(json!({}));
-        data.push(json!({
-            "Time": t,
-            "SystemCPUPercent": st.get("cpuPercent").or_else(|| st.get("systemCpuPercent")).cloned().unwrap_or(json!(0)),
-            "ProcessCPUPercent": st.get("processCpuPercent").cloned().unwrap_or(json!(0)),
-            "ProcessUsedMem": st.get("processUsedMem").or_else(|| st.get("memoryBytes")).cloned().unwrap_or(json!(0)),
-            "TotalMem": st.get("totalMem").cloned().unwrap_or(json!(0)),
-            "UsedMem": st.get("usedMem").cloned().unwrap_or(json!(0)),
-            "NetInTransfer": 0, "NetOutTransfer": 0, "NetInSpeed": 0, "NetOutSpeed": 0
-        }));
+        data.push(legacy_status_sample(&st, t));
     }
     if data.is_empty() {
         let s = state.status.status();
         let d = s.get("data").cloned().unwrap_or(json!({}));
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        data.push(json!({
-            "Time": now,
-            "SystemCPUPercent": d.get("cpuPercent").or_else(|| d.get("systemCpuPercent")).cloned().unwrap_or(json!(0)),
-            "ProcessCPUPercent": d.get("processCpuPercent").cloned().unwrap_or(json!(0)),
-            "ProcessUsedMem": d.get("processUsedMem").or_else(|| d.get("memoryBytes")).cloned().unwrap_or(json!(0)),
-            "TotalMem": d.get("totalMem").cloned().unwrap_or(json!(0)),
-            "UsedMem": d.get("usedMem").cloned().unwrap_or(json!(0)),
-            "NetInTransfer": 0, "NetOutTransfer": 0, "NetInSpeed": 0, "NetOutSpeed": 0
-        }));
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+        data.push(legacy_status_sample(&d, now));
     }
     Json(json!({"data": data, "ret": 0})).into_response()
 }
@@ -335,7 +365,8 @@ pub async fn webdav_lastlogs(State(state): State<Arc<AppState>>) -> Response {
 pub async fn firewall_unsupported() -> Response {
     (
         StatusCode::NOT_FOUND,
-        Json(json!({"code": "unsupported", "msg": "firewall recovery backend is unavailable on this platform", "ret": 1})),
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        "Are you ok？\n",
     )
         .into_response()
 }
@@ -397,6 +428,9 @@ pub async fn update_upload(State(_state): State<Arc<AppState>>, headers: axum::h
 
 pub async fn update_cancel() -> Response {
     let mut st = UPDATE_STATE.lock();
+    if st.task.is_none() {
+        return Json(json!({"code": "task_changed", "ret": 1})).into_response();
+    }
     st.task = None;
     Json(json!({"ret": 0})).into_response()
 }
@@ -468,7 +502,12 @@ pub async fn update_online_probe(body: Bytes) -> Response {
 
 pub async fn update_task_get() -> Response {
     let st = UPDATE_STATE.lock();
-    Json(json!({"ret": 0, "task": st.task.clone()})).into_response()
+    Json(json!({
+        "ret": 0,
+        "revision": chrono::Utc::now().timestamp_millis(),
+        "sources": ["upload", "url"],
+        "task": st.task.clone()
+    })).into_response()
 }
 
 pub async fn update_task_delete(axum::extract::Path(id): axum::extract::Path<String>) -> Response {
@@ -483,7 +522,8 @@ pub async fn update_task_delete(axum::extract::Path(id): axum::extract::Path<Str
 
 pub async fn update_status_get() -> Response {
     let st = UPDATE_STATE.lock();
-    Json(json!({"error": "", "ret": 0, "upgrade": null, "task": st.task.clone()})).into_response()
+    let _ = &st.task;
+    Json(json!({"error": "", "ret": 0, "upgrade": null})).into_response()
 }
 
 pub async fn natdetect_ws(State(state): State<Arc<AppState>>, req: axum::extract::Request) -> Response {
@@ -544,7 +584,12 @@ pub async fn account_recovery_method(method: Method) -> Response {
     if method == Method::POST {
         (StatusCode::FORBIDDEN, Json(json!({"code": "unavailable", "ret": 1}))).into_response()
     } else {
-        (StatusCode::METHOD_NOT_ALLOWED, Json(json!({"code": "method_not_allowed", "ret": 1}))).into_response()
+        (
+            StatusCode::NOT_FOUND,
+            [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+            "Are you ok？\n",
+        )
+            .into_response()
     }
 }
 

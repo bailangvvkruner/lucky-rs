@@ -2155,7 +2155,7 @@ pub fn handle_with_manager(
     if seg_ref.len() == 2 && seg_ref[0] == "portal" && seg_ref[1] == "target" && method == "GET" {
         return ctx.handle_portal_target();
     }
-    IpfOut::Plain(404, "Are you ok？".into())
+    IpfOut::Plain(404, "Are you ok？\n".into())
 }
 
 // ---------------------------------------------------------------------------
@@ -4279,12 +4279,12 @@ impl<'a> ApiCtx<'a> {
             if seg.len() == 2 && seg[1] == "last" && self.method == "GET" {
                 return self.handle_port_trap_logs_last();
             }
-            return IpfOut::Plain(404, "Are you ok？".into());
+            return IpfOut::Plain(404, "Are you ok？\n".into());
         }
         if seg.len() >= 1 && seg[0] == "blockedips" {
             return self.handle_port_trap_blocked(&seg[1..]);
         }
-        IpfOut::Plain(404, "Are you ok？".into())
+        IpfOut::Plain(404, "Are you ok？\n".into())
     }
 
     fn handle_port_trap_blocked(&self, seg: &[&str]) -> IpfOut {
@@ -4315,7 +4315,7 @@ impl<'a> ApiCtx<'a> {
         if seg.len() == 1 && self.method == "DELETE" {
             return self.handle_blocked_ip_delete(seg[0]);
         }
-        IpfOut::Plain(404, "Are you ok？".into())
+        IpfOut::Plain(404, "Are you ok？\n".into())
     }
 
     fn handle_port_trap_stats(&self) -> IpfOut {

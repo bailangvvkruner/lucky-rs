@@ -719,20 +719,19 @@ impl StorageManager {
         json!({"lastLogs": last, "ret": 0})
     }
 
-    pub fn aliyunpan_auth(&self, cburl: Option<String>) -> Value {
+    pub fn aliyunpan_auth(&self, cburl: Option<String>, lkurl: Option<String>) -> Value {
         let key = random_alnum(32);
-        let cb = cburl.filter(|s| !s.is_empty()).unwrap_or_else(|| "https://66666.host/aliyun/callback".into());
+        let cb = cburl.unwrap_or_default();
+        let lk = lkurl.unwrap_or_default();
         let created = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
         {
             let mut st = self.state.lock();
             st.auth_keys.insert(key.clone(), AuthState { cburl: cb.clone(), created, token: None });
         }
-        let encoded_cb = url::form_urlencoded::byte_serialize(cb.as_bytes()).collect::<String>();
-        let state_param = url::form_urlencoded::byte_serialize(format!("api/storagemanagement/aliyunpan_auth_post/{key}").as_bytes()).collect::<String>();
+        let state_param = format!("{lk}api/storagemanagement/aliyunpan_auth_post/{key}");
         let u = format!(
-            "https://openapi.alipan.com/oauth/authorize?client_id=39711a00367b490ca1e76912619e429a&redirect_uri={encoded_cb}&scope=user:base,file:all:read,file:all:write&response_type=code&relogin=true&state={state_param}"
+            "https://openapi.alipan.com/oauth/authorize?client_id=39711a00367b490ca1e76912619e429a&redirect_uri={cb}&scope=user:base,file:all:read,file:all:write&response_type=code&relogin=true&state={state_param}"
         );
-        self.add_log("info", format!("aliyunpan auth requested [{}]", key));
         json!({"key": key, "ret": 0, "url": u})
     }
 

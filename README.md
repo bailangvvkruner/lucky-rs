@@ -29,6 +29,7 @@ All compilation is intended to run in separate Docker containers; the repository
 ```bash
 ./scripts/docker-build.sh          # builds static musl image + exports dist/lucky-rs-linux-x86_64-musl (UPX-packed when upx is available)
 ./scripts/docker-e2e.sh            # builds e2e image and runs core + HTTP/3 suites inside Docker
+./scripts/docker-vm-test.sh        # boots OpenWrt x86_64 in QEMU inside Docker and smoke-tests lucky-rs (KVM when /dev/kvm is available)
 
 docker build --target runtime -t lucky-rs .
 docker run -p 16601:16601 -p 16601:16601/udp -v lucky-data:/data lucky-rs
@@ -52,13 +53,21 @@ cp style.css ../web/static/wasm/style.css
 
 `wasm-ui/Cargo.lock` is committed for reproducible builds (Yew 0.21, wasm-bindgen 0.2.130, web-sys/js-sys 0.3.107, gloo-net 0.6, rsa 0.9, vt100 0.15). The backend serves `/lucky/static/wasm/*` with `no-cache` so a rebuilt UI is picked up immediately.
 
-`docker-build.sh` / `docker-e2e.sh` talk to the mounted Docker daemon (`DOCKER_HOST=unix:///var/run/docker.sock` by default). Build layers and Cargo caches live in the Docker daemon, not in `target/`.
+`docker-build.sh` / `docker-e2e.sh` / `docker-vm-test.sh` talk to the mounted Docker daemon (`DOCKER_HOST=unix:///var/run/docker.sock` by default). Build layers and Cargo caches live in the Docker daemon, not in `target/`.
+
+### OpenWrt x86_64 VM system test (Docker; KVM optional)
+
+`./scripts/docker-vm-test.sh` builds the `vm-test` target (`node:22-bookworm-slim` + `qemu-system-x86` + `e2fsprogs`) and runs `scripts/test-openwrt-vm.mjs` inside the container. The Docker host only needs Docker and, for hardware acceleration, a usable `/dev/kvm` (VT-x/AMD-V + the host kernel's `kvm_intel`/`kvm_amd` modules); QEMU itself is never installed on the host. The wrapper passes `--device /dev/kvm` automatically when possible and falls back to TCG when it is absent; inside the guest, KVM runs with `kernel-irqchip=split` (required on nested-KVM hosts).
+
+The test downloads and caches an OpenWrt x86_64 combined image (default OpenWrt 24.10.4; override with `OPENWRT_IMAGE=/path/to/openwrt.img[.gz]` or `OPENWRT_IMAGE_URL=...`), injects `dist/lucky-rs-linux-x86_64-musl`, `web/` and `scripts/openwrt/lucky.init` through an ext4 share disk, starts the procd service, and verifies `/LoginPageConfig` plus the official UI served from `/etc/lucky-web`. Use `OPENWRT_VM_ACCEL=kvm|tcg` to force an accelerator and `OPENWRT_VM_KEEP=1` to keep the serial log/workdir on failure.
+
+Non-native targets: x86 KVM cannot accelerate aarch64. Raspberry Pi / ARM / RISC-V validation stays on the existing static `qemu-user` path (`qemu-aarch64-static`, `qemu-arm-static`, `qemu-riscv64-static`) or real hardware; `qemu-system-arm` is included in the `vm-test` image for optional TCG full-system experiments.
 
 ### Release profile and binary size
 
-The release profile uses `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"` and `strip = true` to keep full data-plane throughput. Prebuilt Linux x86_64 musl artifacts are published at [Release v3.10.0-rs](https://github.com/bailangvvkruner/lucky-rs/releases/tag/v3.10.0-rs) (`lucky-rs-linux-x86_64-musl`, `lucky-rs-linux-x86_64-musl.raw`, `SHA256SUMS.txt`).
+The release profile uses `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"` and `strip = true` to keep full data-plane throughput. Prebuilt Linux artifacts are published at [Release v3.10.0-rs](https://github.com/bailangvvkruner/lucky-rs/releases/tag/v3.10.0-rs): `lucky-rs-linux-x86_64-musl` (+ `.raw`), `lucky-rs-linux-aarch64-musl`, `lucky-rs-linux-armv7-musleabihf`, `lucky-rs-linux-riscv64-musl`, `lucky-restored-go-linux-amd64` and `SHA256SUMS.txt`.
 
-The final uncompressed static musl ELF is **34,533,792 bytes (~32.9 MiB)** (`dist/lucky-rs-linux-x86_64-musl.raw`, SHA-256 `d29b13215902d96f84a147e743c7d526ce12520da913f56f4aad088f656d851c`). `upx --best --lzma` (UPX 5.3.1) packs the deployable `dist/lucky-rs-linux-x86_64-musl` to **9,421,248 bytes (~9.0 MiB, 27.28% of raw)** (SHA-256 `0a20af6b30b39c565f998223ae5078dd6566ffa8bb49897db162b7519ef1c8c7`, `upx -t` OK). The raw binary is preserved alongside it for benchmarking or maximum startup speed; set `LUCKY_UPX=0` to skip packing in `scripts/docker-build.sh`. Measured spawn-to-ready time on this 2 vCPU container (fresh data dir, first `/LoginPageConfig` 200, median of 3): **962 ms raw**, **1,926 ms UPX**; after startup there is no steady-state throughput penalty. LogsCenter zstd compression/decompression is statically linked through the Rust `zstd` crate, so the static binary has no `libzstd.so.1` runtime dependency. An earlier `opt-level = "s"` trial shrank the ELF by ~28% but lost ~19% on the HTTP/1.1 text fast-path benchmark (84k → 67k req/s), so it was not kept. Idle RSS on this container (fresh data dir, `/LoginPageConfig` ready + 400 ms): **29,472 kB (~28.8 MiB) raw** (`RssAnon` 7,424 kB, `RssFile` 22,048 kB) and **27,632 kB (~27.0 MiB) UPX** (`RssAnon` 13,628 kB, UPX unpack buffer `RssShmem` 13,992 kB); this remains below restored-go (~29 MiB) and the official binary (~103 MiB). The idle working set benefits from lazy parsing of large embedded JSON catalogs and is not pre-touched by web assets.
+The final uncompressed static musl ELF is **34,541,408 bytes (~32.9 MiB)** (`dist/lucky-rs-linux-x86_64-musl.raw`, SHA-256 `2b37362bff96e3612cab2ce8e49e3198868e95c996f353639fffd4001a084cab`). `upx --best --lzma` (UPX 5.3.1) packs the deployable `dist/lucky-rs-linux-x86_64-musl` to **9,421,172 bytes (~9.0 MiB, 27.28% of raw)** (SHA-256 `5a753ea7837d40ef7905ee36b287fc4491524fdbaf628091f0c811370da8d237`, `upx -t` OK). The raw binary is preserved alongside it for benchmarking or maximum startup speed; set `LUCKY_UPX=0` to skip packing in `scripts/docker-build.sh`. Measured spawn-to-ready time on this 2 vCPU container (fresh data dir, first `/LoginPageConfig` 200, median of 3): **939 ms raw**, **2,100 ms UPX**; after startup there is no steady-state throughput penalty. LogsCenter zstd compression/decompression is statically linked through the Rust `zstd` crate, so the static binary has no `libzstd.so.1` runtime dependency. An earlier `opt-level = "s"` trial shrank the ELF by ~28% but lost ~19% on the HTTP/1.1 text fast-path benchmark (84k → 67k req/s), so it was not kept. Idle RSS on this container (fresh data dir, `/LoginPageConfig` ready + 400 ms): **29,472 kB (~28.8 MiB) raw** (`RssAnon` 7,424 kB, `RssFile` 22,048 kB) and **27,632 kB (~27.0 MiB) UPX** (`RssAnon` 13,628 kB, UPX unpack buffer `RssShmem` 13,992 kB); this remains below restored-go (~29 MiB) and the official binary (~103 MiB). The idle working set benefits from lazy parsing of large embedded JSON catalogs and is not pre-touched by web assets.
 
 ### Runtime distro compatibility
 
@@ -68,7 +77,7 @@ The final uncompressed static musl ELF is **34,533,792 bytes (~32.9 MiB)** (`dis
 - `ubuntu:20.04`, `ubuntu:22.04`, `ubuntu:24.04` (glibc)
 - `debian:12-slim`, `debian:13-slim` (glibc)
 
-All six passed. The workspace container's Docker daemon is reachable again (Engine 29.6.1, API 1.55); the final artifacts are built directly with `scripts/build-openwrt.sh` + UPX and verified natively, while `Dockerfile` and `scripts/docker-*` remain for daemon-enabled hosts. The prebuilt `lucky-rs:runtime` image has not yet been rebuilt with the final binary. A dynamically linked glibc build is not shipped because it would not run on Alpine; only the static musl artifact is distributed. The binary is currently built for `x86_64` Linux; ARM/MIPS routers need a target rebuild. The data plane auto-detects io_uring: when `io_uring_setup` is available it uses monoio, and in containers whose seccomp blocks io_uring (including the default Docker profile) it transparently falls back to Tokio/epoll. HTTP/3 needs UDP access to the listen port. To exercise io_uring inside Docker, start the container with `--security-opt seccomp=unconfined`; the host kernel must have io_uring enabled (`kernel.io_uring_disabled=0`).
+All six passed. The workspace container's Docker daemon is reachable again (Engine 29.6.1, API 1.55); the final artifacts are built directly with `scripts/build-openwrt.sh` + UPX and verified natively, while `Dockerfile` and `scripts/docker-*` remain for daemon-enabled hosts. The prebuilt `lucky-rs:runtime` image has not yet been rebuilt with the final binary. A dynamically linked glibc build is not shipped because it would not run on Alpine; only the static musl artifact is distributed. Prebuilt artifacts cover `x86_64` (OpenWrt x86 / generic PC) and, via `scripts/build-cross.sh`, static `aarch64` (Raspberry Pi 3/4/5 64-bit), `armv7` (Pi 2/3/4 32-bit) and `riscv64` binaries; see [Cross-compiling for Raspberry Pi / ARM / RISC-V](#cross-compiling-for-raspberry-pi--arm--riscv). The data plane auto-detects io_uring: when `io_uring_setup` is available it uses monoio, and in containers whose seccomp blocks io_uring (including the default Docker profile) it transparently falls back to Tokio/epoll. HTTP/3 needs UDP access to the listen port. To exercise io_uring inside Docker, start the container with `--security-opt seccomp=unconfined`; the host kernel must have io_uring enabled (`kernel.io_uring_disabled=0`).
 
 ### Benchmarks (final static musl raw artifact)
 
@@ -89,7 +98,7 @@ HTTP/3 QUIC (`examples/h3_bench`, 16 persistent connections, 2 s per workload):
 | fileServer 8 KiB file | 17,002 | 0 | **8,497** | 139.28 MB in 2.00 s (~69.6 MB/s) |
 | reverseproxy | 8,800 | 0 | **4,396** | local Node.js HTTP/1.1 upstream; upstream/client-bound |
 
-Startup (spawn to first admin HTTP 200, fresh data dir, median of 3): raw **757 ms**, UPX **1,690 ms**. SHA-256: `lucky-rs-linux-x86_64-musl.raw` `f01ee3cbce75ae1616e6d873b8c96b9b509608dce6b9b86f40f8151b1cb44d22`; `lucky-rs-linux-x86_64-musl` `5b1646660de34c767736a3a7716846c825a72db226c40e9c9d50ec284f73c6a2`; `h3_client` `06b30688816bae4cfe45162391763e3c3c9e39b59da5c6609efe899e1f90b69f`; `h3_bench` `0dbc9699195e191b5c97f1761d9bf1240fb22aeca8a25beba2dc61dd00a77e9f`. Reproduce with `LUCKY_LISTEN=127.0.0.1:19652 LUCKY_DATA_DIR=/tmp/bench-data LUCKY_WEB_DIR=./web node tests/bench.mjs http://127.0.0.1:19652/lucky/ 64 5` and `cargo build --release --example h3_bench`.
+Startup (spawn to first admin HTTP 200, fresh data dir, median of 3, current final artifact): raw **939 ms**, UPX **2,100 ms**. SHA-256: `lucky-rs-linux-x86_64-musl.raw` `2b37362bff96e3612cab2ce8e49e3198868e95c996f353639fffd4001a084cab`; `lucky-rs-linux-x86_64-musl` `5a753ea7837d40ef7905ee36b287fc4491524fdbaf628091f0c811370da8d237`; `h3_client` `06b30688816bae4cfe45162391763e3c3c9e39b59da5c6609efe899e1f90b69f`; `h3_bench` `0dbc9699195e191b5c97f1761d9bf1240fb22aeca8a25beba2dc61dd00a77e9f`. Reproduce with `LUCKY_LISTEN=127.0.0.1:19652 LUCKY_DATA_DIR=/tmp/bench-data LUCKY_WEB_DIR=./web node tests/bench.mjs http://127.0.0.1:19652/lucky/ 64 5` and `cargo build --release --example h3_bench`.
 
 ### Local toolchain (legacy fallback)
 
@@ -114,7 +123,31 @@ scp scripts/openwrt/lucky.init root@192.168.1.1:/etc/init.d/lucky
 ssh root@192.168.1.1 'chmod +x /usr/bin/lucky-rs /etc/init.d/lucky && /etc/init.d/lucky enable && /etc/init.d/lucky start'
 ```
 
-Set `LUCKY_WEB_DIR=/etc/lucky-web` and `LUCKY_DATA_DIR=/etc/lucky` if your firmware layout differs, or pass `-cd /etc/lucky`. Add a firewall redirect for port 16601 if WAN/LAN access to the admin UI is desired.
+`scripts/openwrt/lucky.init` passes `-cd /etc/lucky -web /etc/lucky-web` and sets `LUCKY_DATA_DIR` / `LUCKY_WEB_DIR`; pass `-cd` / `-web` manually if your firmware layout differs. Add a firewall redirect for port 16601 if WAN/LAN access to the admin UI is desired.
+
+### Cross-compiling for Raspberry Pi / ARM / RISC-V
+
+`scripts/build-cross.sh` builds fully static musl binaries for ARM and RISC-V Linux boards (OpenWrt, Raspberry Pi OS, Armbian, ...). It uses Zig as the cross C compiler and rustc's bundled `rust-lld` as the linker, so no distro cross-toolchain is required:
+
+```bash
+rustup target add aarch64-unknown-linux-musl armv7-unknown-linux-musleabihf riscv64gc-unknown-linux-musl
+./scripts/build-cross.sh aarch64 armv7 riscv64   # or: ./scripts/build-cross.sh (all targets)
+```
+
+| Target name | Rust target | Artifact in `dist/` | Typical hardware |
+| --- | --- | --- | --- |
+| `aarch64` | `aarch64-unknown-linux-musl` | `lucky-rs-linux-aarch64-musl` | Raspberry Pi 3/4/5 (64-bit), arm64 OpenWrt |
+| `armv7` | `armv7-unknown-linux-musleabihf` | `lucky-rs-linux-armv7-musleabihf` | Raspberry Pi 2/3/4 (32-bit), armv7 OpenWrt |
+| `riscv64` | `riscv64gc-unknown-linux-musl` | `lucky-rs-linux-riscv64-musl` | RISC-V 64 boards |
+| `x86_64` | `x86_64-unknown-linux-musl` | `lucky-rs-linux-x86_64-musl` | OpenWrt x86, generic PC |
+
+Notes:
+- `armv7` binaries are compiled for ARMv7-A with NEON/VFPv4 (`-mcpu=cortex_a7`), matching Raspberry Pi 2/3/4 32-bit and armv7 OpenWrt. Raspberry Pi 1 / Zero (ARMv6) is not supported by this target.
+- `scripts/zig-cross-cc.sh` wraps `zig cc` for a given `LUCKY_ZIG_TARGET` and drops GCC-only architecture flags (`-march/-mabi/-mfpu/-mfloat-abi`) that Zig's `cc` driver rejects; `scripts/rust-lld-cross.sh` links the final static binary with rustc's bundled `rust-lld`.
+- Pass `ZIG=/path/to/zig` if Zig is not on `PATH`, and `NO_DIST=1` to keep artifacts only under `target/<triple>/release/`. `LUCKY_ZIG_ARM_CPU` overrides the armv7 CPU model (default `cortex_a7`).
+- `aarch64` and `x86_64` use the release profile's fat LTO. `armv7` is built with thin LTO (`CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16`) because fat LTO for that target peaks above 5 GiB RSS on this 8 GiB build host. `riscv64` is built by `scripts/build-cross.sh` with LTO disabled, the `ring` crate at `opt-level=0` and ring's C crypto forced to `-O3`: this works around a rustc/LLVM riscv64 miscompilation of ring's Rust glue at opt-level >= 1 (TLS handshake records fail with bad MAC; reproduced with an isolated rustls server and fixed by the override). The riscv64 target also needs `-C target-feature=+crt-static` (applied automatically by the script).
+- The binaries are self-contained (no PT_INTERP, no glibc/libzstd dependency); copy the binary plus `web/` assets to the device, e.g. `scp dist/lucky-rs-linux-aarch64-musl root@pi:/usr/bin/lucky-rs`, `scp -r web root@pi:/etc/lucky-web`, and run with `LUCKY_WEB_DIR=/etc/lucky-web LUCKY_DATA_DIR=/etc/lucky lucky-rs`.
+- On an x86_64 host you can verify a cross binary with qemu-user: `qemu-aarch64-static dist/lucky-rs-linux-aarch64-musl --version` (`qemu-arm-static`, `qemu-riscv64-static`). The aarch64, armv7 and riscv64 builds are exercised under qemu-user with the restored-go core and g25 E2E suites (49 + 183 checks each).
 
 ## Run
 
@@ -230,6 +263,6 @@ web/               WASM shell + official v3.10.0 Vue SPA at official.html (/luck
 web/static/        prebuilt WASM assets and official Vue assets
 tests/             e2e*.mjs suites, parity fixtures/reports, UI acceptance, bench.mjs
 examples/          h3_client.rs, h3_bench.rs
-scripts/           build-env/build/build-openwrt/test-e2e*/parity-snapshot/parity-ui-smoke/ui-e2e/openwrt helpers
+scripts/           build-env/build/build-openwrt/build-cross/test-e2e*/parity-snapshot/parity-ui-smoke/ui-e2e/openwrt helpers
 vendor/dns-update  vendored dns-update 0.6.6 patched for static musl/OpenWRT
 ```

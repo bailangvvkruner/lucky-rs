@@ -96,8 +96,8 @@ async function getLogs(token, page = 1, pageSize = 100) {
   const r = await api('GET', `/api/cron/logs?page=${page}&pageSize=${pageSize}`, { token });
   return r.json;
 }
-// Default TimeZone follows Go time.Local (container UTC).
-const TZ_OFF = 0;
+// Official default base TimeZone is Asia/Shanghai (UTC+8).
+const TZ_OFF = 8 * 3600 * 1000;
 function tzParts(ms) {
   const d = new Date(ms + TZ_OFF);
   return { day: d.getUTCDay(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds(), date: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear() };
@@ -160,13 +160,13 @@ try {
   r = await api('GET', '/api/cron/groups/taskcount', { token });
   check('taskcount missing query defaults bucket 0', r.json?.ret === 0 && r.json?.count === 0, r.text);
   r = await api('GET', '/api/cron/groups/collapsed', { token });
-  check('GET groups/collapsed is 404 Are you ok？', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('GET groups/collapsed is 404 Are you ok？', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
   r = await api('GET', '/api/cron/nope', { token });
-  check('unknown cron route 404', r.status === 404 && r.text === 'Are you ok？', r.text);
+  check('unknown cron route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.text);
   r = await api('GET', '/api/cron/', { token });
-  check('trailing cron route 404', r.status === 404 && r.text === 'Are you ok？', r.text);
+  check('trailing cron route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.text);
   r = await api('POST', '/api/cron/dojobs', { token, body: {} });
-  check('wrong method cron route 404', r.status === 404 && r.text === 'Are you ok？', r.status + ' ' + r.text);
+  check('wrong method cron route 404', r.status === 404 && r.text.trim() === 'Are you ok？', r.status + ' ' + r.text);
 
   // logs initial (official fresh baseline ordering)
   let logs = (await api('GET', '/api/cron/logs', { token })).json;
@@ -373,13 +373,13 @@ try {
   const byName = Object.fromEntries(list.map(x => [x.Name, x]));
   const now = Date.now();
   const daily = byName['S Daily'];
-  check('daily NextRunAt matches next 03:30:05 Local', daily?.NextRunAt && Math.abs(daily.NextRunAt - nextDaily(3, 30, 5)) < 1500, `${daily?.NextRunAt} vs ${nextDaily(3,30,5)}`);
+  check('daily NextRunAt matches next 03:30:05 Asia/Shanghai', daily?.NextRunAt && Math.abs(daily.NextRunAt - nextDaily(3, 30, 5)) < 1500, `${daily?.NextRunAt} vs ${nextDaily(3,30,5)}`);
   const work = byName['S Work'];
   const wp = tzParts(work.NextRunAt);
-  check('workdays NextRunAt Mon-Fri 04:00:00 Local', work.NextRunAt > now && wp.day >= 1 && wp.day <= 5 && wp.hour === 4 && wp.minute === 0 && wp.second === 0, JSON.stringify(wp));
+  check('workdays NextRunAt Mon-Fri 04:00:00 Asia/Shanghai', work.NextRunAt > now && wp.day >= 1 && wp.day <= 5 && wp.hour === 4 && wp.minute === 0 && wp.second === 0, JSON.stringify(wp));
   const days = byName['S Days'];
   const dp = tzParts(days.NextRunAt);
-  check('custom days NextRunAt Mon/Wed/Fri 05:00:00 Local', days.NextRunAt > now && [1, 3, 5].includes(dp.day) && dp.hour === 5 && dp.minute === 0 && dp.second === 0, JSON.stringify(dp));
+  check('custom days NextRunAt Mon/Wed/Fri 05:00:00 Asia/Shanghai', days.NextRunAt > now && [1, 3, 5].includes(dp.day) && dp.hour === 5 && dp.minute === 0 && dp.second === 0, JSON.stringify(dp));
   const secs = byName['S Secs'];
   check('every-2-seconds NextRunAt boundary', secs.NextRunAt > now && secs.NextRunAt <= now + 2100 && secs.NextRunAt % 2000 === 0, `${secs.NextRunAt - now}ms mod=${secs.NextRunAt % 2000}`);
   const mins = byName['S Mins'];

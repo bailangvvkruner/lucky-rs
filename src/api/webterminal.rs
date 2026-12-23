@@ -32,7 +32,7 @@ fn parse_error() -> Response {
 }
 
 fn not_found() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 pub async fn sftp_root() -> Response {

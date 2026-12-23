@@ -585,7 +585,7 @@ pub async fn platform_deploy_status(State(state): State<Arc<AppState>>, Path((ke
 }
 
 pub async fn platform_deployment_get(State(_state): State<Arc<AppState>>, Path(_key): Path<String>) -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 pub async fn platform_deployment_put(State(state): State<Arc<AppState>>, Path(key): Path<String>, body: Bytes) -> Response {
@@ -620,7 +620,7 @@ pub async fn ssl_order_adjustment(State(state): State<Arc<AppState>>, body: Byte
 }
 
 pub async fn ssl_not_found() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 pub async fn ssl_client_auth_change() -> Response {
@@ -650,8 +650,6 @@ pub async fn ssl_client_auth(State(_state): State<Arc<AppState>>, uri: Uri, meth
         }
         return json_resp(json!({
             "directory": {
-                "default": {"mode": "off"},
-                "domains": [],
                 "revision": 0,
                 "cas": [],
                 "devices": [],
@@ -1250,7 +1248,7 @@ pub async fn storage_litelist(State(state): State<Arc<AppState>>) -> Response {
 
 pub async fn storage_upsert(State(state): State<Arc<AppState>>, method: Method, body: Bytes) -> Response {
     if method != Method::POST && method != Method::PUT {
-        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+        return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response();
     }
     let parsed: Value = match serde_json::from_slice::<Value>(&body) {
         Ok(v) => v,
@@ -1326,7 +1324,7 @@ pub async fn storage_enable(State(state): State<Arc<AppState>>, method: Method, 
             Err(msg) => json_resp(json!({"msg": msg, "ret": 1})),
         }
     } else {
-        (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+        (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
     }
 }
 
@@ -1342,7 +1340,7 @@ pub async fn storage_lastlogs(State(state): State<Arc<AppState>>) -> Response {
 
 pub async fn storage_order(State(state): State<Arc<AppState>>, method: Method, body: Bytes) -> Response {
     if method != Method::PUT && method != Method::POST {
-        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+        return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response();
     }
     let parsed: Value = match serde_json::from_slice::<Value>(&body) {
         Ok(v) => v,
@@ -1386,10 +1384,11 @@ pub async fn storage_order(State(state): State<Arc<AppState>>, method: Method, b
 
 pub async fn storage_aliyunpan_auth(State(state): State<Arc<AppState>>, method: Method, uri: Uri) -> Response {
     if method != Method::GET {
-        return (StatusCode::NOT_FOUND, "Are you ok？").into_response();
+        return (StatusCode::NOT_FOUND, "Are you ok？\n").into_response();
     }
     let cb = q(&uri, "cburl");
-    json_resp(state.storage.aliyunpan_auth(cb))
+    let lk = q(&uri, "lkurl");
+    json_resp(state.storage.aliyunpan_auth(cb, lk))
 }
 
 pub async fn storage_aliyunpan_auth_check(State(state): State<Arc<AppState>>, key: Option<Path<String>>, uri: Uri) -> Response {
@@ -1566,7 +1565,7 @@ pub async fn storage_root_op(
                 .unwrap_or_else(|| rel_from_body(&b, "path"));
             json_resp(state.storage.root_delete(&key, &rel))
         }
-        _ => (StatusCode::NOT_FOUND, "Are you ok？").into_response(),
+        _ => (StatusCode::NOT_FOUND, "Are you ok？\n").into_response(),
     }
 }
 
@@ -1845,10 +1844,10 @@ pub async fn wol_groups_get(State(state): State<Arc<AppState>>) -> Response {
     if state.wol.legacy_groups_get_enabled() {
         return json_resp(state.wol.legacy_groups_payload());
     }
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 pub async fn wol_groups_get_404() -> Response {
-    (StatusCode::NOT_FOUND, "Are you ok？").into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 pub async fn wol_groups_save(State(state): State<Arc<AppState>>, body: Bytes) -> Response {
     let b = parse_body(&body);
@@ -1912,7 +1911,7 @@ pub async fn wol_lastlogs(State(state): State<Arc<AppState>>) -> Response {
     json_resp(state.wol.last_logs_payload())
 }
 pub async fn wol_quickcontrol() -> Response {
-    (StatusCode::NOT_FOUND, Json(json!({"code": "unsupported", "msg": "quick control requires a configured WOL service", "ret": 1}))).into_response()
+    (StatusCode::NOT_FOUND, "Are you ok？\n").into_response()
 }
 
 // ---------------- IPDB ----------------

@@ -1765,8 +1765,18 @@ impl EventCenterManager {
         Ok(json!({"onboarding":{"quickStartVersion":1,"quickStartAcknowledgedVersion":1},"ret":0}))
     }
     pub fn host_detectors(&self, panel: bool) -> Value {
+        let (total, available) = (|| {
+            let Ok(txt) = std::fs::read_to_string("/proc/meminfo") else { return (0i64, 0i64); };
+            let mut t = 0i64; let mut a = 0i64;
+            for line in txt.lines() {
+                if line.starts_with("MemTotal:") { t = line.split_whitespace().nth(1).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0) * 1024; }
+                if line.starts_with("MemAvailable:") { a = line.split_whitespace().nth(1).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0) * 1024; }
+            }
+            (t, a)
+        })();
+        let used = (total - available).max(0);
         let mut out = json!({
-            "memory": {"available": 1000000000i64, "total": 2000000000i64, "used": 1000000000i64},
+            "memory": {"available": available, "total": total, "used": used},
             "ret": 0, "safeEntryConfigured": false, "sshLogSource": "", "status": {}, "wanInterfaces": "", "wanMissingInterfaces": null
         });
         if panel { out["panelSchedules"] = json!([]); }

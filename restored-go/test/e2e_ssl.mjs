@@ -133,7 +133,7 @@ try {
   r = await api('GET', '/api/ssl/lastlogs?key=nope', { token });
   check('lastlogs empty shape', r.json?.ret === 0 && r.json?.lastLogs === null, r.text);
   r = await api('GET', '/api/ssl/client-auth/directory', { token });
-  check('client-auth directory shape', r.json?.ret === 0 && r.json?.directory?.default?.mode === 'off' && Array.isArray(r.json?.directory?.domains), r.text);
+  check('client-auth directory shape', r.json?.ret === 0 && typeof r.json?.directory?.revision === 'number' && Array.isArray(r.json?.directory?.cas) && Array.isArray(r.json?.directory?.denied), r.text);
   r = await api('GET', '/api/ssl/nope', { token });
   check('GET unknown key -> ItemNotFoundForKey ret2', r.status === 200 && r.json?.ret === 2 && r.json?.msg === 'ItemNotFoundForKey nope', r.text);
 
@@ -232,7 +232,7 @@ try {
     zipBuf.includes(Buffer.from('PK\u0003\u0004')), `${dr.status} ${dr.headers.get('content-type')} ${zipBuf.length}`);
   dr = await rawGet('/api/ssl/download?key=missing', token);
   r = await api('GET', '/api/ssl/download?key=missing', { token });
-  check('download unknown key -> ret2 JSON', r.json?.ret === 2 && r.json?.msg === 'ItemNotFoundForKey missing', r.text);
+  check('download unknown key -> ret1 no found', r.json?.ret === 1 && r.json?.msg === 'no found:', r.text);
 
   // 4. path source + flush refresh + invalid path
   r = await api('POST', '/api/ssl', { token, body: {

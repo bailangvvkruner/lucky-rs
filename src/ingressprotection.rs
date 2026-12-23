@@ -1002,7 +1002,7 @@ impl IngressProtectionManager {
             inner: Mutex::new(Inner {
                 config: cfg,
                 blocks,
-                revision: 1,
+                revision: 2,
                 connections: HashMap::new(),
                 next_conn_id: 0,
                 accepted_by_endpoint: HashMap::new(),
@@ -1880,7 +1880,7 @@ fn dispatch_locked(mgr: &IngressProtectionManager, inner: &mut Inner, method: &M
         ("POST", path) if path.starts_with("/connections/") && path.ends_with("/close") => {
             let id = path.trim_start_matches("/connections/").trim_end_matches("/close");
             if id.is_empty() || id.contains('/') {
-                return text_resp(StatusCode::NOT_FOUND, "Are you ok？");
+                return text_resp(StatusCode::NOT_FOUND, "Are you ok？\n");
             }
             let key = inner.connections.iter().find(|(_, c)| c.id == id).map(|(k, _)| k.clone());
             if let Some(k) = key {
@@ -1893,20 +1893,20 @@ fn dispatch_locked(mgr: &IngressProtectionManager, inner: &mut Inner, method: &M
             let id = path.trim_start_matches("/udp-sessions/").trim_end_matches("/close");
             if id.is_empty() || id.contains('/') {
                 mgr.record_probe_locked(inner, source_ip);
-                return text_resp(StatusCode::NOT_FOUND, "Are you ok？");
+                return text_resp(StatusCode::NOT_FOUND, "Are you ok？\n");
             }
             return json_resp(StatusCode::NOT_FOUND, json!({"msg": "UDP session not found", "ret": 1}));
         }
         ("GET", path) if path.starts_with("/recent-decisions/") => {
             let id = path.trim_start_matches("/recent-decisions/");
             if id.is_empty() || id.contains('/') {
-                return text_resp(StatusCode::NOT_FOUND, "Are you ok？");
+                return text_resp(StatusCode::NOT_FOUND, "Are you ok？\n");
             }
             return handle_recent_decision(inner, id);
         }
         _ => {
             mgr.record_probe_locked(inner, source_ip);
-            return text_resp(StatusCode::NOT_FOUND, "Are you ok？");
+            return text_resp(StatusCode::NOT_FOUND, "Are you ok？\n");
         }
     }
 }

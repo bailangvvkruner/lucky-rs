@@ -794,9 +794,9 @@ async function main() {
 
   // ---- H. Backup export/import/jobs/download ----
   r = await req('GET', '/api/logscenter/backup/jobs', { token });
-  check('backup jobs list route returns plain 404 Are you ok', r.status === 404 && r.text === 'Are you ok？' && r.contentType.startsWith('text/plain'));
+  check('backup jobs list route returns plain 404 Are you ok', r.status === 404 && r.text.trim() === 'Are you ok？' && r.contentType.startsWith('text/plain'));
   r = await req('GET', '/api/logscenter/nope', { token });
-  check('unknown logscenter route plain 404', r.status === 404 && r.text === 'Are you ok？');
+  check('unknown logscenter route plain 404', r.status === 404 && r.text.trim() === 'Are you ok？');
   r = await req('POST', '/api/logscenter/backup/export', { token, body: { locationKey: 'nope' } });
   const missingExportId = r.json?.jobId;
   check('backup export missing location job returned', r.json?.ret === 0 && typeof missingExportId === 'string');
@@ -882,7 +882,7 @@ async function main() {
   r = await req('GET', `/api/logscenter/backup/jobs/${roundtrip.json.jobId}/download`, { token });
   check('import job download returns not found ret 1', r.json?.ret === 1 && r.json.msg === '备份任务不存在');
   r = await req('GET', '/api/logscenter/storage/operations?action=x', { token });
-  check('storage operations wrong method/path 404 plain', r.status === 404 && r.text === 'Are you ok？');
+  check('storage operations wrong method/path 404 plain', r.status === 404 && r.text.trim() === 'Are you ok？');
 
   // ---- J. Persistence / restart ----
   const preRestart = await req('GET', '/api/logscenter/query?stream=lucky&locationKey=imp2&limit=10', { token });
