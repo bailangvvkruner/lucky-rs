@@ -63,6 +63,8 @@ build_target() {
       triple=aarch64-unknown-linux-musl
       zig_target=aarch64-linux-musl
       label=aarch64-musl
+      # Thin LTO keeps peak RSS inside an 8 GiB build host without swap.
+      profile_overrides=("CARGO_PROFILE_RELEASE_LTO=thin" "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16")
       cc="$PWD/scripts/zig-cross-cc.sh"
       ar="$PWD/scripts/zig-musl-ar.sh"
       linker="$PWD/scripts/rust-lld-cross.sh"
@@ -71,6 +73,8 @@ build_target() {
       triple=armv7-unknown-linux-musleabihf
       zig_target=arm-linux-musleabihf
       label=armv7-musleabihf
+      # Thin LTO avoids fat-LTO peaks above available RAM on small build hosts.
+      profile_overrides=("CARGO_PROFILE_RELEASE_LTO=thin" "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16")
       cc="$PWD/scripts/zig-cross-cc.sh"
       ar="$PWD/scripts/zig-musl-ar.sh"
       linker="$PWD/scripts/rust-lld-cross.sh"

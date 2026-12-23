@@ -220,6 +220,7 @@ impl StatusCollector {
             let Some(pid) = name.to_str().and_then(|s| s.parse::<u32>().ok()) else { continue };
             let Ok(fds) = std::fs::read_dir(format!("/proc/{pid}/fd")) else { continue };
             let mut ports: Vec<u16> = Vec::new();
+            let mut has_unmapped_socket = false;
             for fd in fds.flatten() {
                 if let Ok(link) = std::fs::read_link(fd.path()) {
                     let s = link.to_string_lossy();
@@ -227,10 +228,15 @@ impl StatusCollector {
                         if let Some(inode) = rest.strip_suffix(']').and_then(|v| v.parse::<u64>().ok()) {
                             if let Some(port) = inode_port.get(&inode) {
                                 ports.push(*port);
+                            } else {
+                                has_unmapped_socket = true;
                             }
                         }
                     }
                 }
+            }
+            if has_unmapped_socket {
+                ports.push(0);
             }
             if !ports.is_empty() {
                 ports.sort_unstable();
